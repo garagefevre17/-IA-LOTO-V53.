@@ -1,0 +1,15 @@
+{
+  "checked_at_utc": "2026-11-29T06:55:31Z",
+  "games": {
+    "euromillions": {
+      "expected": "2026-11-27",
+      "latest_verified": "2026-11-27",
+      "status": "current"
+    },
+    "loto": {
+      "expected": "2026-11-28",
+      "latest_verified": "2026-11-28",
+      "status": "current"
+    }
+  }
+}
