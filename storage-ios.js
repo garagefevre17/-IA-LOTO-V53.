@@ -4,7 +4,7 @@
  const keys=[
   'ia_loto_expert_v1_draws','ia_loto_expert_v1_log','ia_loto_journal_v4',
   'ia_loto_v17_journal_v1','ia_loto_v18_additions_v1','ia_loto_v18_prospective_v1',
-  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1'
+  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1'
  ];
  let database;
  const modified=new Set();
@@ -66,12 +66,16 @@
   });
   setStatus(restored?'Données locales récupérées. Rechargement des journaux…':'Copie IndexedDB contrôlée sur cet appareil.');
   if(restored)location.reload();
+  return restored;
  }
  window.LotoVault={
   setItem(key,value){localStorage.setItem(key,value);mirror(key,String(value));},
   removeItem(key){localStorage.removeItem(key);mirror(key,null);}
  };
  document.addEventListener('DOMContentLoaded',()=>{
-  reconcile().catch(()=>setStatus('Copie IndexedDB indisponible. Tu peux exporter un fichier JSON.'));
+  window.LotoVault.ready=reconcile().catch(()=>{
+   setStatus('Copie IndexedDB indisponible. Tu peux exporter un fichier JSON.');
+   return 0;
+  });
  });
 })();
