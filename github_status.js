@@ -38,14 +38,14 @@
     } catch {
       parts.push('historique GitHub indisponible');
     }
-    if (!extraCount) return label + ' · ' + parts[0];
+
     const summary = await summaryRequest;
     const status = summary?.games?.[game];
     const collection=(await collectionRequest)?.games?.[game];
     if(collection?.status==='waiting')parts.push('archive FDJ en attente du tirage du '+collection.expected);
     if(collection?.status==='unavailable')parts.push('dernière collecte indisponible');
     if(collection?.status==='current')parts.push('collecte FDJ à jour');
-    if(!status)parts.push(collection?'bilan prospectif indisponible':'état de l’automatisation indisponible');
+    if(!status&&extraCount)parts.push(collection?'bilan prospectif indisponible':'état de l’automatisation indisponible');
     if (status?.target) parts.push('grille expérimentale pour le ' + status.target);
     if (status?.status === 'blocked') parts.push('collecte ou prévision bloquée : ' + status.reason);
     if (Array.isArray(status?.evaluated)) {

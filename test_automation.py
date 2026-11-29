@@ -30,12 +30,23 @@ def samples(game, start, end):
     return result
 
 class PipelineTests(unittest.TestCase):
+    def test_second_draw_uses_dedicated_columns_and_skips_empty_rows(self):
+        headers = ['date_de_tirage', 'numero_chance']
+        headers += [f'boule_{i}_second_tirage' for i in range(1, 6)]
+        archive = (';'.join(headers) + '\n25/11/2026;8;;;;;\n'
+                   '28/11/2026;3;47;23;39;24;32\n')
+        self.assertEqual(parse_csv(archive.encode(), 'loto-second-tirage'), [
+            {'date': '2026-11-28', 'nums': [23, 24, 32, 39, 47]}
+        ])
+        with self.assertRaises(ValueError):
+            parse_csv(archive.replace(';47;23;', ';23;23;').encode(), 'loto-second-tirage')
+
     def test_collection_reports_missing_result_and_keeps_other_game(self):
         now = datetime(2026, 11, 28, 22, tzinfo=pipeline.PARIS)
         rows = [{'date': '2026-11-25', 'nums': [1, 2, 3, 4, 5], 'extras': [1]}]
         with tempfile.TemporaryDirectory() as tmp:
             with patch.object(pipeline, 'DATA_DIR', Path(tmp) / 'donnees'), patch.object(
-                pipeline, 'fetch_history', side_effect=[(rows, []), OSError('réseau')]
+                pipeline, 'fetch_history', side_effect=[(rows, []), OSError('réseau'), (rows, [])]
             ):
                 report = pipeline.collect_results(now)
             self.assertEqual(report['games']['loto'], {

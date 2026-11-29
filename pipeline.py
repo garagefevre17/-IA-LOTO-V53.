@@ -159,10 +159,19 @@ def parse_csv(content, game):
             if n in mapping:
                 return mapping[n]
         raise ValueError('Colonne FDJ manquante: ' + '/'.join(names))
+    second = game == 'loto-second-tirage'
+    config = CONFIG['loto' if second else game]
     dkey = pick('date_de_tirage', 'date_tirage', 'date')
-    keys = [pick(f'boule_{i}', f'n{i}', f'numero_{i}') for i in range(1, 6)]
-    extra_keys = ([pick('numero_chance', 'chance', 'b1')] if game == 'loto' else
-                  [pick(f'etoile_{i}', f'e{i}') for i in (1, 2)])
+    if second:
+        fields = [f'boule_{i}_second_tirage' for i in range(1, 6)]
+        if not any(field in mapping for field in fields):
+            return []
+        keys = [pick(field) for field in fields]
+        extra_keys = []
+    else:
+        keys = [pick(f'boule_{i}', f'n{i}', f'numero_{i}') for i in range(1, 6)]
+        extra_keys = ([pick('numero_chance', 'chance', 'b1')] if game == 'loto' else
+                      [pick(f'etoile_{i}', f'e{i}') for i in (1, 2)])
     results = []
     seen = {}
     for raw in records:
@@ -170,20 +179,24 @@ def parse_csv(content, game):
             continue
         dt = normalize_date(raw[dkey])
         # Ordinary LOTO only; archives for Super LOTO are separate.
-        if dt < ('2008-10-06' if game == 'loto' else '2016-09-27'):
+        if dt < ('2019-11-06' if second else '2008-10-06' if game == 'loto' else '2016-09-27'):
+            continue
+        if second and not any(str(raw.get(k) or '').strip() for k in keys):
             continue
         try:
             nums = [int(raw[k]) for k in keys]
             extras = [int(raw[k]) for k in extra_keys]
         except (TypeError, ValueError, KeyError) as exc:
             raise ValueError('Numéros invalides ou incomplets pour '+dt) from exc
-        if len(set(nums)) != 5 or not all(1 <= n <= CONFIG[game]['limit'] for n in nums):
+        if len(set(nums)) != 5 or not all(1 <= n <= config['limit'] for n in nums):
             raise ValueError('Numéros invalides pour ' + dt)
-        if len(set(extras)) != len(extras) or not all(1 <= x <= CONFIG[game]['extra'] for x in extras):
+        if len(set(extras)) != len(extras) or not all(1 <= x <= config['extra'] for x in extras):
             raise ValueError('Extra invalides pour ' + dt)
-        if date.fromisoformat(dt).weekday() not in CONFIG[game]['weekdays']:
+        if date.fromisoformat(dt).weekday() not in config['weekdays']:
             raise ValueError('Jour inattendu pour ' + dt)
-        entry = {'date': dt, 'nums': sorted(nums), 'extras': sorted(extras)}
+        entry = {'date': dt, 'nums': sorted(nums)}
+        if not second:
+            entry['extras'] = sorted(extras)
         if dt in seen and seen[dt] != entry:
             raise ValueError('Tirages contradictoires dans le CSV : '+dt)
         if dt not in seen:
@@ -192,14 +205,15 @@ def parse_csv(content, game):
     return results
 
 
-def fetch_history(game, as_of=None, now=None):
+def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True):
     """Collect official archive links, without assuming link ordering.
 
     Only archives that can be parsed under the current game's rules are used.
     We examine overlapping archives before accepting coverage and explicitly
     reject conflicting draw rows. Never infer a missing result from an archive.
     """
-    urls = official_zip_urls(CONFIG[game]['page'])
+    calendar = 'loto' if game == 'loto-second-tirage' else game
+    urls = official_zip_urls(CONFIG[calendar]['page'])
     if not urls:
         raise ValueError('Aucune URL ZIP officielle détectée pour ' + game)
     if len(urls) > 10:
@@ -210,7 +224,7 @@ def fetch_history(game, as_of=None, now=None):
         now = today
         today = now.astimezone(PARIS).date()
     cutoff = now or datetime.combine(today, datetime.min.time(), PARIS)
-    target = next_draw(game, today, cutoff)
+    target = next_draw(calendar, today, cutoff)
     for url in urls:
         try:
             payload = get(url)
@@ -251,7 +265,8 @@ def fetch_history(game, as_of=None, now=None):
     # A final, explicit coverage proof is necessary even when the source has
     # enough rows in total but lacks the most recent drawing(s).
     try:
-        build_forecast(game, data, target)
+        if require_forecast_window and game == calendar:
+            build_forecast(game, data, target)
     except ValueError as exc:
         raise ValueError('Archives FDJ insuffisantes ou périmées : ' + str(exc) +
                          '; archives rejetées : ' + str(rejected[:3])) from exc
@@ -287,10 +302,11 @@ def collect_results(now=None):
     now = (now or datetime.now(PARIS)).astimezone(PARIS)
     latest_day = now.date() - timedelta(days=int(now.hour < 21))
     report = {'checked_at_utc': stamp(), 'games': {}}
-    for game in CONFIG:
-        expected = expected_dates(game, latest_day - timedelta(days=7), latest_day)[-1]
+    for game in (*CONFIG, 'loto-second-tirage'):
+        calendar = 'loto' if game == 'loto-second-tirage' else game
+        expected = expected_dates(calendar, latest_day - timedelta(days=7), latest_day)[-1]
         try:
-            rows, sources = fetch_history(game, as_of=now.date(), now=now)
+            rows, sources = fetch_history(game, as_of=now.date(), now=now, require_forecast_window=False)
             rows = [row for row in rows if result_available(row['date'], now.date(), now)]
             if not rows:
                 raise ValueError('Aucun résultat FDJ disponible.')
