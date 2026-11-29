@@ -74,7 +74,7 @@
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),4000);
   try{
-   const response=await fetch('./automatisation/donnees/'+game+'.json',{cache:'no-store',signal:controller.signal});
+   const response=await (window.fetchLotoArchive||((path,options)=>fetch('./'+path,options)))('automatisation/donnees/'+game+'.json',{cache:'no-store',signal:controller.signal});
    if(!response.ok)throw Error('Archives indisponibles');
    const {draws}=await response.json();
    const valid=(values,count,max)=>Array.isArray(values)&&values.length===count&&

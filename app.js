@@ -161,7 +161,7 @@ async function sync(manual=false){
     controller?.abort();
    },4000);
   });
-  const request=fetch('./automatisation/donnees/loto.json',{
+  const request=(globalThis.fetchLotoArchive||((path,options)=>fetch('./'+path,options)))('automatisation/donnees/loto.json',{
    cache:'no-store',...(controller?{signal:controller.signal}:{})
   }).then(async response=>{
    if(!response.ok)throw Error('HTTP '+response.status);
@@ -718,7 +718,7 @@ async function showReducedGrids(event){
    retrospective.disabled=true;
    report.textContent='Chargement des archives…';
    try{
-    const response=await fetch('./automatisation/donnees/'+game+'.json');
+    const response=await (globalThis.fetchLotoArchive||((path)=>fetch('./'+path)))('automatisation/donnees/'+game+'.json');
     if(!response.ok)throw Error('Archives indisponibles.');
     const {draws:history}=await response.json();
     const known=new Set();

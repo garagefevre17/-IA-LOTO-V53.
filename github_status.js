@@ -4,7 +4,7 @@
   const node = document.getElementById('githubPipelineStatus');
   if (!node) return;
   async function readJSON(path) {
-    const response = await fetch('./' + path, {cache:'no-store', signal:AbortSignal.timeout(8000)});
+    const response = await (globalThis.fetchLotoArchive||((name,options)=>fetch('./'+name,options)))(path, {cache:'no-store', signal:AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error('HTTP ' + response.status);
     return response.json();
   }
