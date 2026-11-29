@@ -3,7 +3,7 @@
 function solveReducedInWorker(selection,minimum,budget,mode){
  return new Promise(resolve=>{
   let worker;
-  try{worker=new Worker('./milp-worker.js?v=53.4.33');}
+  try{worker=new Worker('./milp-worker.js?v=53.4.34');}
   catch{resolve(null);return;}
   const finish=result=>{
    clearTimeout(timer);

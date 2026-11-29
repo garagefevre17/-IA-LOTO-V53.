@@ -593,7 +593,8 @@ async function showReducedGrids(event){
   const fields=$('reducedNumbers').value.trim().split(/[\s,;]+/);
   const numbers=fields.map(Number).sort((a,b)=>a-b);
   const minimum=Number($('reducedMinimum').value);
-  const budget=Number($('reducedBudget').value);
+  const mode=$('reducedSolver')?.value??'fast';
+  const budget=mode==='min'?50:Number($('reducedBudget').value);
   if(fields.length<7||fields.length>16||new Set(numbers).size!==numbers.length||
      fields.some(field=>!/^\d{1,2}$/.test(field)||Number(field)<1||Number(field)>maximum)){
    throw Error('Saisis entre 7 et 16 numéros distincts de 1 à '+maximum+'.');
@@ -608,36 +609,34 @@ async function showReducedGrids(event){
    throw Error('Saisis un prix par grille compris entre 0,01 € et 10 000 €.');
   }
   let result, solverNote='';
-  const mode=$('reducedSolver')?.value??'fast';
+  let proof='', elapsed;
   if(mode!=='fast'){
    if(numbers.length<=12){
     const form=$('reducedForm');
     const signature=()=>Array.from(new FormData(form).entries(),entry=>entry.join('=')).join('&');
     const initial=signature();
+    const started=performance.now();
     const submit=$('reducedSubmit');
     submit.disabled=true;
     output.textContent='Recherche d’une solution avec HiGHS…';
     try{
      const exact=await solveReducedInWorker(numbers,minimum,budget,mode);
      if(signature()!==initial)return;
-     const validMasks=Array.isArray(exact?.masks)&&exact.masks.length>0&&exact.masks.length<=budget&&
+     elapsed=Math.round(performance.now()-started);
+     const validMasks=Array.isArray(exact?.masks)&&exact.masks.length>0&&(mode==='min'||exact.masks.length<=budget)&&
       new Set(exact.masks).size===exact.masks.length&&exact.masks.every(mask=>
        Number.isInteger(mask)&&mask>0&&mask<2**numbers.length&&mask.toString(2).replace(/0/g,'').length===5);
      if(exact?.status==='Optimal'&&validMasks){
       const verified=reduceGrids(numbers,minimum,budget,maximum,exact.masks);
       if(mode==='max'||verified.covered===verified.total){
        result=verified;
-       solverNote=mode==='min'?'Nombre minimal de grilles prouvé.':
-        'Couverture maximale prouvée pour le budget indiqué.';
+       proof=mode==='min'?'Minimum de grilles prouvé':'Couverture maximale prouvée dans ce budget';
       }
-     }else if(mode==='min'&&exact?.status==='Infeasible'){
-      solverNote='HiGHS a établi qu’une couverture complète est impossible dans ce budget. Lot proposé par le calcul rapide.';
      }
     }finally{submit.disabled=false;}
    }
-   if(!solverNote)solverNote=numbers.length>12?
-    'Le solveur exact prend en charge jusqu’à 12 numéros. Lot proposé par le calcul rapide.':
-    'Optimum non confirmé. Lot proposé par le calcul rapide.';
+   if(!proof)solverNote=(numbers.length>12?'HiGHS est disponible jusqu’à 12 numéros. ':'Optimum non confirmé. ')+
+    (mode==='min'?'Calcul rapide de secours, limité à 50 grilles.':'Calcul rapide de secours dans le budget indiqué.');
   }
   result??=reduceGrids(numbers,minimum,budget,maximum);
   const extras=[];
@@ -665,6 +664,16 @@ async function showReducedGrids(event){
   summary.textContent=coverage+(result.covered===result.total?
    'Garantie conditionnelle : '+target+' si les cinq boules tirées figurent dans la sélection. ':
    'L’objectif de '+target+' est atteint dans les scénarios couverts. ')+condition+(solverNote?' '+solverNote:'');
+  if(mode!=='fast'){
+   const badge=document.createElement('strong');
+   badge.className=proof?'tag':'status warn';
+   badge.textContent=proof||'Calcul rapide · optimum non prouvé';
+   const method=document.createElement('span');
+   method.style.display='block';
+   method.append(badge);
+   if(elapsed!==undefined)method.append(' · Recherche HiGHS '+elapsed+' ms');
+   summary.append(method);
+  }
   const odds=document.createElement('p');
   odds.textContent='Sur un tirage ordinaire, probabilité d’obtenir '+target+' : '+
    percent.format(result.ordinaryCovered/allDraws)+'. Ce calcul porte sur les boules principales.';
@@ -729,7 +738,7 @@ async function showReducedGrids(event){
   });
   output.replaceChildren(summary,odds,list,download,retrospective,report,
    gridReceiptButton(game,'Système réducteur',rows.map(({grid,extra})=>({numbers:grid,extras:extra})),
-    {selection:numbers,minimum,budget}));
+    {selection:numbers,minimum,mode,...(mode!=='min'||!proof?{budget}:{})}));
  }catch(error){
   output.textContent=error.message;
  }
@@ -746,6 +755,17 @@ function wireGenerators(){
    $('reducedOutput').textContent=error.message;
   }
  });
+ const reducedSolver=$('reducedSolver');
+ function updateSolverMode(){
+  const mode=reducedSolver.value;
+  $('reducedBudget').disabled=mode==='min';
+  $('reducedSolverInfo').textContent=mode==='min'?
+   'HiGHS cherche à couvrir tous les scénarios de la sélection avec le moins de grilles possible, sans plafond saisi.':
+   mode==='max'?'HiGHS cherche à couvrir le plus de scénarios possible sans dépasser ton budget.':
+   'Le calcul rapide construit un lot dans ton budget et vérifie sa couverture.';
+ }
+ reducedSolver.addEventListener('change',updateSolverMode);
+ updateSolverMode();
  $('reducedForm').addEventListener('submit',showReducedGrids);
  $('reducedForm').addEventListener('input',()=>{
   $('reducedOutput').textContent='Calcule à nouveau la couverture pour les paramètres modifiés.';

@@ -24,15 +24,15 @@ self.onmessage=async ({data})=>{
   const minimize=mode==='min';
   const dates=selection.reduce((mask,n,i)=>n<=31?mask|(1<<i):mask,0);
   // One unit of coverage or grid count always outweighs the full date preference.
-  const priority=5*budget+1;
+  const priority=5*(minimize?masks.length:budget)+1;
   const dateCounts=masks.map(mask=>countBits(mask&dates));
   const objective=minimize?
    variables.map((name,i)=>(priority+dateCounts[i])+' '+name).join(' + '):
    covered.map(name=>priority+' '+name).join(' + ')+
     variables.map((name,i)=>dateCounts[i]?' - '+dateCounts[i]+' '+name:'').join('');
   const lp=[minimize?'Minimize':'Maximize',
-   ' obj: '+objective,'Subject To',
-   ' budget: '+variables.join(' + ')+' <= '+budget];
+   ' obj: '+objective,'Subject To'];
+  if(!minimize)lp.push(' budget: '+variables.join(' + ')+' <= '+budget);
   for(const [i,draw] of masks.entries()){
    const covering=variables.filter((_,j)=>countBits(draw&masks[j])>=minimum).join(' + ');
    lp.push(' c_'+i+': '+covering+(minimize?' >= 1':' - '+covered[i]+' >= 0'));
