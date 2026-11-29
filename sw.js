@@ -1,4 +1,4 @@
-const CACHE='ia-loto-v53-unique-12';
+const CACHE='ia-loto-v53-unique-13';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',
@@ -33,24 +33,34 @@ self.addEventListener('fetch',event=>{
  const isHistory=HISTORIES.includes(request.url);
  event.respondWith((async()=>{
   const cacheName=isHistory?HISTORY_CACHE:CACHE;
+  let cache, cached;
   try{
-   const response=await fetch(request);
-   if(response.ok){
-    const copy=response.clone();
-    try{await (await caches.open(cacheName)).put(request,copy);}catch{}
+   cache=await caches.open(cacheName);
+   cached=await cache.match(request)||await cache.match(request,{ignoreSearch:true});
+  }catch{}
+  let timer;
+  try{
+   const online=fetch(request);
+   // A cached copy keeps an already installed app usable on a stalled connection.
+   const response=cached?await Promise.race([online,new Promise(resolve=>{
+    timer=setTimeout(()=>resolve(null),3500);
+   })]):await online;
+   if(response?.ok){
+    if(cache){
+     const copy=response.clone();
+     event.waitUntil(cache.put(request,copy).catch(()=>{}));
+    }
     return response;
    }
-   if(!isHistory&&response.status<500)return response;
-  }catch{}
-  try{
-   const cached=await (await caches.open(cacheName)).match(request,{ignoreSearch:true});
-   if(cached){
+   if(response&&!isHistory&&response.status<500)return response;
+  }catch{
+  }finally{clearTimeout(timer);}
+  if(cached){
    if(!isHistory)return cached;
    const headers=new Headers(cached.headers);
    headers.set('X-IA-Loto-Cache','offline');
    return new Response(cached.body,{status:cached.status,statusText:cached.statusText,headers});
   }
-  }catch{}
   return Response.error();
  })());
 });
