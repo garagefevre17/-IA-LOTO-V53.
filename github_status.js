@@ -23,6 +23,7 @@
     const numbers = 'Dernier tirage dans les archives FDJ du ' + date + ' : ' + result.nums.join(' – ');
     return extraCount ? numbers + ' · ' + extraLabel + ' : ' + result.extras.join(' – ') : numbers;
   }
+  const collectionRequest = readJSON('automatisation/collecte.json').catch(() => null);
   const summaryRequest = readJSON('automatisation/tableau.json').catch(() => null);
   const games = [
     ['loto', 'LOTO', 1, 49, 10],
@@ -40,6 +41,9 @@
     if (!extraCount) return label + ' · ' + parts[0];
     const summary = await summaryRequest;
     const status = summary?.games?.[game];
+    const collection=(await collectionRequest)?.games?.[game];
+    if(collection?.status==='waiting')parts.push('archive FDJ en attente du tirage du '+collection.expected);
+    if(collection?.status==='unavailable')parts.push('dernière collecte indisponible');
     if (!status) parts.push('état de l’automatisation indisponible');
     if (status?.target) parts.push('grille expérimentale pour le ' + status.target);
     if (status?.status === 'blocked') parts.push('collecte ou prévision bloquée : ' + status.reason);
@@ -47,6 +51,20 @@
       const certified = status.evaluated.filter(x => x?.status === 'certified_prospective_result').length;
       const pending = status.evaluated.filter(x => x?.status === 'uncertified_no_result_published').length;
       parts.push('journal : ' + certified + ' résultat(s) certifié(s), ' + pending + ' sans preuve vérifiée');
+      if(game==='loto'){
+        let paired=0, trendHits=0, randomHits=0;
+        for(const row of status.evaluated){
+          if(row?.status!=='certified_prospective_result'||!Array.isArray(row.comparisons))continue;
+          const trend=row.comparisons.find(item=>item.method==='TENDANCES_30_100_FIGE_V1');
+          const random=row.comparisons.find(item=>item.method==='TEMOIN_UNIFORME_V1');
+          if(![trend?.number_hits,random?.number_hits].every(n=>Number.isInteger(n)&&n>=0&&n<=5))continue;
+          paired++;
+          trendHits+=trend.number_hits;
+          randomHits+=random.number_hits;
+        }
+        if(paired)parts.push(paired+' tirage(s) certifié(s) comparables · Tendances '+trendHits+
+         ' bons numéros · Témoin aléatoire '+randomHits);
+      }
     }
     return label + ' · ' + parts.join(' · ');
   }));

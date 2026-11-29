@@ -4,10 +4,11 @@ from unittest.mock import patch
 import json
 import io
 import zipfile
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'automation'))
+import pipeline
 from pipeline import build_forecast, evaluate, expected_dates, parse_csv, normalize_date, official_zip_urls, ArchiveLinks
 
 
@@ -29,6 +30,22 @@ def samples(game, start, end):
     return result
 
 class PipelineTests(unittest.TestCase):
+    def test_collection_reports_missing_result_and_keeps_other_game(self):
+        now = datetime(2026, 11, 28, 22, tzinfo=pipeline.PARIS)
+        rows = [{'date': '2026-11-25', 'nums': [1, 2, 3, 4, 5], 'extras': [1]}]
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(pipeline, 'DATA_DIR', Path(tmp) / 'donnees'), patch.object(
+                pipeline, 'fetch_history', side_effect=[(rows, []), OSError('réseau')]
+            ):
+                report = pipeline.collect_results(now)
+            self.assertEqual(report['games']['loto'], {
+                'expected': '2026-11-28', 'latest_verified': '2026-11-25', 'status': 'waiting'
+            })
+            self.assertEqual(report['games']['euromillions']['status'], 'unavailable')
+            self.assertTrue((Path(tmp) / 'donnees/loto.json').exists())
+            self.assertFalse((Path(tmp) / 'donnees/euromillions.json').exists())
+            self.assertTrue((Path(tmp) / 'collecte.json').exists())
+
     def test_loto_tendance_fixed_and_no_future_data(self):
         target=date(2026,11,21) # Saturday
         history=samples('loto',date(2024,10,1),target-timedelta(days=1))

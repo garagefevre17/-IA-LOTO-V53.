@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
+from secrets import SystemRandom
 import sys
 import tempfile
 from urllib.parse import urljoin, urlparse
@@ -281,6 +282,29 @@ def save_history(game, data, sources):
                       'draws': sorted(rows.values(), key=lambda row: row['date'])})
 
 
+def collect_results(now=None):
+    """Refresh official histories even if prospective certification is unavailable."""
+    now = (now or datetime.now(PARIS)).astimezone(PARIS)
+    latest_day = now.date() - timedelta(days=int(now.hour < 21))
+    report = {'checked_at_utc': stamp(), 'games': {}}
+    for game in CONFIG:
+        expected = expected_dates(game, latest_day - timedelta(days=7), latest_day)[-1]
+        try:
+            rows, sources = fetch_history(game, as_of=now.date(), now=now)
+            rows = [row for row in rows if result_available(row['date'], now.date(), now)]
+            if not rows:
+                raise ValueError('Aucun résultat FDJ disponible.')
+            save_history(game, rows, sources)
+            last = rows[-1]['date']
+            state = {'latest_verified': last,
+                     'status': 'current' if last >= expected else 'waiting'}
+        except (OSError, ValueError, RuntimeError) as error:
+            state = {'status': 'unavailable', 'reason': str(error)}
+        report['games'][game] = {'expected': expected, **state}
+    write_json(DATA_DIR.parent / 'collecte.json', report)
+    return report
+
+
 def next_draw(game, today, now=None):
     # Never propose a new forecast for an already closed draw day.
     local = (now or datetime.now(PARIS)).astimezone(PARIS)
@@ -441,7 +465,8 @@ def run(today=None, now=None, histories=None):
                             raise ValueError('Résultat publié contradictoire : '+out.name)
                     else:
                         write_json(out, outcome)
-                    evaluations.append({'file':out.name,'status':'certified_prospective_result'})
+                    evaluations.append({'file':out.name,'status':'certified_prospective_result',
+                                        'comparisons': outcome['comparisons']})
             target = next_draw(game, today, now)
             out = JOURNAL / f'{game}-{target.isoformat()}.json'
             # During the draw day, publishing new prediction is blocked after 18:00 Paris.
@@ -453,6 +478,11 @@ def run(today=None, now=None, histories=None):
                 raise ValueError('Heure limite du tirage dépassée : aucune prévision rétrospective')
             else:
                 forecast = build_forecast(game, data, target)
+                if game == 'loto':
+                    rng = SystemRandom()
+                    forecast['grids'].append({'method': 'TEMOIN_UNIFORME_V1',
+                                              'numbers': sorted(rng.sample(range(1, 50), 5)),
+                                              'extras': [rng.randrange(1, 11)]})
                 obj = {'forecast': forecast, 'created_utc': stamp(), 'sources': sources,
                        'content_sha256': digest(forecast), 'timestamp_proof': 'github_commit_only_NOT_RFC3161',
                        'official_archive_link': CONFIG[game]['page'], 'prospective_certified': False}
@@ -473,10 +503,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--date', help='date de simulation (YYYY-MM-DD), test local seulement')
     ap.add_argument('--check', action='store_true', help='Code retour non-zéro en cas de blocage')
+    ap.add_argument('--results-only', action='store_true', help='Actualiser uniquement les résultats FDJ')
     args = ap.parse_args()
     if args.date and os.getenv('GITHUB_ACTIONS'):
         raise SystemExit('Interdit de simuler une date dans GitHub Actions')
     today = date.fromisoformat(args.date) if args.date else None
+    if args.results_only:
+        if args.date:
+            ap.error('--results-only utilise la date réelle')
+        print(json.dumps(collect_results(), ensure_ascii=False, indent=2))
+        return
     info = run(today=today)
     print(json.dumps(info, ensure_ascii=False, indent=2))
     if args.check and info['status'] != 'completed':

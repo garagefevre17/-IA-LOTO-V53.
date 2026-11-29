@@ -748,9 +748,22 @@ async function showReducedGrids(event){
     retrospective.disabled=false;
    }
   });
+  const comparison=document.createElement('p');
+  if(bases.length){
+   const reference=reduceGrids(numbers,minimum,rows.length,maximum);
+   const currency=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
+   const cost=count=>priceText?' · '+currency.format(count*price):'';
+   comparison.textContent='Comparaison à une même limite de '+rows.length+' grille(s). '+
+    'Avec bases : '+percent.format(result.covered/result.total)+' dans la sélection, '+
+    percent.format(result.ordinaryCovered/allDraws)+' sur un tirage ordinaire'+cost(rows.length)+'. '+
+    'Sans bases (calcul rapide, '+reference.grids.length+' grille(s)) : '+
+    percent.format(reference.covered/reference.total)+' dans la sélection, '+
+    percent.format(reference.ordinaryCovered/allDraws)+' sur un tirage ordinaire'+cost(reference.grids.length)+'.';
+  }
   output.replaceChildren(summary,odds,list,download,retrospective,report,
    gridReceiptButton(game,'Système réducteur',rows.map(({grid,extra})=>({numbers:grid,extras:extra})),
     {selection:numbers,bases,minimum,mode,...(mode!=='min'||!proof?{budget}:{})}));
+  if(bases.length)output.append(comparison);
  }catch(error){
   output.textContent=error.message;
  }

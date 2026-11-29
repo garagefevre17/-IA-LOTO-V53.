@@ -46,5 +46,15 @@ async function status(files) {
   assert.match(result, /LOTO · 2nd tirage · [^|]*25\/11\/2026 : 9 – 16 – 21 – 29 – 37 \|/);
   const missingSecond = await status({...files, './automatisation/donnees/loto-second-tirage.json': new Error('Timeout')});
   assert.match(missingSecond, /LOTO · 2nd tirage · historique GitHub indisponible.*EuroMillions.*24\/11\/2026/);
-  console.log('GitHub status JS: 7/7 tests passed');
+  files['./automatisation/collecte.json']={games:{loto:{status:'waiting',expected:'2026-11-28'}}};
+  files['./automatisation/tableau.json'].games.loto.evaluated.push({
+    status:'certified_prospective_result', comparisons:[
+      {method:'TENDANCES_30_100_FIGE_V1',number_hits:2},
+      {method:'TEMOIN_UNIFORME_V1',number_hits:1}
+    ]
+  });
+  const compared=await status(files);
+  assert.match(compared,/archive FDJ en attente du tirage du 2026-11-28/);
+  assert.match(compared,/1 tirage\(s\) certifié\(s\) comparables · Tendances 2 bons numéros · Témoin aléatoire 1/);
+  console.log('GitHub status JS: collecte et bilan apparié vérifiés.');
 })().catch(error => {console.error(error);process.exitCode=1;});
