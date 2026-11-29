@@ -4,9 +4,25 @@
   const node = document.getElementById('githubPipelineStatus');
   if (!node) return;
   async function readJSON(path) {
-    const response = await (globalThis.fetchLotoArchive||((name,options)=>fetch('./'+name,options)))(path, {cache:'no-store', signal:AbortSignal.timeout(8000)});
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    return response.json();
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error('Délai réseau dépassé'));
+        controller?.abort();
+      }, 4000);
+    });
+    try {
+      const read = globalThis.fetchLotoArchive || ((name, options) => fetch('./' + name, options));
+      const request = read(path, {cache:'no-store', ...(controller ? {signal:controller.signal} : {})})
+        .then(response => {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
+        });
+      return await Promise.race([request, timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
   function officialResult(history, extraCount, numberMax, extraMax) {
     const draws = history?.draws;

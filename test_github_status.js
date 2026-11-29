@@ -3,15 +3,18 @@ const vm = require('vm');
 const assert = require('assert');
 const source = fs.readFileSync('github_status.js', 'utf8');
 
-async function status(files) {
+async function status(files, stalled=false) {
   const node = {className: '', replaceChildren(...children) {
     this.textContent = children.map(child => child.textContent).join(' | ');
   }};
   await vm.runInNewContext(source, {
-    AbortSignal,
+    AbortController,
+    setTimeout: stalled ? callback=>setTimeout(callback,10) : setTimeout,
+    clearTimeout,
     document: {getElementById: () => node, createElement: () => ({})},
     fetch: async (url, {signal}) => {
       assert(signal instanceof AbortSignal);
+      if(stalled) return {ok:true,json:()=>new Promise(()=>{})};
       if (files[url] instanceof Error) throw files[url];
       return Object.hasOwn(files, url)
         ? {ok:true,json:async()=>files[url]}
@@ -23,6 +26,7 @@ async function status(files) {
 }
 
 (async () => {
+  assert.match(await status({},true), /LOTO.*indisponible.*EuroMillions.*indisponible/);
   assert.match(await status({}), /LOTO.*indisponible.*EuroMillions.*indisponible/);
   const files = {
     './automatisation/donnees/loto.json': {draws:[{date:'2026-11-23',nums:[2,10,24,30,45],extras:[1]}]},
