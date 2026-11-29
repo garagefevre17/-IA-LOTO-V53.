@@ -1,4 +1,4 @@
-const CACHE='ia-loto-v53-unique-8';
+const CACHE='ia-loto-v53-unique-9';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',
@@ -9,6 +9,8 @@ self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   await cache.addAll(ASSETS);
+  await Promise.allSettled(['./milp-worker.js','./exact-milp-bridge.js','./vendor/highs/highs.js',
+   './vendor/highs/highs.wasm'].map(path=>cache.add(path)));
   const histories=await caches.open(HISTORY_CACHE);
   await Promise.allSettled(HISTORIES.map(url=>histories.add(new Request(url,{cache:'reload'}))));
   await self.skipWaiting();

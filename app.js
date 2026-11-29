@@ -504,7 +504,7 @@ function showEuroGridCheck(event){
  }
 }
 
-function reduceGrids(selection, minimum, budget, maximum){
+function reduceGrids(selection, minimum, budget, maximum, exactMasks){
  const scenarios=[];
  for(let mask=0;mask<2**selection.length;mask++){
   if(countBits(mask)===5)scenarios.push(mask);
@@ -525,9 +525,15 @@ function reduceGrids(selection, minimum, budget, maximum){
  const grids=scenarios.map(mask=>selection.filter((_,index)=>mask&(1<<index)));
  const dateCounts=grids.map(grid=>grid.filter(number=>number<=31).length);
  const covered=new Uint32Array(words);
- const chosen=[];
+ const chosen=exactMasks?exactMasks.map(mask=>scenarios.indexOf(mask)):[];
  let count=0;
- while(chosen.length<budget&&count<scenarios.length){
+ if(exactMasks){
+  for(const grid of chosen){
+   for(let word=0;word<words;word++)covered[word]|=masks[grid][word];
+  }
+  for(const word of covered)count+=countBits(word);
+ }
+ while(!exactMasks&&chosen.length<budget&&count<scenarios.length){
   let best=-1, gain=0;
   for(const [index,mask] of masks.entries()){
    let additional=0;
@@ -543,7 +549,7 @@ function reduceGrids(selection, minimum, budget, maximum){
   for(let word=0;word<words;word++)covered[word]|=masks[best][word];
  }
  // Try one replacement per grid while coverage is incomplete.
- for(let position=0;position<chosen.length&&count<scenarios.length;position++){
+ for(let position=0;!exactMasks&&position<chosen.length&&count<scenarios.length;position++){
   const remaining=new Uint32Array(words);
   for(const [index,grid] of chosen.entries()){
    if(index===position)continue;
@@ -576,7 +582,7 @@ function reduceGrids(selection, minimum, budget, maximum){
  return {grids:chosen.map(index=>grids[index]),covered:count,total:scenarios.length,ordinaryCovered};
 }
 
-function showReducedGrids(event){
+async function showReducedGrids(event){
  event.preventDefault();
  const output=$('reducedOutput');
  try{
@@ -601,7 +607,39 @@ function showReducedGrids(event){
   if(priceText&&(!Number.isFinite(price)||price<=0||price>10000)){
    throw Error('Saisis un prix par grille compris entre 0,01 € et 10 000 €.');
   }
-  const result=reduceGrids(numbers,minimum,budget,maximum);
+  let result, solverNote='';
+  const mode=$('reducedSolver')?.value??'fast';
+  if(mode!=='fast'){
+   if(numbers.length<=12){
+    const form=$('reducedForm');
+    const signature=()=>Array.from(new FormData(form).entries(),entry=>entry.join('=')).join('&');
+    const initial=signature();
+    const submit=$('reducedSubmit');
+    submit.disabled=true;
+    output.textContent='Recherche d’une solution avec HiGHS…';
+    try{
+     const exact=await solveReducedInWorker(numbers,minimum,budget,mode);
+     if(signature()!==initial)return;
+     const validMasks=Array.isArray(exact?.masks)&&exact.masks.length>0&&exact.masks.length<=budget&&
+      new Set(exact.masks).size===exact.masks.length&&exact.masks.every(mask=>
+       Number.isInteger(mask)&&mask>0&&mask<2**numbers.length&&mask.toString(2).replace(/0/g,'').length===5);
+     if(exact?.status==='Optimal'&&validMasks){
+      const verified=reduceGrids(numbers,minimum,budget,maximum,exact.masks);
+      if(mode==='max'||verified.covered===verified.total){
+       result=verified;
+       solverNote=mode==='min'?'Nombre minimal de grilles prouvé.':
+        'Couverture maximale prouvée pour le budget indiqué.';
+      }
+     }else if(mode==='min'&&exact?.status==='Infeasible'){
+      solverNote='HiGHS a établi qu’une couverture complète est impossible dans ce budget. Lot proposé par le calcul rapide.';
+     }
+    }finally{submit.disabled=false;}
+   }
+   if(!solverNote)solverNote=numbers.length>12?
+    'Le solveur exact prend en charge jusqu’à 12 numéros. Lot proposé par le calcul rapide.':
+    'Optimum non confirmé. Lot proposé par le calcul rapide.';
+  }
+  result??=reduceGrids(numbers,minimum,budget,maximum);
   const extras=[];
   for(let i=1;i<=(loto?10:12);i++){
    if(loto)extras.push([i]);
@@ -626,7 +664,7 @@ function showReducedGrids(event){
   const target='au moins '+minimum+' bons numéros sur une même grille';
   summary.textContent=coverage+(result.covered===result.total?
    'Garantie conditionnelle : '+target+' si les cinq boules tirées figurent dans la sélection. ':
-   'L’objectif de '+target+' est atteint dans les scénarios couverts. ')+condition;
+   'L’objectif de '+target+' est atteint dans les scénarios couverts. ')+condition+(solverNote?' '+solverNote:'');
   const odds=document.createElement('p');
   odds.textContent='Sur un tirage ordinaire, probabilité d’obtenir '+target+' : '+
    percent.format(result.ordinaryCovered/allDraws)+'. Ce calcul porte sur les boules principales.';
