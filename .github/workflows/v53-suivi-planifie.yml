@@ -37,7 +37,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- automatisation/collecte.json
-          for archive in automatisation/donnees/{loto,euromillions}.json; do
+          for archive in automatisation/donnees/{loto,loto-second-tirage,euromillions}.json; do
             if [[ -f "$archive" ]]; then git add -- "$archive"; fi
           done
           if ! git diff --cached --quiet; then
