@@ -1,0 +1,73 @@
+name: IA LOTO V53 - collecte et suivi planifiés
+
+on:
+  schedule:
+    - cron: '15 8 * * 1,2,3,5,6'
+    - cron: '23 19,20,21,22 * * 1,2,3,5,6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v53-suivi-planifie
+  cancel-in-progress: false
+
+jobs:
+  actualiser:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Charger la branche du site
+        uses: actions/checkout@v4
+        with:
+          ref: test-autonomie-v53-4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Collecter et publier les archives FDJ
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1
+          python pipeline.py --results-only
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- automatisation/collecte.json
+          for archive in automatisation/donnees/{loto,euromillions}.json; do
+            if [[ -f "$archive" ]]; then git add -- "$archive"; fi
+          done
+          if ! git diff --cached --quiet; then
+            git commit -m 'IA LOTO : actualiser les archives FDJ'
+            git push origin HEAD:refs/heads/test-autonomie-v53-4
+          fi
+      - name: Préparer et certifier les prévisions
+        env:
+          FREETSA_CA_SHA256: ${{ vars.FREETSA_CA_SHA256 }}
+          PRODUCTION_ENABLED: ${{ vars.IA_LOTO_PRODUCTION_ENABLED }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$PRODUCTION_ENABLED" != true || ! "$FREETSA_CA_SHA256" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo '::notice::Archives traitées. La certification prospective attend une configuration de production valide.'
+            exit 0
+          fi
+          python pipeline.py
+          python timestamp.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('automatisation/horodatage.json').read_text(encoding='utf-8'))
+          proofs = report.get('forecasts')
+          if report.get('status') != 'verified' or not proofs or not all(x.get('proof') is True for x in proofs):
+              raise SystemExit('Prévisions non publiées : preuve indépendante absente ou invalide.')
+          PY
+          git add -- automatisation/journal automatisation/preuves automatisation/tableau.json automatisation/horodatage.json
+          if [[ -f automatisation/etat.json ]]; then git add -- automatisation/etat.json; fi
+          if ! git diff --cached --quiet; then
+            git commit -m 'IA LOTO : publier les preuves prospectives vérifiées'
+            git push origin HEAD:refs/heads/test-autonomie-v53-4
+          fi
