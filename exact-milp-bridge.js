@@ -1,9 +1,9 @@
 'use strict';
 
-function solveReducedInWorker(selection,minimum,budget,mode){
+function solveReducedInWorker(selection,minimum,budget,mode,bases=[]){
  return new Promise(resolve=>{
   let worker;
-  try{worker=new Worker('./milp-worker.js?v=53.4.34');}
+  try{worker=new Worker('./milp-worker.js?v=53.4.35');}
   catch{resolve(null);return;}
   const finish=result=>{
    clearTimeout(timer);
@@ -14,7 +14,7 @@ function solveReducedInWorker(selection,minimum,budget,mode){
   worker.onmessage=event=>finish(event.data);
   worker.onerror=()=>finish(null);
   worker.onmessageerror=()=>finish(null);
-  try{worker.postMessage({selection,minimum,budget,mode});}
+  try{worker.postMessage({selection,minimum,budget,mode,bases});}
   catch{finish(null);}
  });
 }

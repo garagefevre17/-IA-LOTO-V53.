@@ -504,7 +504,7 @@ function showEuroGridCheck(event){
  }
 }
 
-function reduceGrids(selection, minimum, budget, maximum, exactMasks){
+function reduceGrids(selection, minimum, budget, maximum, exactMasks, bases=[]){
  const scenarios=[];
  for(let mask=0;mask<2**selection.length;mask++){
   if(countBits(mask)===5)scenarios.push(mask);
@@ -514,18 +514,20 @@ function reduceGrids(selection, minimum, budget, maximum, exactMasks){
   while(bits){bits&=bits-1;count++;}
   return count;
  }
+ const required=bases.reduce((mask,n)=>mask|(1<<selection.indexOf(n)),0);
+ const candidates=scenarios.filter(mask=>(mask&required)===required);
  const words=Math.ceil(scenarios.length/32);
- const masks=scenarios.map(mask=>{
+ const masks=candidates.map(mask=>{
   const covered=new Uint32Array(words);
   for(const [index,draw] of scenarios.entries()){
    if(countBits(mask&draw)>=minimum)covered[index>>>5]|=1<<(index&31);
   }
   return covered;
  });
- const grids=scenarios.map(mask=>selection.filter((_,index)=>mask&(1<<index)));
+ const grids=candidates.map(mask=>selection.filter((_,index)=>mask&(1<<index)));
  const dateCounts=grids.map(grid=>grid.filter(number=>number<=31).length);
  const covered=new Uint32Array(words);
- const chosen=exactMasks?exactMasks.map(mask=>scenarios.indexOf(mask)):[];
+ const chosen=exactMasks?exactMasks.map(mask=>candidates.indexOf(mask)):[];
  let count=0;
  if(exactMasks){
   for(const grid of chosen){
@@ -575,7 +577,7 @@ function reduceGrids(selection, minimum, budget, maximum, exactMasks){
  let ordinaryCovered=count;
  for(let mask=0;mask<2**selection.length;mask++){
   const inside=countBits(mask);
-  if(inside>=minimum&&inside<5&&chosen.some(index=>countBits(mask&scenarios[index])>=minimum)){
+  if(inside>=minimum&&inside<5&&chosen.some(index=>countBits(mask&candidates[index])>=minimum)){
    ordinaryCovered+=completions[5-inside];
   }
  }
@@ -599,6 +601,14 @@ async function showReducedGrids(event){
      fields.some(field=>!/^\d{1,2}$/.test(field)||Number(field)<1||Number(field)>maximum)){
    throw Error('Saisis entre 7 et 16 numéros distincts de 1 à '+maximum+'.');
   }
+  const basesText=$('reducedBases')?.value.trim()??'';
+  const baseFields=basesText?basesText.split(/[\s,;]+/):[];
+  const bases=baseFields.map(Number);
+  if(bases.length>2||new Set(bases).size!==bases.length||
+     baseFields.some((field,i)=>!/^\d{1,2}$/.test(field)||!numbers.includes(bases[i]))){
+   throw Error('Les bases doivent être 1 ou 2 numéros distincts de ta sélection.');
+  }
+  const required=bases.reduce((mask,n)=>mask|(1<<numbers.indexOf(n)),0);
   if(![3,4].includes(minimum)||!Number.isInteger(budget)||budget<1||budget>50){
    throw Error('Choisis un objectif de 3 ou 4 bons numéros et un budget de 1 à 50 grilles.');
   }
@@ -620,25 +630,27 @@ async function showReducedGrids(event){
     submit.disabled=true;
     output.textContent='Recherche d’une solution avec HiGHS…';
     try{
-     const exact=await solveReducedInWorker(numbers,minimum,budget,mode);
+     const exact=await solveReducedInWorker(numbers,minimum,budget,mode,bases);
      if(signature()!==initial)return;
      elapsed=Math.round(performance.now()-started);
      const validMasks=Array.isArray(exact?.masks)&&exact.masks.length>0&&(mode==='min'||exact.masks.length<=budget)&&
       new Set(exact.masks).size===exact.masks.length&&exact.masks.every(mask=>
-       Number.isInteger(mask)&&mask>0&&mask<2**numbers.length&&mask.toString(2).replace(/0/g,'').length===5);
+       Number.isInteger(mask)&&mask>0&&mask<2**numbers.length&&(mask&required)===required&&mask.toString(2).replace(/0/g,'').length===5);
      if(exact?.status==='Optimal'&&validMasks){
-      const verified=reduceGrids(numbers,minimum,budget,maximum,exact.masks);
+      const verified=reduceGrids(numbers,minimum,budget,maximum,exact.masks,bases);
       if(mode==='max'||verified.covered===verified.total){
        result=verified;
        proof=mode==='min'?'Minimum de grilles prouvé':'Couverture maximale prouvée dans ce budget';
       }
+     }else if(mode==='min'&&exact?.status==='Infeasible'){
+      solverNote='Couverture complète impossible avec les bases choisies. ';
      }
     }finally{submit.disabled=false;}
    }
-   if(!proof)solverNote=(numbers.length>12?'HiGHS est disponible jusqu’à 12 numéros. ':'Optimum non confirmé. ')+
+   if(!proof)solverNote=(solverNote||(numbers.length>12?'HiGHS est disponible jusqu’à 12 numéros. ':'Optimum non confirmé. '))+
     (mode==='min'?'Calcul rapide de secours, limité à 50 grilles.':'Calcul rapide de secours dans le budget indiqué.');
   }
-  result??=reduceGrids(numbers,minimum,budget,maximum);
+  result??=reduceGrids(numbers,minimum,budget,maximum,undefined,bases);
   const extras=[];
   for(let i=1;i<=(loto?10:12);i++){
    if(loto)extras.push([i]);
@@ -738,7 +750,7 @@ async function showReducedGrids(event){
   });
   output.replaceChildren(summary,odds,list,download,retrospective,report,
    gridReceiptButton(game,'Système réducteur',rows.map(({grid,extra})=>({numbers:grid,extras:extra})),
-    {selection:numbers,minimum,mode,...(mode!=='min'||!proof?{budget}:{})}));
+    {selection:numbers,bases,minimum,mode,...(mode!=='min'||!proof?{budget}:{})}));
  }catch(error){
   output.textContent=error.message;
  }

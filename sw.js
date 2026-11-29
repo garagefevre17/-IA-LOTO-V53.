@@ -1,4 +1,4 @@
-const CACHE='ia-loto-v53-unique-10';
+const CACHE='ia-loto-v53-unique-11';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',
