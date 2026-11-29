@@ -90,7 +90,8 @@ assert(quickFields.euroCheckDraw.focused);
 assert.strictEqual(inputEvents,1);
 console.log('EuroMillions JS: vérification des correspondances et transfert des grilles validés.');
 
-const wheelCode=app.slice(app.indexOf('function reduceGrids'),app.indexOf('function wire'));
+const wheelCode=app.slice(app.indexOf('function gridReceiptButton'),app.indexOf('function showQuickTrend'))+
+ app.slice(app.indexOf('function reduceGrids'),app.indexOf('function wire'));
 const wheelContext={
  $:id=>wheelFields[id],
  document:{createElement:()=>({
@@ -118,13 +119,19 @@ const wheelFields={
  for(const game of ['loto','euromillions']){
   wheelFields.reducedGame.value=game;
   wheel.showReducedGrids({preventDefault(){}});
-  const [summary,odds,list,save,audit,report]=wheelFields.reducedOutput.children;
+  const [summary,odds,list,save,audit,report,receipt]=wheelFields.reducedOutput.children;
   assert.match(summary.textContent,/252 tirages couverts sur 252/);
   assert.match(odds.textContent,/6,00/);
   assert.equal(list.children.length,2);
   save.click();
   assert.equal(downloaded.name,'grilles-'+game+'.csv');
   assert.equal(downloaded.content.split('\n').length,3);
+  receipt.click();
+  const exported=JSON.parse(downloaded.content);
+  assert.equal(exported.game,game);
+  assert.equal(exported.method,'Système réducteur');
+  assert.equal(exported.grids.length,2);
+  assert.equal(exported.grids[0].extras.length,game==='loto'?1:2);
   await audit.click();
   assert.match(report.textContent,/Référence théorique/);
   assert.equal(audit.disabled,false);

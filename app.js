@@ -379,7 +379,10 @@ function randomGrid(game){
  const paid=document.createElement('p');
  paid.textContent='Au moins un lot payé au tirage principal : '+percent.format(main.paid)+
   '. Hors codes, My Million et options. Un lot payé peut être inférieur au coût total des grilles.';
- output.replaceChildren(title,list,paid,matches,coverage,odds);
+ output.replaceChildren(title,list,paid,matches,coverage,odds,
+  gridReceiptButton(game,'Générateur aléatoire',lot.mainGrids.map((numbers,i)=>({
+   numbers,extras:lot.extraKeys[i].split(' – ').map(Number)
+  })),{spreadMain,spreadExtras:spread,avoidPatterns}));
  if(loto){
   const secondOdds=document.createElement('p');
   secondOdds.textContent='Option 2nd tirage : '+percent.format(main.two)+
@@ -420,6 +423,20 @@ function randomGrid(game){
   output.append(button);
  }
 }
+function gridReceiptButton(game,method,grids,settings){
+ const generatedAt=new Date().toISOString();
+ const receipt={schema:'IA_LOTO_GRID_RECEIPT_V1',game,method,generated_at_local_clock:generatedAt,settings,grids};
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='btn alt';
+ button.textContent='Exporter la méthode et les grilles (JSON)';
+ button.addEventListener('click',()=>{
+  const filename='IA-LOTO-'+game+'-'+generatedAt.replace(/[:.]/g,'-')+'.json';
+  exportFile(filename,JSON.stringify(receipt,null,2),'application/json');
+ });
+ return button;
+}
+
 function showQuickTrend(){
  const output=$('quickGridOutput');
  if(draws.length<300){
@@ -438,7 +455,9 @@ function showQuickTrend(){
  grid.textContent=numbers.join(' – ')+' · Chance '+chance;
  const history=document.createElement('small');
  history.textContent='Dernier tirage utilisé : '+cutoff.split('-').reverse().join('/')+'. Aucun avantage prédictif démontré.';
- output.replaceChildren(title,grid,history);
+ output.replaceChildren(title,grid,history,
+  gridReceiptButton('loto','Tendances récentes 30/100',[{numbers,extras:[chance]}],
+   {target:target.date,lastDraw:cutoff}));
 }
 
 function compareEuroGrids(drawText, gridsText){
@@ -670,7 +689,9 @@ function showReducedGrids(event){
     retrospective.disabled=false;
    }
   });
-  output.replaceChildren(summary,odds,list,download,retrospective,report);
+  output.replaceChildren(summary,odds,list,download,retrospective,report,
+   gridReceiptButton(game,'Système réducteur',rows.map(({grid,extra})=>({numbers:grid,extras:extra})),
+    {selection:numbers,minimum,budget}));
  }catch(error){
   output.textContent=error.message;
  }
