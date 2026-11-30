@@ -32,7 +32,7 @@ console.log('EuroMillions JS: 10 checks passed (module init, invalid numbers, ca
 const app=fs.readFileSync('app.js','utf8');
 const checker=vm.runInNewContext(
  app.slice(app.indexOf('function mainMatchOdds'),app.indexOf('function wire'))+
- '\n({compareEuroGrids,randomGrid})',
+ '\n({compareEuroGrids,randomGrid,simulateQuickLot})',
  {
   $:id=>quickFields[id],
   document:{createElement:()=>({
@@ -41,7 +41,8 @@ const checker=vm.runInNewContext(
   })},
   crypto:require('node:crypto').webcrypto,
   window:{confirm:()=>allowReplacement},
-  Event
+  Event,setTimeout,attachGridSave(){},
+  intersections:(a,b)=>a.filter(number=>b.includes(number)).length
  }
 );
 const draw='12 17 26 34 38 + 5 9';
@@ -57,7 +58,10 @@ const quickFields={
  quickGridCount:{value:2},
  quickCoverMain:{checked:true},
  quickCoverExtras:{checked:true},
- quickAvoidDates:{checked:false},
+ quickStrategy:{value:'coverage',selectedOptions:[{textContent:'Couverture du lot'}]},
+ quickSimRun:{disabled:true},
+ quickSimOutput:{},
+ quickSimPayouts:{value:"2 0 4,40"},
  quickGridOutput:{replaceChildren(...children){this.children=children;},append(child){this.children.push(child);}},
  euroCheckGrids:{value:'2 7 8 11 49 + 1 12',dispatchEvent(event){
   assert.strictEqual(event.type,'input');
@@ -89,10 +93,34 @@ assert(quickFields.euroCheckPanel.open);
 assert(quickFields.euroCheckDraw.focused);
 assert.strictEqual(inputEvents,1);
 console.log('EuroMillions JS: vérification des correspondances et transfert des grilles validés.');
+assert(!quickFields.quickSimRun.disabled);
+checker.simulateQuickLot().then(()=>{
+ const text=quickFields.quickSimOutput.textContent;
+ const match=/^Sur 10 000 tirages virtuels : (\d+) avec au moins 3 bons numéros sur une grille, (\d+) avec au moins un lot au tirage principal, (\d+)/.exec(text);
+ assert(match,text);
+ const [three,paid,jackpots]=match.slice(1).map(Number);
+ assert(jackpots<=three&&three<=paid&&paid<=10000);
+ assert(!quickFields.quickSimRun.disabled);
+ assert(text.includes('mise récupérée'));
+ console.log('Simulation EuroMillions : dix mille tirages et catégories cohérentes.');
+}).catch(error=>{console.error(error);process.exitCode=1;});
+
+
+const validateSavedGrid=vm.runInNewContext(
+ app.slice(app.indexOf('function validateManualGrid'),app.indexOf('function readManualGrids'))+
+ '\nvalidateManualGrid'
+);
+eq(validateSavedGrid({game:'EM',mains:[50,20,2,35,4],specs:[12,1]}),
+ {game:'euromillions',numbers:[2,4,20,35,50],extras:[1,12]});
+assert.throws(()=>validateSavedGrid({game:'EM',mains:[1,2,3,4,5],specs:[12,12]}),/distinctes/);
+assert.throws(()=>validateSavedGrid({game:'LOTO',mains:[1,2,3,4,50],specs:[1]}),/1 à 49/);
 
 const wheelCode=app.slice(app.indexOf('function gridReceiptButton'),app.indexOf('function showQuickTrend'))+
  app.slice(app.indexOf('function reduceGrids'),app.indexOf('function wire'));
 const wheelContext={
+ basicGridPrice:{loto:2.2,euromillions:2.5},
+ euroAmount:value=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(value),
+ attachGridSave(){},
  $:id=>wheelFields[id],
  document:{createElement:()=>({
   children:[], append(child){this.children.push(child);}, setAttribute(){},

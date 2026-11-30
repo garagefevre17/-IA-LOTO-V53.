@@ -4,7 +4,7 @@
  const keys=[
   'ia_loto_expert_v1_draws','ia_loto_expert_v1_log','ia_loto_journal_v4',
   'ia_loto_v17_journal_v1','ia_loto_v18_additions_v1','ia_loto_v18_prospective_v1',
-  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1'
+  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1','ia_loto_manual_grids_v1'
  ];
  let database;
  const modified=new Set();
