@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1020">
+<link rel="apple-touch-icon" href="./icons/ia-loto-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>IA LOTO ULTRA V210 · Complète</title>
 <style>
@@ -25,6 +26,7 @@ nav button{white-space:nowrap}
 nav button[aria-current],.btn:not(.alt){background:#245ca8;color:white;border-color:#477fbf}
 .btn{margin:3px 4px 3px 0}
 button:disabled{opacity:.55;cursor:default}
+a{color:var(--blue)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(12px,3vw,24px);margin-bottom:14px}
 h2{font-size:1.2rem;margin-top:0}
@@ -65,7 +67,11 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 .mini-bulletin{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:6px 0;font-size:.72rem}
 .mini-bulletin span{text-align:center;border:1px solid #b5c0d1;border-radius:3px;padding:2px 0}
 .mini-bulletin .marked{border:2px solid #111;font-weight:800}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
+#btn-pdf-float{position:fixed;right:max(14px, env(safe-area-inset-right, 0px));bottom:calc(14px + env(safe-area-inset-bottom, 0px));z-index:5;min-height:44px;padding:8px 16px;border:1px solid #0c7254;border-radius:999px;background:#21c495;color:#052e24;font-weight:750;box-shadow:0 4px 16px #0005}
+#btn-pdf-float:hover{background:#52d6b0}
 @media print{
+ #btn-pdf-float{display:none!important}
  body.grid-print-preview{margin:0;padding:0;background:white;color:#111}
  body.grid-print-preview > :not(#gridExportPreview),#gridExportPreview .grid-export-controls{display:none!important}
  #gridExportPreview[open]{position:static;display:block;width:100%;max-width:none;max-height:none;overflow:visible;border:0;padding:0;margin:0}
@@ -110,7 +116,17 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
  <p class="note" id="quickArchiveStatus" role="status"></p>
  <button type="button" class="btn" id="generateExpress">Générer mes grilles LOTO</button>
  <div class="status" id="quickGridOutput" role="status">Lance la synthèse pour afficher les grilles et leurs scores.</div>
-</div></section>
+</div>
+<details class="card">
+ <summary>Installer sur l’écran d’accueil</summary>
+ <p>Ouvre <a href="https://garagefevre17.github.io/-IA-LOTO-V53./">IA LOTO ULTRA</a> dans le navigateur de ton téléphone.</p>
+ <ul>
+  <li><strong>iPhone ou iPad, dans Safari</strong> — touche <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong>. Active <strong>Ouvrir comme app web</strong> si l’option apparaît, puis touche <strong>Ajouter</strong>.</li>
+  <li><strong>Android, dans Chrome</strong> — ouvre le menu <strong>⋮</strong>, choisis <strong>Installer l’application</strong> ou <strong>Ajouter à l’écran d’accueil</strong>, puis confirme.</li>
+ </ul>
+ <p class="note">Lance ensuite l’application depuis son icône.</p>
+</details>
+</section>
 <section class="page" id="p-reducer" hidden><div class="card">
  <details open>
   <summary>Système réducteur</summary>
@@ -169,6 +185,14 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 <section class="page" id="p-tools" aria-label="Audit et simulation" hidden>
  <section id="p-audit"><div class="card">
  <h2>Auditer un CSV LOTO ou EuroMillions</h2>
+ <details>
+  <summary>Télécharger et préparer une archive FDJ</summary>
+  <ol>
+   <li>Télécharge le ZIP depuis la FDJ pour le <a href="https://www.fdj.fr/jeux-de-tirage/loto/historique">LOTO</a> ou l’<a href="https://www.fdj.fr/jeux-de-tirage/euromillions-my-million/historique">EuroMillions</a>. Choisis l’archive correspondant aux règles actuelles du jeu.</li>
+   <li>Ouvre le ZIP dans <strong>Fichiers</strong> sur iPhone ou dans ton gestionnaire de fichiers sur Android pour extraire le CSV.</li>
+   <li>Sélectionne le CSV extrait ci-dessous, puis touche <strong>Détecter le jeu et analyser</strong>. Les modes Retards et Fréquences sont alors disponibles dans le générateur, pour ce jeu et pendant la session.</li>
+  </ol>
+ </details>
  <form id="archiveCsvForm">
   <label class="label" for="archiveCsvFile">Archive FDJ décompressée</label>
   <input id="archiveCsvFile" type="file" accept=".csv,text/csv" required>
@@ -227,6 +251,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 </details>
 <p class="note" id="localVaultStatus" role="status"></p></section>
 </main>
+<button id="btn-pdf-float" type="button" aria-haspopup="dialog">Fiche PDF</button>
 <script>
 const $=id=>document.getElementById(id);
 const parisFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
@@ -1321,9 +1346,24 @@ async function showArchiveAudit(event){
   panel.showModal();
   if(printable)document.body.classList.add('grid-print-preview');
  }
+ const printableRows=new WeakMap();
+ $('btn-pdf-float').addEventListener('click',()=>{
+  const active=document.querySelector('main > .page:not([hidden])');
+  const rows=[...(active?.querySelectorAll('[data-grid-export]')??[])]
+   .filter(controls=>controls.getClientRects().length>0)
+   .flatMap(controls=>printableRows.get(controls)??[]);
+  if(!rows.length){
+   window.alert('Aucune grille affichée dans cet onglet. Génère un lot, calcule un système réduit ou ouvre Mes grilles.');
+   return;
+  }
+  print(rows);
+ });
+
  function print(rows){
   preview('Fiche de grilles',panel=>{
-   panel.append(element('p','Aide à la saisie · billet FDJ à valider séparément.'));
+   const date=new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'Europe/Paris'}).format(new Date());
+   panel.append(element('p',rows.length+' grille(s) · Fiche éditée le '+date+'.'),
+    element('p','Aide à la saisie · billet FDJ à valider séparément.'));
    const list=element('ol');
    for(const row of rows){
     const item=element('li');
@@ -1358,6 +1398,8 @@ async function showArchiveAudit(event){
   if(!rows.length)return;
   const controls=element('div');
   controls.className='controls';
+  controls.setAttribute('data-grid-export','');
+  printableRows.set(controls,rows);
   const status=element('span');
   status.setAttribute('role','status');
   controls.append(button('Fiche imprimable / PDF',()=>print(rows)),
