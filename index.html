@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1020">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>IA LOTO TITAN V200</title>
+<title>IA LOTO TITANIUM V200</title>
 <style>
 :root{color-scheme:dark;--bg:#090e1b;--panel:#111a2b;--control:#0b1323;--line:#31425e;--ink:#f3f6ff;--muted:#b1bfd5;--blue:#9ac5ff}
 *{box-sizing:border-box}
@@ -49,6 +49,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 .grid-sheet-values{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:5px}
 .grid-sheet-values span{display:inline-grid;place-items:center;min-width:29px;height:29px;border:1px solid #475569;border-radius:3px}
 .grid-sheet-values strong{font-size:.85em;margin:0 2px}
+.grid-metrics{display:block;color:var(--muted);margin:.2rem 0 .6rem}
 .frequency-heatmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;margin:10px 0}
 .frequency-heatmap span{text-align:center;border:1px solid var(--line);border-radius:4px;padding:4px}
 .mini-bulletin{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:6px 0;font-size:.72rem}
@@ -63,20 +64,21 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 </style>
 </head>
 <body>
-<header><h1>IA LOTO TITAN <span>V200</span></h1><button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button></header>
+<header><h1>IA LOTO TITANIUM <span>V200</span></h1><button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button></header>
 <nav aria-label="Navigation principale">
- <button type="button" data-tab="home" aria-current="page">Générateur</button>
+ <button type="button" data-tab="home" aria-current="page">Entropie</button>
  <button type="button" data-tab="reducer">Réducteur</button>
  <button type="button" data-tab="group">Jeu en groupe</button>
  <button type="button" data-tab="audit">Audit FDJ</button>
- <button type="button" data-tab="simulation">Simulation</button>
- <button type="button" data-tab="my-grids">Mes grilles</button>
+ <button type="button" data-tab="simulation">Monte-Carlo (50 000)</button>
+ <button type="button" data-tab="my-grids">Mes grilles (<span id="journalCount">0</span>)</button>
 </nav>
 <main>
 <section class="page" id="p-home">
 <div class="card" id="quickGrids">
- <h2>Générateur entropique</h2>
- <label class="label" for="quickGridCount">Nombre de grilles pour un même tirage</label>
+ <h2>Moteur multicritère</h2>
+ <p class="note">H(Δ) = −∑ p(Δᵢ) log₂ p(Δᵢ). Le score anti-partage combine les dates, les suites et les alignements.</p>
+ <label class="label" for="quickGridCount">Nombre de grilles à synthétiser</label>
  <select id="quickGridCount">
   <option value="1">1 grille</option>
   <option value="2">2 grilles</option>
@@ -90,23 +92,23 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
  <label class="label" for="quickStrategy">Stratégie de sélection</label>
  <select id="quickStrategy" aria-describedby="quickStrategyNote">
   <option value="coverage">Couverture du lot</option>
-  <option value="antishare">Anti-partage expérimental</option>
-  <option value="balanced">Équilibrée · entropie de Shannon</option>
-  <option value="cold" disabled>Retards · importer un CSV FDJ</option>
-  <option value="hot" disabled>Chauds / Fréquences · importer un CSV FDJ</option>
+  <option value="antishare">Entropie des écarts et anti-partage</option>
+  <option value="balanced">Équilibrée · parité, somme et entropie</option>
+  <option value="cold" disabled>Pondération des retards · importer un CSV FDJ</option>
+  <option value="hot" disabled>Pondération des fréquences · importer un CSV FDJ</option>
  </select>
  <p class="note" id="quickStrategyNote">Les stratégies départagent les lots à couverture égale selon les motifs, l’équilibre ou les statistiques de l’archive. Aucun avantage prédictif ni effet sur le partage des gains n’est démontré.</p>
  <p class="note" id="quickArchiveStatus" role="status"></p>
  <div class="controls">
-  <button type="button" class="btn" id="quickLoto">Générer LOTO</button>
-  <button type="button" class="btn alt" id="quickEuro">Générer EuroMillions</button>
+  <button type="button" class="btn" id="quickLoto">Synthétiser LOTO</button>
+  <button type="button" class="btn alt" id="quickEuro">Synthétiser EuroMillions</button>
  </div>
 
- <div class="status" id="quickGridOutput" role="status">Choisis un jeu.</div>
+ <div class="status" id="quickGridOutput" role="status">Lance la synthèse pour afficher les grilles et leurs scores.</div>
 </div></section>
 <section class="page" id="p-reducer" hidden><div class="card">
  <details open>
-  <summary>Système réducteur LOTO et EuroMillions</summary>
+  <summary>Solveur hybride · matrices vérifiées et recuit simulé</summary>
   <form id="reducedForm">
    <label class="label" for="reducedGame">Jeu</label>
    <select id="reducedGame" name="reducedGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
@@ -485,8 +487,25 @@ function isPaidRank(loto,hits,extras){
  return hits>=2||(loto?extras===1:hits===1&&extras===2);
 }
 
-function binaryEntropy(p){
- return p>0&&p<1?-p*Math.log2(p)-(1-p)*Math.log2(1-p):0;
+function gridMetrics(grid,max,replay){
+ const counts=new Map();
+ for(let i=1;i<grid.length;i++){
+  const gap=grid[i]-grid[i-1];
+  counts.set(gap,(counts.get(gap)??0)+1);
+ }
+ const entropy=[...counts.values()].reduce((sum,count)=>{
+  const p=count/(grid.length-1);
+  return sum-p*Math.log2(p);
+ },0);
+ const dates=grid.filter(n=>n<=31).length;
+ const row=n=>Math.floor((n-1)/5),col=n=>(n-1)%5;
+ const aligned=[row,col,n=>row(n)+col(n),n=>row(n)-col(n)]
+  .some(axis=>grid.every(n=>axis(n)===axis(grid[0])));
+ const antiShare=Math.max(0,100-10*dates-20*Number(counts.size===1)-
+  15*Number(aligned)-15*Number(replay));
+ const evens=grid.filter(n=>n%2===0).length;
+ const sumDistance=Math.abs(grid.reduce((sum,n)=>sum+n,0)-5*(max+1)/2);
+ return {entropy,antiShare,balance:Math.abs(evens-2.5)+sumDistance/max};
 }
 
 function randomGrid(game){
@@ -520,9 +539,8 @@ function randomGrid(game){
   else for(let second=first+1;second<=extraMax;second++)possibleExtras.push([first,second]);
  }
  const spreadMain=$('quickCoverMain').checked;
- const avoidPatterns=strategy==='antishare'||strategy==='balanced';
  const pastCombinations=new Set();
- if(avoidPatterns&&archive)for(const key of archive.combinations)pastCombinations.add(key);
+ if(archive)for(const key of archive.combinations)pastCombinations.add(key);
  function spreadNumbers(usage){
   const buckets=Array.from({length:count+1},()=>[]);
   for(let n=1;n<=max;n++)buckets[usage[n]].push(n);
@@ -551,29 +569,18 @@ function randomGrid(game){
    for(const number of numbers)usage[number]++;
    covered.add(key);
   }
-  let flaggedGrids=0, dateNumbers=0, entropy=0, gapScore=0;
-  if(avoidPatterns){
-   for(const [index,grid] of mainGrids.entries()){
-    const dates=grid.filter(number=>number<=31).length;
-    const step=grid[1]-grid[0];
-    const progression=grid.every((number,i)=>number===grid[0]+step*i);
-    const replay=pastCombinations.has(grid.join(',')+'|'+extraKeys[index]);
-    const row=n=>Math.floor((n-1)/5),col=n=>(n-1)%5;
-    const aligned=[row,col,n=>row(n)+col(n),n=>row(n)-col(n)]
-     .some(axis=>grid.every(n=>axis(n)===axis(grid[0])));
-    if(dates===5||progression||aligned||replay)flaggedGrids++;
-    dateNumbers+=dates;
-    entropy+=binaryEntropy(grid.filter(n=>n%2===0).length/5)+
-     binaryEntropy(grid.filter(n=>n<=Math.floor(max/2)).length/5);
-   }
-  }
+  const metrics=mainGrids.map((grid,index)=>gridMetrics(grid,max,pastCombinations.has(grid.join(',')+'|'+extraKeys[index])));
+  const entropy=metrics.reduce((sum,grid)=>sum+grid.entropy,0);
+  const antiShare=metrics.reduce((sum,grid)=>sum+grid.antiShare,0);
+  const balance=metrics.reduce((sum,grid)=>sum+grid.balance,0);
+  let gapScore=0;
   if(historical){
    const scores=strategy==='cold'?archive.gaps:archive.frequencies;
    for(const grid of mainGrids){
     for(const number of grid)gapScore+=scores[number-1];
    }
   }
-  return {lines,covered,mainGrids,extraKeys,flaggedGrids,dateNumbers,entropy,gapScore,main:mainMatchOdds(max,mainGrids,extraKeys,loto)};
+  return {lines,covered,mainGrids,extraKeys,metrics,entropy,antiShare,balance,gapScore,main:mainMatchOdds(max,mainGrids,extraKeys,loto)};
  }
  let lot=buildLot();
  // Compare candidates when overlap can matter or the date preference is enabled.
@@ -582,10 +589,9 @@ function randomGrid(game){
    const candidate=buildLot();
    const paidDiff=candidate.main.paid-lot.main.paid;
    const pairDiff=candidate.main.two-lot.main.two;
-   const fewerPatterns=avoidPatterns&&(candidate.flaggedGrids<lot.flaggedGrids||
-    (candidate.flaggedGrids===lot.flaggedGrids&&candidate.dateNumbers<lot.dateNumbers));
-   const preferred=historical?candidate.gapScore>lot.gapScore:
-    strategy==='balanced'&&candidate.entropy!==lot.entropy?candidate.entropy>lot.entropy:fewerPatterns;
+   const score=lot=>strategy==='antishare'?lot.antiShare/100+lot.entropy/2:
+    strategy==='balanced'?lot.entropy/2-lot.balance:historical?lot.gapScore:0;
+   const preferred=score(candidate)>score(lot);
    if(paidDiff>0||(paidDiff===0&&(pairDiff>0||(pairDiff===0&&preferred))))lot=candidate;
   }
  }
@@ -597,9 +603,14 @@ function randomGrid(game){
  const title=document.createElement('strong');
  title.textContent=label+' · '+count+(count===1?' grille':' grilles distinctes');
  const list=document.createElement('ol');
- for(const line of lines){
+ for(const [index,line] of [...lines].entries()){
   const item=document.createElement('li');
+  const {entropy,antiShare}=lot.metrics[index];
   item.textContent=line;
+  const metric=document.createElement('small');
+  metric.className='grid-metrics';
+  metric.textContent='H(Δ) : '+format.format(entropy)+' / 2 bits · Anti-partage : '+antiShare+' / 100';
+  item.append(metric);
   list.append(item);
  }
  const odds=document.createElement('p');
@@ -618,9 +629,8 @@ function randomGrid(game){
   '. Hors codes, My Million et options. Un lot payé peut être inférieur au coût total des grilles.';
  const grids=lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
  output.replaceChildren(title,list,paid,matches,coverage,odds,
-  gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras})=>({numbers,extras})),
+  gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras},index)=>({numbers,extras,...lot.metrics[index]})),
    {spreadMain,spreadExtras:spread,strategy,...(historical?{archiveCutoff:archive.cutoff}:{})}));
- if(strategy==='balanced')output.append('Entropie moyenne des répartitions pair/impair et bas/haut : '+(lot.entropy/count).toFixed(3)+' bits sur 2.');
  setSimulationLot(grids);
  globalThis.LotoGridExport?.attach(output,grids);
  attachGridSave(output,grids);
@@ -934,6 +944,7 @@ function saveManualGrids(rows){
 
 function renderManualGrids(rows,draw){
  const box=$('manualGridList');
+ if(!draw)$('journalCount').textContent=rows.length;
  box.replaceChildren();
  if(!rows.length){box.textContent='Aucune grille sauvegardée.';return;}
  const list=document.createElement('ol');
