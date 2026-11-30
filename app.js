@@ -958,6 +958,20 @@ async function showArchiveAudit(event){
 }
 
 function wire(){
+ const themeSwitch=$('themeSwitch');
+ const themeKey='ia_loto_theme_v1';
+ function applyTheme(light){
+  document.body.classList.toggle('light-mode',light);
+  themeSwitch.setAttribute('aria-pressed',String(light));
+  themeSwitch.textContent=light?'Thème sombre':'Thème clair';
+  document.querySelector('meta[name="theme-color"]').content=light?'#f1f5f9':'#0b0f19';
+ }
+ applyTheme(get(themeKey)==='light');
+ themeSwitch.addEventListener('click',()=>{
+  const light=!document.body.classList.contains('light-mode');
+  applyTheme(light);
+  store(themeKey,light?'light':'dark');
+ });
  $('archiveCsvForm').addEventListener('submit',showArchiveAudit);
  $('homeBackup').addEventListener('click',async()=>{
   const status=$('homeBackupStatus');
