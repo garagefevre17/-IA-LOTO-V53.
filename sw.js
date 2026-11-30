@@ -1,4 +1,4 @@
-const CACHE='ia-loto-apex-v100';
+const CACHE='ia-loto-apex-v200';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',
