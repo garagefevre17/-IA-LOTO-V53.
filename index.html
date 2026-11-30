@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1020">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>IA LOTO ULTRA</title>
+<title>IA LOTO ULTRA V210</title>
 <style>
 :root{color-scheme:dark;--bg:#090e1b;--panel:#111a2b;--control:#0b1323;--line:#31425e;--ink:#f3f6ff;--muted:#b1bfd5;--blue:#9ac5ff}
 *{box-sizing:border-box}
@@ -15,7 +15,8 @@ body.light{color-scheme:light;--bg:#edf2fa;--panel:#fff;--control:#f7faff;--line
 header,nav,main{width:min(100%,920px);margin:auto;padding:12px 16px}
 header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:23px}
 h1{font-size:clamp(1.35rem,4vw,2rem);margin:0;letter-spacing:-.04em}
-h1 span{color:var(--blue)}
+h1 span{color:var(--blue);font-size:.65em}
+#p-audit,#p-simulation{scroll-margin-top:75px}
 nav{display:flex;gap:6px;overflow:auto;position:sticky;top:0;background:var(--bg);z-index:2}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
@@ -67,17 +68,18 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 </style>
 </head>
 <body>
-<header><h1>IA LOTO ULTRA</h1><div class="game-switch" role="group" aria-label="Jeu"><button type="button" data-game="loto" aria-pressed="true">LOTO</button><button type="button" data-game="euromillions" aria-pressed="false">EuroMillions</button></div><button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button></header>
+<header><h1>IA LOTO ULTRA <span>V210</span></h1><div class="game-switch" role="group" aria-label="Jeu"><button type="button" data-game="loto" aria-pressed="true">LOTO</button><button type="button" data-game="euromillions" aria-pressed="false">EuroMillions</button></div><button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button></header>
 <nav aria-label="Navigation principale">
  <button type="button" data-tab="home" aria-current="page">Express</button>
  <button type="button" data-tab="reducer">Réducteur rapide</button>
  <button type="button" data-tab="group">Jeu en groupe</button>
+ <button type="button" data-tab="tools">Audit &amp; Monte-Carlo</button>
  <button type="button" data-tab="my-grids">Mes grilles (<span id="journalCount">0</span>)</button>
 </nav>
 <main>
 <section class="page" id="p-home">
 <div class="card" id="quickGrids">
- <h2>Générateur express</h2>
+ <h2 id="expressHeading">Générateur express · LOTO</h2>
  <p class="note">L’anti-partage privilégie les grilles avec moins de dates et de suites. Son effet sur le partage d’un gain reste inconnu.</p>
  <label class="label" for="quickGridCount">Nombre de grilles à synthétiser</label>
  <select id="quickGridCount">
@@ -101,10 +103,6 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
  <p class="note" id="quickStrategyNote">Le moteur compare plusieurs lots selon le mode choisi, puis calcule la couverture du lot retenu. Aucun avantage prédictif ni effet sur le partage des gains n’est démontré.</p>
  <p class="note" id="quickArchiveStatus" role="status"></p>
  <button type="button" class="btn" id="generateExpress">Générer mes grilles LOTO</button>
- <details><summary>Outils avancés</summary>
-  <button class="btn alt" type="button" data-tab="audit">Audit FDJ</button>
-  <button class="btn alt" type="button" data-tab="simulation">Monte-Carlo (50 000)</button>
- </details>
  <div class="status" id="quickGridOutput" role="status">Lance la synthèse pour afficher les grilles et leurs scores.</div>
 </div></section>
 <section class="page" id="p-reducer" hidden><div class="card">
@@ -160,7 +158,8 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
   <div id="groupOutput" class="status" role="status">Génère ou calcule un lot pour commencer.</div>
  </div>
 </section>
-<section class="page" id="p-audit" hidden><div class="card">
+<section class="page" id="p-tools" aria-label="Audit et simulation" hidden>
+ <section id="p-audit"><div class="card">
  <h2>Auditer un CSV LOTO ou EuroMillions</h2>
  <form id="archiveCsvForm">
   <label class="label" for="archiveCsvFile">Archive FDJ décompressée</label>
@@ -172,7 +171,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
  <div class="status" id="archiveCsvOutput" aria-live="polite">Sélectionne une archive à analyser.</div>
  <p class="note">L’écart compte les tirages observés depuis la dernière apparition. Le score lissé décrit l’historique et le test du khi-deux est exploratoire.</p>
 </div></section>
-<section class="page" id="p-simulation" hidden>
+<section id="p-simulation">
  <div class="card">
   <h2>Simulation Monte-Carlo</h2>
   <p class="note">Teste le dernier lot du générateur ou du réducteur sur 50 000 tirages indépendants.</p>
@@ -188,6 +187,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
   <button class="btn" type="button" id="quickSimRun" disabled>Simuler 50 000 tirages</button>
   <div class="status" id="quickSimOutput" role="status">Génère un lot LOTO ou EuroMillions pour commencer.</div>
  </div>
+</section>
 </section>
 <section class="page" id="p-my-grids" hidden>
 <div class="card">
@@ -1604,12 +1604,15 @@ $('groupForm').addEventListener('submit',event=>{
 });
 
 function selectTab(name){
+ const subsection=name==='audit'||name==='simulation'?name:null;
+ if(subsection)name='tools';
  if(!$('p-'+name))name='home';
  document.querySelectorAll('.page').forEach(panel=>{panel.hidden=panel.id!=='p-'+name;});
  document.querySelectorAll('[data-tab]').forEach(button=>{
   if(button.dataset.tab===name)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
  });
+ if(subsection)requestAnimationFrame(()=>$('p-'+subsection).scrollIntoView({block:'start'}));
 }
 document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
  location.hash=button.dataset.tab;
@@ -1618,10 +1621,26 @@ document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener(
 }));
 window.addEventListener('hashchange',()=>selectTab(location.hash.slice(1)));
 selectTab(location.hash.slice(1));
-$('themeSwitch').addEventListener('click',event=>{
- const light=document.body.classList.toggle('light');
- event.currentTarget.setAttribute('aria-pressed',String(light));
- event.currentTarget.textContent=light?'Thème sombre':'Thème clair';
+function readPreference(key){
+ try{return localStorage.getItem('ia_loto_ultra_'+key);}
+ catch{return null;}
+}
+function savePreference(key,value){
+ try{localStorage.setItem('ia_loto_ultra_'+key,value);}
+ catch{}
+}
+function applyTheme(light){
+ document.body.classList.toggle('light',light);
+ const button=$('themeSwitch');
+ button.setAttribute('aria-pressed',String(light));
+ button.textContent=light?'Thème sombre':'Thème clair';
+ document.querySelector('meta[name="theme-color"]').content=light?'#edf2fa':'#0b1020';
+}
+applyTheme(readPreference('theme')==='light');
+$('themeSwitch').addEventListener('click',()=>{
+ const light=!document.body.classList.contains('light');
+ applyTheme(light);
+ savePreference('theme',light?'light':'dark');
 });
 function groupQuote(){
  const players=$('groupPlayers').valueAsNumber;
@@ -1673,23 +1692,28 @@ $('groupBudgetForm').addEventListener('submit',event=>{
   attachGridSave(output,grids);
  }catch(error){output.textContent=error.message;}
 });
-document.querySelectorAll('[data-game]').forEach(button=>button.addEventListener('click',()=>{
- const game=button.dataset.game;
+function setActiveGame(game){
  activeGame=game;
- document.querySelectorAll('[data-game]').forEach(choice=>choice.setAttribute('aria-pressed',String(choice===button)));
- $('generateExpress').textContent='Générer mes grilles '+(game==='loto'?'LOTO':'EuroMillions');
+ const label=game==='loto'?'LOTO':'EuroMillions';
+ document.querySelectorAll('[data-game]').forEach(choice=>choice.setAttribute('aria-pressed',String(choice.dataset.game===game)));
+ $('generateExpress').textContent='Générer mes grilles '+label;
+ $('expressHeading').textContent='Générateur express · '+label;
  for(const id of ['reducedGame','manualCheckGame']){
   const field=$(id);
   if(field.value!==game){field.value=game;field.dispatchEvent(new Event('change'));}
  }
  updateGroupQuote();
+}
+document.querySelectorAll('[data-game]').forEach(button=>button.addEventListener('click',()=>{
+ setActiveGame(button.dataset.game);
+ savePreference('game',activeGame);
 }));
 $('generateExpress').addEventListener('click',()=>{
  try{randomGrid(activeGame);}
  catch(error){$('quickGridOutput').textContent=error.message;}
 });
-updateGroupQuote();
 wireReducerMatrix();
+setActiveGame(readPreference('game')==='euromillions'?'euromillions':'loto');
 $('reducedRandom').addEventListener('click',()=>{
  try{
   const max=$('reducedGame').value==='loto'?49:50;
