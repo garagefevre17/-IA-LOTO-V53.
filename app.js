@@ -123,6 +123,9 @@ function showLog(){
   '<div class="note">Créé : '+esc(r.created||'date non fournie')+' ; données au '+
   esc(r.cutoff||'?')+' ; '+esc(logOutcome(r))+'</div></div>'
  ).join('')+(visible.length<matching.length?'<small>20 derniers affichés. La recherche couvre tout le journal.</small>':'');
+ globalThis.LotoGridExport?.attach(node,visible.map(r=>({
+  game:'loto',target:r.target,numbers:r.numbers,extras:[r.chance]
+ })));
 }
 async function restoreJournal(e){let file=e.target.files?.[0];if(!file)return;try{let inp=JSON.parse(await file.text()),records=Array.isArray(inp)?inp:inp.records;if(!Array.isArray(records)||!records.every(validLog))throw Error('Format ou enregistrements invalides');refreshLog();const additions=[];for(const r of records){
  const matches=[...log,...additions].filter(a=>a.target===r.target&&a.method===r.method&&(a.cutoff||'')===(r.cutoff||''));
@@ -388,10 +391,11 @@ function randomGrid(game){
  const paid=document.createElement('p');
  paid.textContent='Au moins un lot payé au tirage principal : '+percent.format(main.paid)+
   '. Hors codes, My Million et options. Un lot payé peut être inférieur au coût total des grilles.';
+ const grids=lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
  output.replaceChildren(title,list,paid,matches,coverage,odds,
-  gridReceiptButton(game,'Générateur aléatoire',lot.mainGrids.map((numbers,i)=>({
-   numbers,extras:lot.extraKeys[i].split(' – ').map(Number)
-  })),{spreadMain,spreadExtras:spread,avoidPatterns}));
+  gridReceiptButton(game,'Générateur aléatoire',grids.map(({numbers,extras})=>({numbers,extras})),
+   {spreadMain,spreadExtras:spread,avoidPatterns}));
+ globalThis.LotoGridExport?.attach(output,grids);
  if(loto){
   const secondOdds=document.createElement('p');
   secondOdds.textContent='Option 2nd tirage : '+percent.format(main.two)+
@@ -469,6 +473,7 @@ function showQuickTrend(){
  output.replaceChildren(title,grid,history,
   gridReceiptButton('loto','Tendances récentes 30/100',[{numbers,extras:[chance]}],
    {target:target.date,lastDraw:cutoff}));
+ globalThis.LotoGridExport?.attach(output,[{game:'loto',target:target.date,numbers,extras:[chance]}]);
 }
 
 function compareEuroGrids(drawText, gridsText){
@@ -780,6 +785,7 @@ async function showReducedGrids(event){
    gridReceiptButton(game,'Système réducteur',rows.map(({grid,extra})=>({numbers:grid,extras:extra})),
     {selection:numbers,bases,minimum,mode,...(mode!=='min'||!proof?{budget}:{})}));
   if(bases.length)output.append(comparison);
+  globalThis.LotoGridExport?.attach(output,rows.map(({grid,extra})=>({game,numbers:grid,extras:extra})));
  }catch(error){
   output.textContent=error.message;
  }

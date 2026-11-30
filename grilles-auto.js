@@ -68,6 +68,9 @@
   const summary=document.createElement('p');
   summary.textContent=evaluated+' grille(s) évaluée(s) · '+(entries.length-evaluated)+' en attente.';
   output.replaceChildren(summary,list);
+  globalThis.LotoGridExport?.attach(output,entries.slice().reverse().map(row=>({
+   game:row.game,target:row.target,numbers:row.nums,extras:row.extras
+  })));
  }
 
  async function fetchResults(game,config){
