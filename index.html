@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1020">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>IA LOTO ULTRA V210</title>
+<title>IA LOTO ULTRA V210 · Complète</title>
 <style>
 :root{color-scheme:dark;--bg:#090e1b;--panel:#111a2b;--control:#0b1323;--line:#31425e;--ink:#f3f6ff;--muted:#b1bfd5;--blue:#9ac5ff}
 *{box-sizing:border-box}
@@ -53,6 +53,12 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 .game-switch{display:flex;gap:4px}
 .game-switch button{background:var(--control);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px;min-height:42px}
 .game-switch button[aria-pressed=true]{background:#245ca8;color:white}
+.balls,.ball-group{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
+.balls{margin:.3rem 0}
+.ball-caption{font-size:.78rem;color:var(--muted);margin-right:.1rem}
+.ball{display:inline-grid;place-items:center;min-width:1.85rem;height:1.85rem;border-radius:50%;background:var(--control);border:1px solid var(--line);font-size:.86rem;font-weight:700}
+.ball.special-loto{color:white;background:#a51d43}.ball.special-euro{color:#282000;background:#f4c542}
+.ball.base-ball{border:2px solid #269d70}
 .grid-metrics{display:block;color:var(--muted);margin:.2rem 0 .6rem}
 .frequency-heatmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;margin:10px 0}
 .frequency-heatmap span{text-align:center;border:1px solid var(--line);border-radius:4px;padding:4px}
@@ -68,18 +74,18 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 </style>
 </head>
 <body>
-<header><h1>IA LOTO ULTRA <span>V210</span></h1><div class="game-switch" role="group" aria-label="Jeu"><button type="button" data-game="loto" aria-pressed="true">LOTO</button><button type="button" data-game="euromillions" aria-pressed="false">EuroMillions</button></div><button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button></header>
+<header><h1>IA LOTO ULTRA <span>V210 · Complète</span></h1><div class="game-switch" role="group" aria-label="Jeu"><button type="button" data-game="loto" aria-pressed="true">LOTO</button><button type="button" data-game="euromillions" aria-pressed="false">EuroMillions</button></div><button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button></header>
 <nav aria-label="Navigation principale">
- <button type="button" data-tab="home" aria-current="page">Express</button>
- <button type="button" data-tab="reducer">Réducteur rapide</button>
+ <button type="button" data-tab="home" aria-current="page">Générateur</button>
+ <button type="button" data-tab="reducer">Réducteur</button>
  <button type="button" data-tab="group">Jeu en groupe</button>
- <button type="button" data-tab="tools">Audit &amp; Monte-Carlo</button>
+ <button type="button" data-tab="tools">Audit CSV &amp; Monte-Carlo</button>
  <button type="button" data-tab="my-grids">Mes grilles (<span id="journalCount">0</span>)</button>
 </nav>
 <main>
 <section class="page" id="p-home">
 <div class="card" id="quickGrids">
- <h2 id="expressHeading">Générateur express · LOTO</h2>
+ <h2 id="expressHeading">Générateur multicritère · LOTO</h2>
  <p class="note">L’anti-partage privilégie les grilles avec moins de dates et de suites. Son effet sur le partage d’un gain reste inconnu.</p>
  <label class="label" for="quickGridCount">Nombre de grilles à synthétiser</label>
  <select id="quickGridCount">
@@ -107,7 +113,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 </div></section>
 <section class="page" id="p-reducer" hidden><div class="card">
  <details open>
-  <summary>Système réducteur rapide</summary>
+  <summary>Système réducteur</summary>
   <form id="reducedForm">
    <label class="label" for="reducedGame">Jeu</label>
    <select id="reducedGame" name="reducedGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
@@ -121,6 +127,8 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
    <div class="number-matrix" id="reducedMatrix" role="group" aria-label="Numéros de la sélection"></div>
    <p id="reducedMatrixCount" role="status"></p>
    <button type="button" class="btn alt" id="reducedClear">Effacer la sélection</button>
+   <label class="label" for="reducedMethod">Méthode de calcul</label>
+   <select id="reducedMethod"><option value="anneal">Recuit simulé</option><option value="fast">Calcul rapide</option></select>
    <label class="label" for="reducedMinimum">Nombre de bons numéros visé sur une grille</label>
    <select id="reducedMinimum" name="reducedMinimum"><option value="3">Au moins 3</option><option value="4">Au moins 4</option></select>
    <label class="label" for="reducedBudget">Nombre maximal de grilles</label>
@@ -131,7 +139,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
    <button class="btn full" id="reducedSubmit" type="submit">Calculer les grilles et leur couverture</button>
   </form>
   <div id="reducedOutput" class="status" aria-live="polite">Saisis ta sélection pour calculer sa couverture.</div>
-  <p class="note">Le calcul rapide choisit les grilles qui couvrent le plus de nouveaux scénarios. La couverture affichée est vérifiée sur toutes les combinaisons de cinq boules dans ta sélection. La couverture porte sur les numéros principaux. Le minimum de grilles et l’optimum global restent à prouver.</p>
+  <p class="note">Le calcul rapide construit un premier lot. Le recuit simulé cherche à en améliorer la couverture en échangeant des grilles. La couverture affichée est vérifiée sur toutes les combinaisons de cinq boules dans ta sélection. La couverture porte sur les numéros principaux. Le minimum de grilles et l’optimum global restent à prouver.</p>
  </details>
 </div>
 </section>
@@ -520,6 +528,32 @@ function gridMetrics(grid,max,replay){
  return {entropy,antiShare,balance:Math.abs(evens-2.5)+sumDistance/max};
 }
 
+function renderBalls(container,game,numbers,extras,bases=[]){
+ const row=document.createElement('span');
+ row.className='balls';
+ for(const [values,label,bonus] of [[numbers,'Numéros',false],[extras,game==='loto'?'Chance':'Étoiles',true]]){
+  const group=document.createElement('span');
+  group.className='ball-group';
+  const caption=document.createElement('span');
+  caption.className='ball-caption';
+  caption.textContent=label;
+  group.append(caption);
+  for(const value of values){
+   const ball=document.createElement('span');
+   ball.className='ball';
+   if(bonus)ball.classList.add(game==='loto'?'special-loto':'special-euro');
+   if(!bonus&&bases.includes(value)){
+    ball.classList.add('base-ball');
+    ball.title='Numéro de base';
+   }
+   ball.textContent=value;
+   group.append(ball);
+  }
+  row.append(group);
+ }
+ container.append(row);
+}
+
 function randomGrid(game){
  const loto=game==='loto';
  const max=loto?49:50, extraMax=loto?10:12, extraCount=loto?1:2;
@@ -603,7 +637,7 @@ function randomGrid(game){
    if(score(candidate)>score(lot))lot=candidate;
   }
  }
- const {lines,covered}=lot;
+ const {covered}=lot;
  const main=mainMatchOdds(max,lot.mainGrids,lot.extraKeys,loto);
  const label=loto?'LOTO':'EuroMillions';
  const total=jackpotDenominator[game];
@@ -612,10 +646,10 @@ function randomGrid(game){
  const title=document.createElement('strong');
  title.textContent=label+' · '+count+(count===1?' grille':' grilles distinctes');
  const list=document.createElement('ol');
- for(const [index,line] of [...lines].entries()){
+ for(const [index,numbers] of lot.mainGrids.entries()){
   const item=document.createElement('li');
   const {entropy,antiShare}=lot.metrics[index];
-  item.textContent=line;
+  renderBalls(item,game,numbers,lot.extraKeys[index].split(' – ').map(Number));
   const metric=document.createElement('small');
   metric.className='grid-metrics';
   metric.textContent='H(Δ) : '+format.format(entropy)+' / 2 bits · Anti-partage : '+antiShare+' / 100';
@@ -787,7 +821,9 @@ async function showReducedGrids(event){
   if(priceText&&(!Number.isFinite(price)||price<=0||price>10000)){
    throw Error('Saisis un prix par grille compris entre 0,01 € et 10 000 €.');
   }
-  const result=reduceGrids(numbers,minimum,budget,maximum,bases,false);
+  const anneal=$('reducedMethod').value==='anneal';
+  const result=reduceGrids(numbers,minimum,budget,maximum,bases,anneal);
+  const method=result.certified?'Matrice vérifiée':anneal?'Recuit simulé':'Calcul rapide';
   const extras=[];
   for(let i=1;i<=(loto?10:12);i++){
    if(loto)extras.push([i]);
@@ -811,7 +847,7 @@ async function showReducedGrids(event){
   const condition='La probabilité que les cinq boules tirées figurent dans ta sélection est de '+
    percent.format(result.total/allDraws)+'.';
   const target='au moins '+minimum+' bons numéros sur une même grille';
-  summary.textContent=(result.certified?'Matrice vérifiée exhaustivement. ':'')+coverage+(result.covered===result.total?
+  summary.textContent=method+' · '+coverage+(result.covered===result.total?
    'Garantie conditionnelle : '+target+' si les cinq boules tirées figurent dans la sélection. ':
    'L’objectif de '+target+' est atteint dans les scénarios couverts. ')+condition;
   const meter=document.createElement('progress');
@@ -826,7 +862,7 @@ async function showReducedGrids(event){
   const list=document.createElement('ol');
   for(const {grid,extra} of rows){
    const item=document.createElement('li');
-   item.textContent=grid.join(' – ')+(loto?' · Chance ':' · Étoiles ')+extra.join(' – ');
+   renderBalls(item,game,grid,extra,bases);
    list.append(item);
   }
   const download=document.createElement('button');
@@ -852,7 +888,7 @@ async function showReducedGrids(event){
   }
   output.replaceChildren(summary,odds,list,download,
    gridReceiptButton(game,'Système réducteur',rows.map(({grid,extra})=>({numbers:grid,extras:extra})),
-    {selection:numbers,bases,minimum,budget,method:'couverture gloutonne ou matrice vérifiée'}));
+    {selection:numbers,bases,minimum,budget,method}));
   if(bases.length)output.append(comparison);
   const grids=rows.map(({grid,extra})=>({game,numbers:grid,extras:extra}));
   if($('quickSimRun'))setSimulationLot(grids,price);
@@ -959,9 +995,10 @@ function renderManualGrids(rows,draw){
  const list=document.createElement('ol');
  for(const row of rows){
   const li=document.createElement('li');
-  li.textContent=(row.game==='loto'?'LOTO':'EuroMillions')+' · '+row.numbers.join(' – ')+' + '+row.extras.join(' – ');
-  if(draw)li.textContent+=' · '+intersections(row.numbers,draw.numbers)+' bon(s) numéro(s), '+
-   intersections(row.extras,draw.extras)+' bon(s) complément(s)';
+  li.textContent=row.game==='loto'?'LOTO':'EuroMillions';
+  renderBalls(li,row.game,row.numbers,row.extras);
+  if(draw)li.append(' · '+intersections(row.numbers,draw.numbers)+' bon(s) numéro(s), '+
+   intersections(row.extras,draw.extras)+' bon(s) complément(s)');
   else{
    const remove=document.createElement('button');
    remove.type='button';
@@ -1679,7 +1716,7 @@ $('groupBudgetForm').addEventListener('submit',event=>{
    seen.add(key);
    grids.push({game,numbers,extras});
    const item=document.createElement('li');
-   item.textContent=numbers.join(' – ')+' · '+(loto?'Chance ':'Étoiles ')+extras.join(' – ');
+   renderBalls(item,game,numbers,extras);
    list.append(item);
   }
   const odds=document.createElement('p');
@@ -1697,7 +1734,7 @@ function setActiveGame(game){
  const label=game==='loto'?'LOTO':'EuroMillions';
  document.querySelectorAll('[data-game]').forEach(choice=>choice.setAttribute('aria-pressed',String(choice.dataset.game===game)));
  $('generateExpress').textContent='Générer mes grilles '+label;
- $('expressHeading').textContent='Générateur express · '+label;
+ $('expressHeading').textContent='Générateur multicritère · '+label;
  for(const id of ['reducedGame','manualCheckGame']){
   const field=$(id);
   if(field.value!==game){field.value=game;field.dispatchEvent(new Event('change'));}
