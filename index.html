@@ -92,6 +92,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 <section class="page" id="p-home">
 <div class="card">
  <h2>Derniers tirages disponibles</h2>
+ <p class="note">Repère indicatif en heure de Paris : résultat attendu à partir de 20 h, archive signalée en retard à partir de 23 h si le résultat manque.</p>
  <div id="latestDraws" role="status">Chargement des archives…</div>
  <button class="btn alt" id="latestRefresh" type="button">Actualiser les tirages</button>
 </div>
@@ -241,7 +242,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <button class="btn alt" id="manualGridReset" type="button" hidden>Revenir au suivi automatique</button>
  <p id="manualGridStatus" role="status"></p>
  <div id="manualGridList"></div>
- <button class="btn alt" type="button" id="manualGridExport">Exporter JSON</button>
+ <button class="btn alt" type="button" id="manualGridExport">Exporter les deux journaux (JSON)</button>
  <label for="manualGridImport">Importer une sauvegarde JSON</label>
  <input id="manualGridImport" type="file" accept=".json,application/json">
  <button class="btn alt" type="button" id="manualGridClear">Vider les grilles sauvegardées</button>
@@ -1009,6 +1010,25 @@ function nextDrawDate(game,now=new Date()){
  return date.toISOString().slice(0,10);
 }
 
+const autoJournalKey='ia_loto_auto_grids_v1';
+const backupFormat='ia-loto-journaux-v2';
+
+function expectedDraw(game,now=new Date()){
+ const {year,month,day,hour}=parisParts(now);
+ const date=new Date(year+'-'+month+'-'+day+'T12:00:00Z');
+ if(Number(hour)<20)date.setUTCDate(date.getUTCDate()-1);
+ while(!drawDays[game].includes(date.getUTCDay()))date.setUTCDate(date.getUTCDate()-1);
+ return date.toISOString().slice(0,10);
+}
+
+function drawFreshness(game,available,now=new Date()){
+ if(!available)return 'Archive indisponible';
+ const expected=expectedDraw(game,now);
+ if(available>=expected)return 'À jour selon le calendrier ordinaire';
+ const {year,month,day,hour}=parisParts(now);
+ return expected===year+'-'+month+'-'+day&&Number(hour)<23?'Résultat en attente':'Archive en retard';
+}
+
 function validateManualGrid(row){
  if(!row||typeof row!=='object')throw Error('Entrée de grille invalide.');
  const game={LOTO:'loto',EM:'euromillions'}[row.game]??row.game;
@@ -1024,6 +1044,44 @@ function validateManualGrid(row){
  if(row.target!==undefined&&!drawDate(row.target,game))throw Error('Date de tirage invalide pour ce jeu.');
  return {game,...(row.target?{target:row.target}:{}),numbers:group(row.numbers??row.mains,5,loto?49:50),
   extras:group(row.extras??row.specs,loto?1:2,loto?10:12)};
+}
+
+function validateAutomaticGrid(row){
+ const grid=validateManualGrid({...row,numbers:row?.nums});
+ if(!grid.target||typeof row.createdAt!=='string'||!Number.isFinite(Date.parse(row.createdAt))){
+  throw Error('Grille automatique sans date valide.');
+ }
+ return {game:grid.game,target:grid.target,createdAt:row.createdAt,
+  method:'aléatoire uniforme',nums:grid.numbers,extras:grid.extras};
+}
+
+function readAutomaticGrids(){
+ const rows=JSON.parse(localStorage.getItem(autoJournalKey)??'[]');
+ if(!Array.isArray(rows))throw Error('Journal automatique invalide.');
+ return rows.map(validateAutomaticGrid);
+}
+
+function prepareJournalImport(payload,manual,automatic){
+ if(Array.isArray(payload)){
+  if(!payload.length||payload.length>1000)throw Error('Le fichier doit contenir de 1 à 1 000 grilles.');
+  return {manual:mergeJournalRows(manual,payload.map(validateManualGrid),1000)};
+ }
+ if(payload?.format!==backupFormat||!Array.isArray(payload.manual)||!Array.isArray(payload.automatic)||
+    payload.manual.length>1000||payload.automatic.length>10000){
+  throw Error('Format de sauvegarde inconnu ou journal trop volumineux.');
+ }
+ return {
+  manual:mergeJournalRows(manual,payload.manual.map(validateManualGrid),1000),
+  automatic:mergeJournalRows(automatic,payload.automatic.map(validateAutomaticGrid),10000)
+ };
+}
+
+function mergeJournalRows(current,incoming,limit){
+ const key=row=>JSON.stringify([row.game,row.target,row.numbers??row.nums,row.extras]);
+ const rows=new Map(current.map(row=>[key(row),row]));
+ for(const row of incoming)if(!rows.has(key(row)))rows.set(key(row),row);
+ if(rows.size>limit)throw Error('Limite de '+limit+' grilles par journal.');
+ return [...rows.values()];
 }
 
 function readManualGrids(){
@@ -1117,16 +1175,26 @@ function wireManualGrids(){
   catch(error){status.textContent=error.message;}
  }
  $('manualGridExport').addEventListener('click',()=>report(()=>{
-  exportFile('IA-LOTO-grilles.json',JSON.stringify(readManualGrids(),null,2),'application/json');
+  exportFile('IA-LOTO-grilles.json',JSON.stringify({format:backupFormat,manual:readManualGrids(),automatic:readAutomaticGrids()}),'application/json');
  }));
  $('manualGridImport').addEventListener('change',event=>report(async()=>{
   const file=event.target.files[0];
   if(!file)return;
   try{
-   if(file.size>1_000_000)throw Error('La sauvegarde dépasse 1 Mo.');
-   const rows=JSON.parse(await file.text());
-   if(!Array.isArray(rows)||!rows.length||rows.length>1000)throw Error('Le fichier doit contenir de 1 à 1 000 grilles.');
-   status.textContent=mergeManualGrids(rows)+' grille(s) distincte(s) dans la sauvegarde locale.';
+   if(file.size>5_000_000)throw Error('La sauvegarde dépasse 5 Mo.');
+   const payload=JSON.parse(await file.text());
+   const restore=()=>{
+    const result=prepareJournalImport(payload,readManualGrids(),Array.isArray(payload)?[]:readAutomaticGrids());
+    const entries=[[manualGridKey,JSON.stringify(result.manual)]];
+    if(result.automatic)entries.push([autoJournalKey,JSON.stringify(result.automatic)]);
+    window.LotoVault.setItems(entries);
+    renderManualGrids(result.manual);
+    if(result.automatic)window.dispatchEvent(new Event('loto-journal-restored'));
+    status.textContent=result.manual.length+' grille(s) manuelle(s)'+
+     (result.automatic?' et '+result.automatic.length+' automatique(s)':'')+' dans la sauvegarde locale.';
+   };
+   if(navigator.locks?.request)await navigator.locks.request(autoJournalKey,restore);
+   else restore();
   }finally{event.target.value='';}
  }));
  $('manualGridClear').addEventListener('click',()=>report(()=>{
@@ -1541,6 +1609,24 @@ async function showArchiveAudit(event){
  }
  window.LotoVault={
   setItem(key,value){localStorage.setItem(key,value);mirror(key,String(value));},
+  setItems(entries){
+   const previous=new Map(entries.map(([key])=>[key,localStorage.getItem(key)]));
+   const written=[];
+   try{
+    for(const [key,value] of entries){localStorage.setItem(key,value);written.push(key);}
+   }catch(error){
+    for(const key of written){
+     const old=previous.get(key);
+     if(old===null)localStorage.removeItem(key);
+     else localStorage.setItem(key,old);
+    }
+    throw error;
+   }
+   for(const [key] of entries)modified.add(key);
+   transaction('readwrite',store=>{
+    for(const [key,value] of entries)store.put(value,key);
+   }).catch(()=>setStatus('Copie IndexedDB indisponible. Tu peux exporter un fichier JSON.'));
+  },
   removeItem(key){localStorage.removeItem(key);mirror(key,null);}
  };
  document.addEventListener('DOMContentLoaded',()=>{
@@ -1557,9 +1643,11 @@ async function showArchiveAudit(event){
   loto:{label:'LOTO',max:49,extraMax:10,extraCount:1},
   euromillions:{label:'EuroMillions',max:50,extraMax:12,extraCount:2}
  };
- const journalKey='ia_loto_auto_grids_v1', enabledKey='ia_loto_auto_enabled_v1';
+ const journalKey=autoJournalKey, enabledKey='ia_loto_auto_enabled_v1';
  const enabled=$('autoGridEnabled'), output=$('autoGridOutput'), status=$('autoGridStatus');
  let running=false;
+ const lastOnline={};
+ const displayTime=new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'});
  function generate(count,max,buffer){
   const pool=Array.from({length:max},(_,i)=>i+1);
   const numbers=[];
@@ -1570,14 +1658,9 @@ async function showArchiveAudit(event){
   }
   return numbers.sort((a,b)=>a-b);
  }
- function loadJournal(){
-  const entries=JSON.parse(localStorage.getItem(journalKey)??'[]');
-  if(!Array.isArray(entries))throw Error('Format du journal invalide.');
-  return entries;
- }
  async function recordUpcoming(){
   const record=()=>{
-   const entries=loadJournal(), now=new Date(), buffer=new Uint32Array(1);
+   const entries=readAutomaticGrids(), now=new Date(), buffer=new Uint32Array(1);
    let changed=false;
    for(const [game,config] of Object.entries(games)){
     const target=nextDrawDate(game,now);
@@ -1593,7 +1676,7 @@ async function showArchiveAudit(event){
   else record();
  }
  function render(){
-  const entries=loadJournal();
+  const entries=readAutomaticGrids();
   if(!entries.length){output.textContent='Aucune grille enregistrée.';return;}
   const list=document.createElement('ul');
   let evaluated=0;
@@ -1642,12 +1725,16 @@ async function showArchiveAudit(event){
    const previous=resultMaps[game];
    if(previous)for(const [date,row] of previous)if(!map.has(date))map.set(date,row);
    resultMaps[game]=map;
+   const cached=response.headers.get('X-IA-Loto-Cache')==='offline';
+   if(!cached)lastOnline[game]=new Date();
+   return {cached};
   }finally{clearTimeout(timer);}
  }
 
  async function refresh(){
   if(running)return;
   running=true;
+  $('latestRefresh').disabled=true;
   try{
    if(await window.LotoVault?.ready)return;
    if(enabled.checked)await recordUpcoming();
@@ -1662,8 +1749,18 @@ async function showArchiveAudit(event){
     if(date){
      const result=map.get(date);
      renderBalls(line,game,result.nums,result.extras);
-     line.append('Source : archive FDJ du site'+(results[index].status==='rejected'?' · dernière copie de cette session':'.'));
+     const source=document.createElement('p');
+     const archive=results[index];
+     source.className='note';
+     source.textContent='Source : archive FDJ du site'+(archive.status==='rejected'?' · dernière copie de cette session':
+      archive.value.cached?' · cache hors ligne':'')+'.';
+     line.append(source);
     }
+    const now=new Date();
+    const freshness=document.createElement('p');
+    freshness.textContent=drawFreshness(game,date,now)+' · Tirage attendu : '+expectedDraw(game,now).split('-').reverse().join('/')+
+     ' · Dernière synchronisation en ligne : '+(lastOnline[game]?displayTime.format(lastOnline[game])+' (Paris)':'aucune cette session')+'.';
+    line.append(freshness);
     latest.append(line);
    }
    render();
@@ -1675,7 +1772,7 @@ async function showArchiveAudit(event){
     'Certaines archives sont indisponibles. Les grilles restent enregistrées.':
     'Comparaison effectuée avec les résultats disponibles dans les archives du site.';
   }catch(error){status.textContent='Suivi indisponible. '+error.message;}
-  finally{running=false;}
+  finally{running=false;$('latestRefresh').disabled=false;}
  }
  try{enabled.checked=localStorage.getItem(enabledKey)==='1';}catch{}
  enabled.addEventListener('change',()=>{
@@ -1683,6 +1780,7 @@ async function showArchiveAudit(event){
   catch{enabled.checked=false;status.textContent='Impossible d’enregistrer ce réglage.';return;}
   refresh();
  });
+ window.addEventListener('loto-journal-restored',render);
  $('autoGridRefresh').addEventListener('click',refresh);
  $('latestRefresh').addEventListener('click',refresh);
  window.addEventListener('online',refresh);

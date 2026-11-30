@@ -67,6 +67,7 @@ jobs:
           set -euo pipefail
           python -m compileall -q automation tests
           node --check app.js
+          node test_ultra.js
       - name: Executer tous les tests V53.4
         run: python -m unittest discover -s tests -p 'test_*.py' -v
 

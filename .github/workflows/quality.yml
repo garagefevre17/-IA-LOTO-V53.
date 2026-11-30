@@ -34,3 +34,4 @@ jobs:
           node --check euromillions.js
           node --check prospectif.js
           node test_browser.js
+          node test_ultra.js
