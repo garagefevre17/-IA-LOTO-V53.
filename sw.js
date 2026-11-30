@@ -1,17 +1,15 @@
-const CACHE='ia-loto-v53-unique-18';
+const CACHE='ia-loto-apex-v90';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',
  './automatisation/donnees/loto-second-tirage.json',
  './automatisation/donnees/euromillions.json'
 ].map(path=>new URL(path,self.registration.scope).href);
-const ASSETS=["./", "./index.html", "./app.js", "./export-grilles.js", "./archives-en-ligne.js", "./storage-ios.js", "./bilan-prospectif-ui.js", "./grilles-auto.js", "./data.js", "./ev.js", "./protocole12.js", "./science10.js", "./science11.js", "./v13.js", "./v14.js", "./v15.js", "./v16.js", "./v1610.js", "./v1611.js", "./v1612.js", "./v1613.js", "./v1614.js", "./v1615.js", "./v1616.js", "./v163.js", "./v164.js", "./v165.js", "./v166.js", "./v167.js", "./v168.js", "./v169.js", "./v17.js", "./v18.js", "./v19.js", "./v20.js", "./v21.js", "./v22.js", "./v23.js", "./v24.js", "./xbias25.js", "./manifest.webmanifest", "./icons/ia-loto-180.png", "./icons/ia-loto-192.png", "./icons/ia-loto-512.png", "./github_status.js", "./euromillions-chauds_VERIFIE.html"];
+const ASSETS=['./','./index.html','./manifest.webmanifest','./icons/ia-loto-192.png','./icons/ia-loto-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   await cache.addAll(ASSETS);
-  await Promise.allSettled(['./milp-worker.js','./exact-milp-bridge.js','./vendor/highs/highs.js',
-   './vendor/highs/highs.wasm'].map(path=>cache.add(path)));
   const histories=await caches.open(HISTORY_CACHE);
   await Promise.allSettled(HISTORIES.map(url=>histories.add(new Request(url,{cache:'reload'}))));
   await self.skipWaiting();
@@ -21,7 +19,7 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{
   const keys=await caches.keys();
-  await Promise.all(keys.filter(key=>key.startsWith('ia-loto-v53-unique-')&&key!==CACHE)
+  await Promise.all(keys.filter(key=>(key.startsWith('ia-loto-v53-unique-')||key.startsWith('ia-loto-apex-'))&&key!==CACHE)
    .map(key=>caches.delete(key)));
   await self.clients.claim();
  })());

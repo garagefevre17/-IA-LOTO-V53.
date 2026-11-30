@@ -1,147 +1,44 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c192b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="IA LOTO"><link rel="manifest" href="manifest.webmanifest?v=53.4.11"><link rel="apple-touch-icon" sizes="180x180" href="./icons/ia-loto-180.png"><link rel="icon" type="image/png" sizes="192x192" href="./icons/ia-loto-192.png"><title>IA LOTO</title>
-<script>
-(function () {
- var entries = [];
- function report(message) {
-  entries.push(String(message).slice(0, 500));
-  if (entries.length > 5) entries.shift();
-  if (!document.body) return;
-  var box = document.getElementById('startupDiagnostics');
-  if (!box) {
-   box = document.createElement('aside');
-   box.id = 'startupDiagnostics';
-   box.setAttribute('role', 'alert');
-   box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:1000;max-height:40vh;overflow:auto;background:#8c2020;color:#fff;padding:12px;padding-top:calc(12px + env(safe-area-inset-top));overflow-wrap:anywhere;';
-   var close = document.createElement('button');
-   close.type = 'button';
-   close.textContent = 'Fermer le diagnostic';
-   close.onclick = function () { entries.length = 0; box.remove(); };
-   var text = document.createElement('pre');
-   text.style.whiteSpace = 'pre-wrap';
-   box.appendChild(close);
-   box.appendChild(text);
-   document.body.insertBefore(box, document.body.firstChild);
-  }
-  box.lastChild.textContent = 'Diagnostic IA LOTO\n' + entries.join('\n');
- }
- window.reportLotoError = report;
- document.addEventListener('DOMContentLoaded', function () {
-  if (entries.length) {
-   var first = entries.pop();
-   report(first);
-  }
- });
- window.addEventListener('error', function (event) {
-  var target = event.target;
-  if (!event.message && (!target || target.tagName !== 'SCRIPT')) return;
-  var source = event.filename || (target && target.src);
-  if (!source && !event.lineno && event.message === 'Script error.') {
-   var showNotice = function () {
-    if (document.getElementById('unidentifiedScriptError')) return;
-    var boot = document.getElementById('boot');
-    if (!boot) return;
-    var notice = document.createElement('p');
-    notice.id = 'unidentifiedScriptError';
-    notice.className = 'note';
-    notice.textContent = 'Le navigateur a signalé une erreur de script sans indiquer son origine.';
-    boot.insertAdjacentElement('afterend', notice);
-   };
-   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showNotice);
-   else showNotice();
-   return;
-  }
-  source = source || 'Source inconnue';
-  var file = source.split(/[?#]/)[0].split('/').pop();
-  var location = event.lineno ? ':' + event.lineno + (event.colno ? ':' + event.colno : '') : '';
-  report(file + location + ' — ' + (event.message || 'script indisponible'));
- }, true);
- window.addEventListener('unhandledrejection', function (event) {
-  var reason = event.reason;
-  report('Erreur asynchrone — ' + (reason == null ? 'cause inconnue' : reason.message || reason));
- });
-})();
-</script>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>IA LOTO APEX V90</title>
 <style>
-:root{color-scheme:dark;--bg:#0b182a;--panel:#14283e;--soft:#1b3652;--line:#35526c;--ink:#edf7ff;--muted:#b2c6d9;--blue:#65bfff;--green:#55d7ad;--red:#ffb3ab;--gold:#f6d08b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.52;padding-bottom:calc(78px + env(safe-area-inset-bottom))}header{padding:calc(15px + env(safe-area-inset-top)) 18px 18px;background:linear-gradient(135deg,#1d4968,#13243e);border-bottom:1px solid var(--line)}header h1{font-size:26px;margin:0}main{max-width:760px;margin:auto;padding:14px}.muted,small{color:var(--muted)}small{font-size:12px}h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 8px}p{margin:8px 0 12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:13px}.row{display:flex;align-items:center;gap:10px;justify-content:space-between}.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:var(--soft);padding:12px;border-radius:12px}.stat strong{display:block;font-size:22px}.btn{padding:12px 14px;min-height:44px;border:0;border-radius:11px;background:#258ce0;color:#fff;font-weight:750;cursor:pointer}.btn.alt{background:#294c69}.btn.outline{background:transparent;border:1px solid #5e91b6}.btn:disabled{opacity:.5}.btn.full{width:100%}.controls{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.status{background:#203b4f;border-left:4px solid var(--blue);padding:11px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}.status.good{border-color:var(--green)}.status.bad{border-color:var(--red)}.status.warn{border-color:var(--gold)}.balls{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0}.ball{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:#307db9;font-weight:800;font-size:20px}.ball.c{background:#c44370}.label{display:block;font-weight:650;margin:10px 0 5px;color:#c6d8e9}input,select{width:100%;background:#0a1e32;border:1px solid #58748d;border-radius:9px;padding:11px;font-size:16px;color:var(--ink)}input[type=file]{font-size:12px}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:10px 5px;text-align:left}.tbl td:last-child,.tbl th:last-child{text-align:right}.tbl th{color:var(--muted)}.bar{height:9px;background:#213b54;border-radius:9px;overflow:hidden}.fill{height:100%;background:#59b8fa}.tag{display:inline-block;border-radius:20px;padding:4px 9px;background:#214e49;color:#b9f4df;font-size:12px;font-weight:700}nav{position:fixed;bottom:0;left:0;right:0;z-index:3;background:#0a1b30f2;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:7px 0 calc(7px + env(safe-area-inset-bottom))}nav button{border:0;background:transparent;color:#afc5d9;font-size:11px;min-height:44px;flex:1}nav button.active{color:#72c9ff;font-weight:800}nav b{display:block;font-size:20px}.page[hidden]{display:none!important}.warn{border-left:3px solid #edc27d;padding:10px 12px;background:#332f2c;border-radius:7px;margin:10px 0;font-size:13px}.note{font-size:12px;color:var(--muted)}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.method{padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0}.method strong{display:block}details{padding:12px;background:#0e2338;border-radius:10px;margin-top:10px}summary{cursor:pointer;font-weight:700}a{color:#83cdff}#toast{position:fixed;top:10px;left:10px;right:10px;z-index:9;display:none;background:#225d54;padding:14px;border-radius:12px}footer{text-align:center;color:var(--muted);font-size:12px;margin:25px 0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue)}
-nav{overflow-x:auto;justify-content:flex-start}nav button{min-width:68px;flex:1 0 auto}#p-ev input{width:100%;padding:12px;margin:0 0 12px;background:#0b1c30;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:16px}.evtable{width:100%;border-collapse:collapse}.evtable td,.evtable th{border-bottom:1px solid var(--line);padding:7px 2px;text-align:left}.evtable td:last-child,.evtable th:last-child{text-align:right} .status.warn{border-left:3px solid var(--gold)}
-body:not(.show-legacy) nav button:not([data-page="xbias25"]):not([data-page="engine24"]):not([data-page="engine23"]):not([data-page="v18"]):not([data-page="home"]):not([data-page="audit"]):not([data-page="predict"]):not([data-page="test"]):not([data-page="data"]):not([data-page="engine22"]){display:none} .legacy-toggle{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:22;background:#1d3d58;color:#e9f6ff;border:1px solid #537899;padding:9px 12px;border-radius:12px;font-size:12px;box-shadow:0 4px 18px #0008} .status{overflow-wrap:anywhere} @media(max-width:480px){.tbl{font-size:12px}.card{padding:17px}nav button{min-width:68px}}
-
-/* V20 : navigation et lisibilité iPhone */
-body:not(.show-legacy) nav button:not([data-page="xbias25"]):not([data-page="engine24"]):not([data-page="engine23"]):not([data-page="v18"]):not([data-page="home"]):not([data-page="audit"]):not([data-page="predict"]):not([data-page="test"]):not([data-page="data"]):not([data-page="engine22"]){display:none}
-.legacy-toggle{position:static!important;display:block;margin:10px auto 4px;z-index:auto!important;max-width:96%;background:#224562;color:#eef8ff;border:1px solid #7094b3;padding:11px 16px;border-radius:12px;box-shadow:none!important;font-size:14px;min-height:44px}
-nav{overflow-x:auto;scrollbar-width:none;gap:0;justify-content:flex-start}nav button{flex:1 0 16.6%;min-width:0;padding:4px 2px}body.show-legacy nav button{flex:0 0 78px}body.show-legacy nav{justify-content:flex-start}
-.page[hidden]{display:none!important}.status{overflow-wrap:anywhere;white-space:pre-line}.tbl{display:table;max-width:100%}
-@media(max-width:420px){.ball{width:41px;height:41px;font-size:18px}.stat strong{font-size:18px}.card{padding:14px}nav button{font-size:10px}}
-
-/* V21 : correctifs mobile & lisibilité */
-body{padding-bottom:calc(125px + env(safe-area-inset-bottom));overflow-x:hidden}
-main{min-width:0} .card{overflow-wrap:anywhere} .tbl,.evtable{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch} .controls>.btn{flex:1 1 190px}
-nav{z-index:8;bottom:0;padding:6px 2px calc(10px + env(safe-area-inset-bottom));overflow-x:auto;-webkit-overflow-scrolling:touch}
-nav button{min-height:50px;min-width:0!important;flex:1 0 14.285%!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
-body.show-legacy nav button{flex:0 0 83px!important}
-.legacy-toggle{position:static!important;display:inline-block;margin:8px 0 0!important;box-shadow:none!important;font-size:13px!important;min-height:44px}
-#v21Overview{border-color:#4e93be} .v21-journal .v21-record{padding:10px;margin:8px 0;background:#1b3652;border-radius:8px;font-size:13px} .v21-journal .v21-record strong{display:block}
-.status{white-space:pre-wrap} button{touch-action:manipulation}
-@media(max-width:390px){.ball{width:39px;height:39px;font-size:17px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-width:0}}
-</style><style>.v26link{display:block;background:#245b79;color:white;text-align:center;padding:13px;border:1px solid #6ebaff;border-radius:12px;margin:12px;font-weight:bold;text-decoration:none}</style><style>
-.mobile-shortcuts{display:none}
-body:not(.show-legacy) #advancedNavigation{display:none}
-@media(min-width:601px){body:not(.show-legacy){padding-bottom:0}}
-.journal-search{display:grid;gap:6px;margin:12px 0}
-.journal-search input{font-size:16px;min-width:0;width:100%;box-sizing:border-box}
-@media(max-width:600px){
- body{--mobile-nav-height:calc(62px + env(safe-area-inset-bottom));padding-bottom:var(--mobile-nav-height)}
- body.show-legacy{padding-bottom:calc(var(--mobile-nav-height) + 62px)}
- .mobile-shortcuts{position:fixed;z-index:12;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;background:#0a1b30;border-top:1px solid var(--line);padding:5px max(4px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
- .mobile-shortcuts button{min-height:50px;padding:4px;color:var(--ink);background:transparent;border:0;border-radius:8px;font-size:13px;font-weight:700}
- .mobile-shortcuts button:focus-visible,.mobile-shortcuts button[aria-expanded="true"]{background:#224562}
- header .legacy-toggle{display:none!important}
- body:not(.show-legacy) nav{display:none}
- body.show-legacy nav{bottom:var(--mobile-nav-height);padding-top:5px;padding-bottom:6px;background:#0a1b30}
- #quickGrids,#githubPipelineStatus,#euroCheckPanel{scroll-margin-top:12px}
- body:has(#p-v18[hidden]) #v19-install-note{display:none}
-
- nav{padding-left:max(2px,env(safe-area-inset-left));padding-right:max(2px,env(safe-area-inset-right))}
- input,select,textarea{font-size:16px}
-}
-.mobile-shortcuts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.mobile-shortcuts button{min-height:48px;border:0;border-radius:8px;background:#132b44;color:var(--ink);font:inherit;font-weight:700}
-.mobile-shortcuts button[aria-current="page"]{background:#244e70;box-shadow:inset 0 -3px var(--blue)}
-:root{
- --bg:#0b0f19;--panel:#131a2a;--soft:#1a2338;--line:#344361;
- --ink:#f1f5f9;--muted:#aab8ce;--blue:#8abaff;--control:#0d1524;
- --status-panel:#192945;--nav-panel:#101827;--tab:#17233a;--tab-active:#244a7a;
- --warning-panel:#392a16;--primary:#2359be;--secondary:#263a58;
-}
-body.light-mode{
- color-scheme:light;
- --bg:#f1f5f9;--panel:#fff;--soft:#eaf0f8;--line:#a8b8ce;
- --ink:#0f172a;--muted:#475569;--blue:#1855af;--control:#f8fafc;
- --status-panel:#e9f1ff;--nav-panel:#f7faff;--tab:#e7eef8;--tab-active:#cfe0fb;
- --warning-panel:#fff2db;--primary:#2155b4;--secondary:#254065;
- --green:#157755;--red:#b63232;--gold:#99630b;
-}
-header{background:var(--panel);border-color:var(--line)}
-.header-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
-.header-actions .legacy-toggle{margin:0!important}
-.label{color:var(--muted)}
-input,select,textarea,#p-ev input{background:var(--control);border-color:var(--line);color:var(--ink)}
-textarea{width:100%;border-radius:9px;padding:11px}
-input[type="checkbox"]{accent-color:var(--primary)}
-details{background:var(--control)}
-.status{background:var(--status-panel)}
-.warn{background:var(--warning-panel)}
-a{color:var(--blue)}
-.btn{background:var(--primary)}
-.btn.alt,.legacy-toggle{background:var(--secondary);color:#fff}
-.mobile-shortcuts,.show-legacy nav{background:var(--nav-panel)}
-.mobile-shortcuts button{background:var(--tab)}
-.mobile-shortcuts button[aria-current="page"]{background:var(--tab-active)}
-nav button{color:var(--muted)}
-nav button.active{color:var(--blue)}
-#quickGridOutput ol,#reducedOutput ol{padding-left:1.55rem}
-#quickGridOutput li,#reducedOutput li{padding:.5rem .65rem;margin:.3rem 0;background:var(--control);border:1px solid var(--line);border-radius:8px}
-@media(prefers-reduced-motion:no-preference){body{transition:background-color .15s,color .15s}}
+:root{color-scheme:dark;--bg:#090e1b;--panel:#111a2b;--control:#0b1323;--line:#31425e;--ink:#f3f6ff;--muted:#b1bfd5;--blue:#9ac5ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+body.light{color-scheme:light;--bg:#edf2fa;--panel:#fff;--control:#f7faff;--line:#a6b6ce;--ink:#14223a;--muted:#425571;--blue:#194d9e}
+header,nav,main{width:min(100%,920px);margin:auto;padding:12px 16px}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:23px}
+h1{font-size:clamp(1.35rem,4vw,2rem);margin:0;letter-spacing:-.04em}
+h1 span{color:var(--blue)}
+nav{display:flex;gap:6px;overflow:auto;position:sticky;top:0;background:var(--bg);z-index:2}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+nav button,.btn{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--control);color:var(--ink);font-weight:650;min-height:42px}
+nav button{white-space:nowrap}
+nav button[aria-current],.btn:not(.alt){background:#245ca8;color:white;border-color:#477fbf}
+.btn{margin:3px 4px 3px 0}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(12px,3vw,24px);margin-bottom:14px}
+h2{font-size:1.2rem;margin-top:0}
+label{display:block;font-weight:600;margin-top:8px}
+input:not([type=checkbox]),select,textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;color:var(--ink);background:var(--control);margin:4px 0 8px}
+.note{color:var(--muted);font-size:.9rem}
+.status{margin-top:12px;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:650}
+details details,table,progress{margin:8px 0}
+progress{width:100%}
+table{border-collapse:collapse;width:100%;overflow-wrap:anywhere}
+th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
+.number-matrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:5px;margin:10px 0}
+.number-matrix button{min-height:39px;border:1px solid var(--line);border-radius:6px;background:var(--control);color:var(--ink)}
+.number-matrix button[data-state=selected]{background:#245ea9;color:white}
+.number-matrix button[data-state=base]{background:#146746;color:white}
 #gridExportPreview{width:min(690px,calc(100% - 24px));max-height:85vh;overflow:auto;
  background:white;color:#111827;color-scheme:light;border:1px solid #94a3b8;border-radius:12px;padding:16px}
 #gridExportPreview::backdrop{background:#070c16b8}
@@ -157,26 +54,21 @@ nav button.active{color:var(--blue)}
  #gridExportPreview[open]{position:static;display:block;width:100%;max-width:none;max-height:none;overflow:visible;border:0;padding:0;margin:0}
  #gridExportPreview::backdrop{display:none}
 }
-#reducedOutput progress{display:block;width:100%;height:12px;margin:8px 0;accent-color:var(--blue)}
-@media(min-width:601px){.mobile-shortcuts{max-width:760px;margin:12px auto 0;padding:0 14px}}
-@media(max-width:600px){
- header .legacy-toggle{display:inline-block!important;margin:8px 0 0;min-height:44px}
- .mobile-shortcuts button{line-height:1.15}
-}
-.number-matrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px;margin:8px 0}
-.number-matrix button{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--control);color:var(--ink);cursor:pointer}
-.number-matrix button[data-state="selected"]{background:#245ea9;color:white}
-.number-matrix button[data-state="base"]{background:#146746;color:white}
-</style></head><body><header><h1>IA LOTO QUANT PRO <span style="color:var(--blue)">V81</span></h1><div class="muted">Laboratoire scientifique • Audit du hasard • Tests prospectifs • Optimisation • Redistribution</div><span class="tag" id="engine">Initialisation…</span><div class="header-actions"><button id="themeSwitch" class="btn alt" type="button" aria-pressed="false">Thème clair</button><button class="legacy-toggle" id="v19LegacyToggle" type="button" aria-expanded="false" onclick="document.body.classList.toggle('show-legacy');this.setAttribute('aria-expanded',String(document.body.classList.contains('show-legacy')));this.textContent=document.body.classList.contains('show-legacy')?'Masquer les archives de développement':'Archives de développement'">Archives de développement</button></div></header><div id="toast" role="alert"></div><div class="mobile-shortcuts" role="group" aria-label="Navigation principale">
-<button type="button" data-shortcut="home" aria-controls="p-home" aria-current="page">Générateur</button>
-<button type="button" data-shortcut="reducer" aria-controls="p-reducer">Réducteur</button>
-<button type="button" data-shortcut="audit" aria-controls="p-audit">Audit FDJ</button>
-<button type="button" data-shortcut="simulation" aria-controls="p-simulation">Simulation</button>
-<button type="button" data-shortcut="my-grids" aria-controls="p-my-grids">Mes grilles</button>
-</div><main>
+</style>
+</head>
+<body>
+<header><h1>IA LOTO APEX <span>V90</span></h1><button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button></header>
+<nav aria-label="Navigation principale">
+ <button type="button" data-tab="home" aria-current="page">Générateur</button>
+ <button type="button" data-tab="reducer">Réducteur</button>
+ <button type="button" data-tab="audit">Audit FDJ</button>
+ <button type="button" data-tab="simulation">Simulation</button>
+ <button type="button" data-tab="my-grids">Mes grilles</button>
+</nav>
+<main>
 <section class="page" id="p-home">
 <div class="card" id="quickGrids">
- <h2>Générer des grilles</h2>
+ <h2>Générateur entropique</h2>
  <label class="label" for="quickGridCount">Nombre de grilles pour un même tirage</label>
  <select id="quickGridCount">
   <option value="1">1 grille</option>
@@ -192,28 +84,20 @@ nav button.active{color:var(--blue)}
  <select id="quickStrategy" aria-describedby="quickStrategyNote">
   <option value="coverage">Couverture du lot</option>
   <option value="antishare">Anti-partage expérimental</option>
-  <option value="balanced">Équilibrée · pairs/impairs et bas/hauts</option>
+  <option value="balanced">Équilibrée · entropie de Shannon</option>
   <option value="cold" disabled>Retards · importer un CSV FDJ</option>
   <option value="hot" disabled>Chauds / Fréquences · importer un CSV FDJ</option>
  </select>
- <p class="note" id="quickStrategyNote">Les stratégies départagent les lots à couverture égale selon les motifs, l’équilibre ou les retards observés. Aucun avantage prédictif ni effet sur le partage des gains n’est démontré.</p>
+ <p class="note" id="quickStrategyNote">Les stratégies départagent les lots à couverture égale selon les motifs, l’équilibre ou les statistiques de l’archive. Aucun avantage prédictif ni effet sur le partage des gains n’est démontré.</p>
  <p class="note" id="quickArchiveStatus" role="status"></p>
  <div class="controls">
   <button type="button" class="btn" id="quickLoto">Générer LOTO</button>
   <button type="button" class="btn alt" id="quickEuro">Générer EuroMillions</button>
  </div>
- <details>
-  <summary>Tendances récentes — LOTO expérimental</summary>
-  <p>Calcule une seule grille avec la règle testée, qui compare les fréquences des 30 et des 100 derniers tirages.</p>
-  <p class="note">Sur 300 tirages historiques du 28/12/2024 au 25/11/2026, la méthode a trouvé 172 bons numéros contre 153,1 attendus au hasard, et 27 numéros Chance contre 30 attendus. L’avantage prédictif reste à démontrer sur de nouveaux tirages.</p>
-  <button class="btn alt" type="button" id="quickTrend">Calculer la grille Tendances récentes</button>
- </details>
- <div class="status" id="quickGridOutput" aria-live="polite">Choisis un jeu.</div>
-</div>
-<a href="./euromillions-chauds_VERIFIE.html" class="v26link">⭐ EuroMillions — 3 grilles et étoiles</a>
-</section>
-<section class="page" id="p-reducer" hidden>
-<div class="card">
+
+ <div class="status" id="quickGridOutput" role="status">Choisis un jeu.</div>
+</div></section>
+<section class="page" id="p-reducer" hidden><div class="card">
  <details open>
   <summary>Système réducteur LOTO et EuroMillions</summary>
   <form id="reducedForm">
@@ -231,13 +115,6 @@ nav button.active{color:var(--blue)}
    <button type="button" class="btn alt" id="reducedClear">Effacer la sélection</button>
    <label class="label" for="reducedMinimum">Nombre de bons numéros visé sur une grille</label>
    <select id="reducedMinimum" name="reducedMinimum"><option value="3">Au moins 3</option><option value="4">Au moins 4</option></select>
-   <label class="label" for="reducedSolver">Méthode de calcul</label>
-   <select id="reducedSolver" name="reducedSolver" aria-describedby="reducedSolverInfo">
-    <option value="fast">Calcul rapide</option>
-    <option value="max">HiGHS · Maximiser la couverture dans le budget</option>
-    <option value="min">HiGHS · Couvrir 100 % avec le moins de grilles</option>
-   </select>
-   <p class="note" id="reducedSolverInfo"></p>
    <label class="label" for="reducedBudget">Nombre maximal de grilles</label>
    <input id="reducedBudget" name="reducedBudget" type="number" min="1" max="50" step="1" value="6" list="reducedBudgetChoices" required>
    <datalist id="reducedBudgetChoices"><option value="4"><option value="6"><option value="10"><option value="15"><option value="20"></datalist>
@@ -247,50 +124,36 @@ nav button.active{color:var(--blue)}
    <button class="btn full" id="reducedSubmit" type="submit">Calculer les grilles et leur couverture</button>
   </form>
   <div id="reducedOutput" class="status" aria-live="polite">Saisis ta sélection pour calculer sa couverture.</div>
-  <p class="note">Le calcul vérifie toutes les combinaisons de cinq boules dans ta sélection. La couverture porte sur les numéros principaux. Une même couverture peut parfois être obtenue avec moins de grilles.</p>
+  <p class="note">Le recuit simulé explore des échanges de grilles. La couverture affichée est vérifiée sur toutes les combinaisons de cinq boules dans ta sélection. La couverture porte sur les numéros principaux. Le minimum de grilles et l’optimum global restent à prouver.</p>
  </details>
 </div>
-<div class="card">
- <details>
-  <summary>Calculer la couverture et le seuil de rentabilité</summary>
-  <form id="jackpotScenarios">
-   <label class="label" for="scenarioGame">Jeu</label>
-   <select id="scenarioGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
-   <label class="label" for="scenarioJackpot">Jackpot annoncé (€), facultatif</label>
-   <input id="scenarioJackpot" type="number" inputmode="decimal" min="0.01" step="0.01">
-   <label class="label" for="scenarioCost">Prix d’une grille (€)</label>
-   <input id="scenarioCost" type="number" inputmode="decimal" min="0.01" step="0.01" required>
-   <label class="label" for="scenarioBudget">Budget pour un tirage (€), facultatif</label>
-   <input id="scenarioBudget" type="number" inputmode="decimal" min="0" step="0.01">
-   <label class="label" for="scenarioSecondary">Gain secondaire moyen estimé par grille (€)</label>
-   <input id="scenarioSecondary" type="number" inputmode="decimal" min="0" step="any" aria-describedby="scenarioHelp">
-   <p class="note" id="scenarioHelp">Laisse vide pour calculer sans les gains secondaires. La moyenne doit inclure les grilles perdantes et exclure le jackpot.</p>
-   <button class="btn alt" id="scenarioUseArchive" type="button">Utiliser l’estimation des archives FDJ LOTO</button>
-   <p class="note" id="scenarioArchiveNote" hidden>Estimation fondée sur 100 tirages du 8 avril au 25 novembre 2026, hors jackpot, Codes LOTO et 2nd tirage. Utilise le prix de la grille simple pour ce scénario. <a href="https://www.fdj.fr/jeux-de-tirage/loto/historique">Archives FDJ</a></p>
-   <button class="btn full" type="submit">Calculer</button>
-  </form>
-  <div id="scenarioOutput" class="status" aria-live="polite">Saisis le prix d’une grille, puis un budget, un jackpot ou les deux.</div>
-  <p class="note">Le résultat dépend des montants saisis et du partage supposé. Même avec une moyenne positive, tu peux perdre toute ta mise.</p>
- </details>
-</div>
-<div class="card">
- <details id="recoveryPanel">
-  <summary>Estimer la chance de récupérer la mise au LOTO</summary>
-  <form id="recoveryForm">
-   <label class="label" for="recoveryGrids">Grilles LOTO (une par ligne, numéro Chance en dernier)</label>
-   <textarea id="recoveryGrids" rows="5" placeholder="2 5 6 40 48 7" required></textarea>
-   <label class="label" for="recoveryStake">Mise totale, options comprises (€)</label>
-   <input id="recoveryStake" type="number" inputmode="decimal" min="0.01" step="0.01" required>
-   <p><label><input id="recoverySecond" type="checkbox"> 2nd tirage activé sur toutes les grilles</label></p>
-   <p class="note">Saisis le lot supposé par grille pour chaque rang. Les montants vides valent 0 €. Tu peux modifier ce scénario et relancer le calcul.</p>
-   <fieldset id="recoveryMainPayouts"><legend>Tirage principal</legend></fieldset>
-   <fieldset id="recoverySecondPayouts" hidden disabled><legend>2nd tirage</legend></fieldset>
-   <button class="btn full" type="submit">Estimer mes chances de récupérer la mise</button>
-  </form>
-  <div id="recoveryOutput" class="status" aria-live="polite">Résultat de la simulation après saisie.</div>
-  <p class="note">Le calcul exclut les Codes LOTO et les autres jeux additionnels. Les saisies sont conservées dans ce navigateur si son stockage est disponible.</p>
- </details>
-</div>
+</section>
+<section class="page" id="p-audit" hidden><div class="card">
+ <h2>Auditer un CSV LOTO ou EuroMillions</h2>
+ <form id="archiveCsvForm">
+  <label class="label" for="archiveCsvFile">Archive FDJ décompressée</label>
+  <input id="archiveCsvFile" type="file" accept=".csv,text/csv" required>
+  <label class="label" for="archiveCsvWindow">Nombre de tirages récents</label>
+  <select id="archiveCsvWindow"><option value="50">50</option><option value="100">100</option><option value="300" selected>300</option><option value="0">Historique complet</option></select>
+  <button id="archiveCsvRun" class="btn full" type="submit">Détecter le jeu et analyser</button>
+ </form>
+ <div class="status" id="archiveCsvOutput" aria-live="polite">Sélectionne une archive à analyser.</div>
+ <p class="note">L’écart compte les tirages observés depuis la dernière apparition. Le score lissé décrit l’historique et le test du khi-deux est exploratoire.</p>
+</div></section>
+<section class="page" id="p-simulation" hidden>
+ <div class="card">
+  <h2>Simulation Monte-Carlo</h2>
+  <p class="note">Teste le dernier lot du générateur ou du réducteur sur 50 000 tirages indépendants.</p>
+  <details>
+   <summary>Simuler le retour sur mise hors jackpot</summary>
+   <p class="note">Renseigne les gains par rang en euros. Une ligne par rang : bons numéros, bons compléments, gain. Exemple LOTO : 0 1 2,20. Les rangs omis valent zéro dans ce scénario.</p>
+   <label for="quickSimPayouts">Barème hypothétique</label>
+   <textarea id="quickSimPayouts" rows="4"></textarea>
+  </details>
+  <p id="quickSimStake" class="note"></p>
+  <button class="btn" type="button" id="quickSimRun" disabled>Simuler 50 000 tirages</button>
+  <div class="status" id="quickSimOutput" role="status">Génère un lot LOTO ou EuroMillions pour commencer.</div>
+ </div>
 </section>
 <section class="page" id="p-my-grids" hidden>
 <div class="card">
@@ -312,13 +175,6 @@ nav button.active{color:var(--blue)}
  <button class="btn alt" type="button" id="manualGridClear">Vider les grilles sauvegardées</button>
 </div>
 
-<h2>Mes grilles et journaux</h2>
-<div class="card">
- <h2>Bilan prospectif local</h2>
- <div id="prospectiveDashboard" class="status" aria-live="polite">Lecture des journaux…</div>
- <button id="prospectiveDashboardRefresh" class="btn alt" type="button">Actualiser le bilan</button>
- <p class="note">Les empreintes contrôlent l’intégrité des entrées. Les heures locales restent sans certification indépendante. Les deux méthodes peuvent être évaluées sur les mêmes tirages.</p>
-</div>
 <details class="card">
  <summary>Suivi automatique des grilles</summary>
  <p><label><input id="autoGridEnabled" type="checkbox"> Générer une grille aléatoire pour le prochain tirage de chaque jeu</label></p>
@@ -327,268 +183,1176 @@ nav button.active{color:var(--blue)}
  <p id="autoGridStatus" role="status"></p>
  <div id="autoGridOutput" class="status">Aucune grille enregistrée.</div>
 </details>
-<div class="card">
- <details id="euroCheckPanel">
-  <summary>Vérifier mes grilles EuroMillions</summary>
-  <form id="euroCheckForm">
-   <label class="label" for="euroCheckDraw">Résultat du tirage (5 numéros, puis 2 étoiles)</label>
-   <input id="euroCheckDraw" type="text" placeholder="12 17 26 34 38 + 5 9" required>
-   <label class="label" for="euroCheckGrids">Grilles jouées (une par ligne, 5 numéros puis 2 étoiles)</label>
-   <textarea id="euroCheckGrids" rows="4" placeholder="2 7 8 11 49 + 1 12" required></textarea>
-   <button class="btn full" type="submit">Comparer avec le tirage</button>
-  </form>
-  <div id="euroCheckOutput" class="status" aria-live="polite">Saisis le résultat et les grilles du même tirage.</div>
-  <p class="note">Ce contrôle compte les correspondances. Consulte ton ticket FDJ pour les gains, l’option Étoile+ et My Million.</p>
- </details>
-</div>
-<details class="card">
- <summary>Sauvegarder les journaux</summary>
- <p>Le navigateur peut effacer ses données locales. Exporte une copie JSON après avoir ajouté des résultats ou enregistré des prévisions, puis conserve-la dans Fichiers ou sur un autre appareil.</p>
- <p id="localVaultStatus" role="status">Vérification de la copie IndexedDB…</p>
- <button class="btn alt" id="homeBackup" type="button">Exporter la sauvegarde JSON</button>
- <p id="homeBackupStatus" role="status"></p>
-</details>
-<div class="controls"><button class="btn alt" type="button" data-shortcut="data">Ouvrir le journal historique</button></div>
-</section>
-<section class="page" id="p-simulation" hidden>
- <div class="card">
-  <h2>Simulation Monte-Carlo</h2>
-  <p class="note">Teste le dernier lot du générateur ou du réducteur sur 10 000 tirages indépendants.</p>
-  <details>
-   <summary>Simuler le retour sur mise hors jackpot</summary>
-   <p class="note">Renseigne les gains par rang en euros. Une ligne par rang : bons numéros, bons compléments, gain. Exemple LOTO : 0 1 2,20. Les rangs omis valent zéro dans ce scénario.</p>
-   <label for="quickSimPayouts">Barème hypothétique</label>
-   <textarea id="quickSimPayouts" rows="4"></textarea>
-  </details>
-  <p id="quickSimStake" class="note"></p>
-  <button class="btn" type="button" id="quickSimRun" disabled>Simuler 10 000 tirages</button>
-  <div class="status" id="quickSimOutput" role="status">Génère un lot LOTO ou EuroMillions pour commencer.</div>
- </div>
-</section>
-<section class="page" id="p-audit" hidden>
-<a class="v26link" href="v26.html">Consulter le journal expérimental V26</a><div class="card"><h2>🧭 Centre scientifique V25</h2><p>Importer, contrôler, conserver les tirages, prévoir et évaluer depuis un seul écran.</p><button class="btn full" id="v17Home" type="button" aria-controls="p-xbias25" data-shortcut="xbias25">Ouvrir X-BIAS V25</button></div><div class="card"><h2>Tableau de bord</h2><div id="boot" class="status warn">Démarrage des calculs. Si ce message persiste, recharge la page dans Safari.</div><div class="kpis"><div class="stat"><strong id="count">—</strong><small>Tirages ordinaires</small></div><div class="stat"><strong id="last">—</strong><small>Dernière date (module historique)</small></div></div><div class="controls"><button class="btn full" id="syncBtn">↻ Vérifier les tirages Internet</button></div><div id="syncStatus" class="status">Actualisation à l’ouverture ou via le bouton ci-dessus.</div><div id="freshness" class="status warn" aria-live="polite">Vérification de fraîcheur en cours.</div><div id="prospectiveSummary" class="status">Chargement du journal…</div><div id="githubPipelineStatus" class="status warn" aria-live="polite">Bilan GitHub : vérification de la publication…</div><small>Source en ligne : archives FDJ via le collecteur GitHub, contrôlée par rapprochement des dates communes. Archives officielles FDJ recommandées pour validation.</small></div><div class="card"><h2>Ce que la science peut prouver</h2><div class="warn"><strong>Aucune prédiction garantie.</strong> Si le LOTO est équitable et indépendant, toutes les grilles possèdent la même chance de gagner. Un écart statistique doit être reproduit sur des tirages non vus.</div><div class="kpis"><div class="stat"><strong>1/19 068 840</strong><small>Jackpot par grille</small></div><div class="stat"><strong>5/49</strong><small>Probabilité de sortie d’un numéro principal</small></div></div></div><div class="card"><h2>Diagnostic de la version</h2><button class="btn alt full" id="selfBtn">Exécuter les tests internes</button><div id="selfResult" class="status">Contrôles non lancés.</div></div>
-<div class="card">
- <h2>Auditer un CSV LOTO ou EuroMillions</h2>
- <form id="archiveCsvForm">
-  <label class="label" for="archiveCsvFile">Archive FDJ décompressée</label>
-  <input id="archiveCsvFile" type="file" accept=".csv,text/csv" required>
-  <label class="label" for="archiveCsvWindow">Nombre de tirages récents</label>
-  <select id="archiveCsvWindow"><option value="50">50</option><option value="100">100</option><option value="300" selected>300</option><option value="0">Historique complet</option></select>
-  <button id="archiveCsvRun" class="btn full" type="submit">Détecter le jeu et analyser</button>
- </form>
- <div class="status" id="archiveCsvOutput" aria-live="polite">Sélectionne une archive à analyser.</div>
- <p class="note">L’écart compte les tirages observés depuis la dernière apparition. Le score lissé décrit l’historique et le test du khi-deux est exploratoire.</p>
-</div><div class="card"><h2>Audit de l’aléatoire LOTO</h2><p><a href="./euromillions-chauds_VERIFIE.html#auditEuro">Ouvrir l’audit EuroMillions</a></p><p class="muted">Compare les observations aux probabilités théoriques. Un signal isolé peut être dû au hasard ou à des essais multiples.</p><label class="label" for="auditWindow">Fenêtre analysée</label><select id="auditWindow"><option value="100">100 tirages</option><option value="300" selected>300 tirages</option><option value="1000">1 000 tirages</option><option value="0">Historique complet</option></select><button class="btn full" id="auditBtn">Analyser les anomalies</button><div id="auditOutput" class="status">Appuie sur Analyser.</div><div id="stabilityOutput" class="status">Comparaison des deux moitiés de la période : non lancée.</div></div></section>
-<section class="page" id="p-xbias25" hidden><div class="card"><h2>🧠 X-BIAS V25 — Détecteur expérimental de biais</h2><p>Ce cerveau recherche des anomalies fortes et persistantes sur <b>800 tirages</b>, dans deux blocs indépendants de 400. Seuil fixé à |z| ≥ 3,6. Il ne change pas de réglage après coup.</p><div class="warn"><b>Aucune méthode gagnante prouvée.</b> En l'absence de signal suffisamment robuste, X-BIAS revient à une grille de référence pseudo-aléatoire. L'analyse des archives est exploratoire ; seules les prévisions futures fixées avant tirage peuvent valider un avantage.</div><button class="btn full" id="xbCalculate">🧠 Calculer avec X-BIAS</button><button class="btn alt full" id="xbSave" disabled>🔒 Enregistrer avant tirage</button><div id="xbForecast" class="status">Prévision non calculée.</div></div><div class="card"><h2>🔬 Épreuve chronologique</h2><label class="label" for="xbWindow">Tirages testés sans utiliser leurs résultats pour les prévoir</label><select id="xbWindow"><option value="300">300 tirages</option><option value="600">600 tirages</option><option value="1000">1 000 tirages</option></select><button class="btn full" id="xbRun">Tester X-BIAS contre le hasard</button><button class="btn alt full" id="xbExportTest">Exporter le rapport JSON</button><div id="xbTest" class="status">Test non lancé.</div></div><div class="card"><h2>🔐 Journal prospectif X-BIAS</h2><button class="btn full" id="xbReview">Vérifier toutes les empreintes</button><button class="btn alt full" id="xbExportJournal">Exporter le journal X-BIAS</button><div id="xbJournal" class="status">Chargement…</div><small>Sauvegarde locale sur ce domaine uniquement. L'horodatage du téléphone n'est pas certifié ; conserver une copie externe.</small></div></section><section class="page" id="p-engine24" hidden><div class="card"><h2>🧠 V24 — Un seul cerveau, protocole prospectif</h2><p>Un modèle <b>figé</b> (60 / 250 / 800 tirages, régularisation 0,25), sans changement de paramètres après résultats. Sélection calculée à partir de l’historique précédent uniquement.</p><div class="warn">Le modèle n’a démontré aucun avantage sur le hasard. Seules les prévisions enregistrées AVANT le tirage peuvent servir à un test prospectif. Heure limite locale : 18 h, heure de Paris ; l’horodatage local n’est pas certifié.</div><button class="btn full" id="v24Calculate">Calculer la prévision du prochain tirage</button><button class="btn alt full" id="v24Save" disabled>Figer dans le journal V24</button><div id="v24Result" class="status">Prévision non calculée.</div><button class="btn full" id="v24Review">Contrôler et évaluer le journal</button><button class="btn alt full" id="v24Export">Exporter le journal JSON</button><div id="v24Journal" class="status">Chargement du journal…</div></div></section><section class="page" id="p-engine23" hidden><div class="card"><h2>🧠 Moteur V24 — Probabilités apprises</h2><p>Nouveau modèle calculant des probabilités individuelles à partir des fréquences à 60, 250 et 800 tirages. Régularisation, pondération temporelle et calibration sur une période antérieure. Le réglage est sélectionné sans voir le contrôle.</p><div class="warn">Si les tirages sont indépendants et équitables, les fréquences anciennes ne permettent pas de prévoir les suivantes. Ce laboratoire mesure cette hypothèse : il ne garantit jamais de gain.</div><label class="label" for="v23Window">Période chronologique de contrôle</label><select id="v23Window"><option value="300">300 tirages</option><option value="600">600 tirages</option><option value="1000">1 000 tirages</option></select><button id="v23Run" type="button" class="btn full">🧠 Apprendre et tester le nouveau cerveau</button><button id="v23Export" type="button" class="btn alt full">Exporter le rapport V24</button><div id="v23Result" class="status">Le moteur V24 n’a pas encore été évalué.</div></div></section><section class="page" id="p-engine22" hidden><div class="card"><h2>🧪 Moteur V22 — Validation chronologique</h2><p>Le moteur sélectionne une stratégie sur <b>500 tirages d’entraînement</b>, puis la vérifie sur une période ultérieure qu’il n’a pas utilisée pour choisir la stratégie. Froids 300 reste une référence indépendante et inchangée.</p><div class="warn">Aucune méthode n’a encore démontré une supériorité fiable sur le hasard. Les archives ont déjà été explorées : ces tests rétrospectifs ne constituent pas une preuve prospective.</div><label class="label" for="v22Holdout">Période de contrôle chronologique</label><select id="v22Holdout"><option value="300">300 derniers tirages</option><option value="600">600 derniers tirages</option><option value="1000">1 000 derniers tirages</option></select><div class="controls"><button type="button" class="btn full" id="v22Run">Évaluer le moteur sans fuite de données</button><button type="button" class="btn alt full" id="v22Export">Exporter le rapport JSON</button></div><div id="v22Result" class="status">Aucune évaluation encore lancée. Le test ne modifie ni les tirages ni les journaux.</div></div></section><section class="page" id="p-predict" hidden><div class="card"><h2>Sélections expérimentales</h2><p class="muted">Classement mathématique, sans supériorité de probabilité démontrée.</p><label class="label" for="predictMethod">Méthode</label><select id="predictMethod"><option value="consensus">Consensus 4 stratégies distinctes</option><option value="froids">Froids 300 (règle figée)</option><option value="chauds">Chauds 100</option><option value="bayes">Bayésien régularisé</option><option value="tendance">Tendances récentes</option><option value="retards">Retards depuis dernière sortie</option><option value="aleatoire">Aléatoire équitable</option><option value="v11_shrink">V11 Bayes (300 tirages)</option><option value="v11_decay">V11 Décroissance temporelle</option><option value="v11_cold">V11 Anti-fréquence (exploratoire)</option></select><button class="btn full" id="predictBtn">Calculer la sélection</button><div id="predictOutput" class="status">Sélection non calculée.</div><button class="btn alt full" id="saveBtn" disabled>Enregistrer dans le journal</button><div id="saveStatus" class="status">Enregistrement local uniquement ; il ne certifie pas l’heure sur un serveur externe.</div></div><div class="card"><h2>Calcul du prochain tirage</h2><p class="muted" id="nextDraw">—</p><small>Les tirages Super Loto restent séparés du protocole ordinaire « Froids 300 ».</small></div></section>
-<section class="page" id="p-test" hidden><div class="card"><h2>Validation chronologique</h2><p class="muted">Chaque sélection est construite à partir des résultats antérieurs seulement. Le témoin aléatoire est généré avec une graine fixe pour rendre le test reproductible. Le bayésien régularisé a le même classement que Chauds 100 dans cette implémentation : ces méthodes ne sont pas deux confirmations indépendantes.</p><label class="label" for="testN">Nombre de tirages à tester</label><select id="testN"><option value="150">150</option><option value="300" selected>300</option><option value="500">500</option><option value="1000">1 000</option></select><button class="btn full" id="testBtn">Lancer le test + simulation du hasard</button><div id="testOutput" class="status">Test non lancé.</div><div class="controls"><button class="btn alt" id="exportTestBtn" disabled>Exporter les résultats CSV</button></div><small>Le test de significativité compare le meilleur résultat de toutes les méthodes à 1 000 simulations de tirages équitables ; il tient ainsi compte de la sélection du meilleur modèle. Il ne valide pas les choix de méthodes déjà inspirés par des études antérieures de ces données.</small></div></section>
-<section class="page" id="p-opt" hidden><div class="card"><h2>Optimiser les choix de jeu</h2><p class="muted">Objectif économique : éviter certaines combinaisons populaires et limiter les doublons entre grilles. Cela <strong>n'augmente pas</strong> la probabilité individuelle d'une grille.</p><div class="two"><div><label class="label" for="gridCount">Nombre de grilles</label><select id="gridCount"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></div><div><label class="label" for="gridMode">Style</label><select id="gridMode"><option value="diverse">Diversifié</option><option value="popular">Nombres >31 privilégiés</option></select></div></div><button class="btn full" id="gridBtn">Proposer des grilles distinctes</button><div id="gridOutput" class="status">Aucune grille calculée.</div><div class="warn">Les numéros supérieurs à 31 sont parfois moins choisis dans les grilles basées sur des dates de naissance. Cette heuristique n'est pas une mesure directe des ventes FDJ ; elle ne garantit ni gain ni moindre partage.</div></div></section>
-<section class="page" id="p-data" hidden><div class="card"><h2>Journal des sélections et résultats</h2><p class="note">Le bilan des correspondances apparaît lorsque le tirage est dans la base. Les heures du téléphone ne sont pas certifiées et les enregistrements locaux ne prouvent pas une validation prospective indépendante.</p><div class="journal-search"><label for="journalSearch">Rechercher une sélection</label><input id="journalSearch" type="search" placeholder="Date ou méthode" aria-controls="logOutput"></div><div id="logOutput" class="status">Journal vide.</div><div class="controls"><button class="btn alt" id="exportJsonBtn">Exporter JSON</button><button class="btn alt" id="exportLogBtn">Exporter CSV</button></div><label class="label" for="importJson">Restaurer un journal JSON (V4/V6/V7)</label><input type="file" id="importJson" accept=".json,application/json"><div id="importStatus" class="status">La restauration ne remplace jamais silencieusement une prévision existante.</div></div><div class="card"><h2>Données et provenance</h2><button class="btn alt full" id="exportHistoryBtn">Exporter historique CSV</button><label class="label" for="importCsv">Importer une archive FDJ au format CSV normalisé</label><input type="file" id="importCsv" accept=".csv,text/csv"><small>Colonnes : date, n1…n5, b1 (ou boule_1…boule_5, numero_chance). Le programme refuse les dates communes contradictoires et ne fusionne pas automatiquement les tirages Super Loto.</small><div id="historyStatus" class="status">Historique local intégré, non intégralement certifié FDJ.</div><p class="note">Archives officielles : <a href="https://www.fdj.fr/jeux-de-tirage/loto/historique" target="_blank" rel="noopener">FDJ</a> • Source secondaire : <a href="https://lottochaos.com/fr/open-data/" target="_blank" rel="noopener">Lottochaos (CC BY 4.0)</a></p></div></section>
-<section class="page" id="p-science" hidden>
-<div class="card"><h2>🧪 Laboratoire V10 : score prédictif</h2><p>La science ne juge pas seulement le nombre de bons numéros : elle compare la qualité des probabilités estimées avant chaque tirage, avec la référence équitable.</p><div class="warn">Le score est calculé sur l’historique déjà exploré au fil des versions. <b>Ce n’est pas une preuve prospective indépendante.</b> Aucun résultat ne justifie d’augmenter les mises.</div>
-<label class="label" for="sciN">Nombre de tirages évalués dans l'ordre chronologique</label><select id="sciN"><option value="300">300</option><option value="500">500</option><option value="1000" selected>1 000</option></select>
-<label class="label" for="sciPrior">Force de régularisation bayésienne (tirages équivalents)</label><select id="sciPrior"><option value="50">50 (faible)</option><option value="300" selected>300 (moyenne)</option><option value="1000">1 000 (forte)</option></select>
-<button class="btn full" id="sciRun">Évaluer les probabilités sans fuite temporelle</button><div class="status" id="sciResult">Aucun test lancé.</div><small>Comparaison équitable vs estimations bayésiennes sur fenêtres de 300 tirages. Log-score des 10 issues Chance et score logarithmique marginal des 49 numéros principaux. Les cinq numéros dépendent les uns des autres : le score marginal ne représente pas une probabilité du jackpot.</small></div>
-<div class="card"><h2>📋 Contrôle d'archive officielle</h2><p>Importe une <b>copie CSV normalisée issue d'une source vérifiée</b> pour mesurer sa concordance avec la base. Ce contrôle ne remplace jamais automatiquement les résultats.</p>
-<label class="label" for="sciFille">CSV : date,n1,n2,n3,n4,n5,b1 (ou boule_1…boule_5,numero_chance)</label><input id="sciFile" type="file" accept=".csv,text/csv"><button class="btn alt full" id="sciCompare">Comparer le fichier choisi à l'historique</button><div class="status" id="sciDataResult">Aucun fichier comparé. La base intégrée n'est pas certifiée FDJ.</div></div>
-<div class="card"><h2>🔐 Empreintes et journal</h2><p>Crée une empreinte SHA-256 des tirages locaux et du journal de prévisions, puis télécharge un rapport de contrôle.</p><button class="btn alt full" id="sciHash">Calculer et exporter les empreintes SHA-256</button><div class="status" id="sciHashResult">Aucune empreinte calculée.</div><small>Une empreinte détecte un changement <b>si une copie de référence existe</b>. Elle ne certifie ni la source ni l'heure d'une prévision ; pour une preuve externe, publie ou horodate l'empreinte avant le tirage.</small></div>
-<div class="card"><h2>📊 Évaluation des prévisions enregistrées</h2><button class="btn alt full" id="sciJournal">Contrôler le journal local</button><div class="status" id="sciJournalResult">Aucun contrôle lancé.</div><small>Les prévisions V6/V7/V8/V9 restent conservées. Les heures stockées sur l'appareil ne sont pas vérifiables indépendamment.</small></div>
-</section>
-<section class="page" id="p-ev" hidden><div class="card"><h2>Redistribution &amp; valeur mathématique</h2><p class="muted">Étude expérimentale d'un <b>Grand Loto sans gagnant au jackpot</b>. Calculs fondés sur les parts de redistribution du règlement FDJ (art. 8.3.4), et une hypothèse de choix uniformes et indépendants des autres joueurs. Ce n'est <b>ni une prédiction ni une opportunité vérifiée</b>.</p><div class="status warn">Les informations publiques ne fournissent pas ici le nombre réel de grilles participantes ni leur répartition. Une simulation ne peut donc pas établir une espérance positive réelle.</div><label class="label" for="evJackpot">Jackpot annoncé (€)</label><input id="evJackpot" type="number" min="0" step="1000000" value="20000000" inputmode="decimal"><label class="label" for="evOthers">Autres combinaisons simples participantes (hypothèse)</label><input id="evOthers" type="number" min="0" max="100000000" step="100000" value="10000000" inputmode="numeric"><label class="label" for="evPrice">Prix de la combinaison (€), Grand Loto</label><input id="evPrice" type="number" min="0.01" max="100" step="0.1" value="5" inputmode="decimal"><label class="label" for="evBase">Gains moyens attendus hors jackpot et redistribution (€) — <b>laisser vide si inconnus</b></label><input id="evBase" type="number" min="0" max="100" step="0.01" placeholder="Inconnu : ne pas inventer" inputmode="decimal"><button class="btn full" id="evBtn">Calculer le scénario hypothétique</button><div id="evOutput" class="status">Aucun calcul lancé.</div><div class="status"><b>Deux mécanismes distincts :</b><br>• Au 34ᵉ LOTO / Super Loto consécutif sans gagnant du premier rang, redistribution au rang inférieur le plus proche comportant un gagnant (art. 8.3.3.2).<br>• Grand Loto sans jackpot : répartition entre les rangs 2 à 9 selon une clé fixe (art. 8.3.4).<br><br>Le présent calculateur modélise <b>uniquement le second</b>. Il ne doit pas être appliqué à un LOTO ordinaire, ni au 34ᵉ tirage.</div><p class="note">Sources : <a href="https://cdn-media.fdj.fr/static/contrib/files/pdf/reglement-loto-mars-2026.pdf" target="_blank" rel="noopener">règlement FDJ, art. 8.3.3 et 8.3.4 (30/03/2026)</a>. La validité de ces règles pour un tirage futur doit être reconfirmée. Simulations non officielles, sans taxes ni opérations commerciales, ni rang Code.</p></div></section>
+<p class="note" id="localVaultStatus" role="status"></p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const parisFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
+function parisParts(now=new Date()){
+ return Object.fromEntries(parisFormatter.formatToParts(now).map(({type,value})=>[type,value]));
+}
+function exportFile(name,content,type='text/plain'){let blob=new Blob([content],{type}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},2000)}
+function lnGamma(z){const p=[.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];if(z<.5)return Math.log(Math.PI)-Math.log(Math.sin(Math.PI*z))-lnGamma(1-z);z-=1;let x=p[0];for(let i=1;i<p.length;i++)x+=p[i]/(z+i);let t=z+7.5;return .5*Math.log(2*Math.PI)+(z+.5)*Math.log(t)-t+Math.log(x)}
+function gammaQ(a,x){if(x<=0)return 1;const gl=lnGamma(a),eps=1e-12;if(x<a+1){let term=1/a,sum=term,ap=a;for(let k=1;k<1000;k++){ap++;term*=x/ap;sum+=term;if(Math.abs(term)<Math.abs(sum)*eps)break}return Math.min(1,Math.max(0,1-sum*Math.exp(-x+a*Math.log(x)-gl)))}let b=x+1-a,c=1e300,d=1/b,h=d;for(let k=1;k<1000;k++){let an=-k*(k-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;let del=d*c;h*=del;if(Math.abs(del-1)<eps)break}return Math.min(1,Math.max(0,h*Math.exp(-x+a*Math.log(x)-gl)))}
+function chiSquareP(stat,df){return gammaQ(df/2,stat/2)}
+function intersections(a,b){let s=new Set(b);return a.reduce((n,x)=>n+(s.has(x)?1:0),0)}
+function mainMatchOdds(max, grids, extraKeys, loto){
+ // At most 20 grids, so each distinct EuroMillions star pair fits in one bit.
+ const extraMasks=new Uint32Array(max+1);
+ const distinctExtras=new Map();
+ for(let i=0;i<grids.length;i++){
+  const key=extraKeys[i];
+  if(!distinctExtras.has(key))distinctExtras.set(key,distinctExtras.size);
+  if(!loto){
+   const bit=1<<distinctExtras.get(key);
+   for(const n of grids[i])extraMasks[n]|=bit;
+  }
+ }
+ const adjacency=Array.from({length:max+1},()=>new Uint8Array(max+1));
+ const covered=new Set();
+ for(const grid of grids){
+  for(let i=0;i<grid.length;i++){
+   covered.add(grid[i]);
+   for(let j=i+1;j<grid.length;j++)adjacency[grid[i]][grid[j]]=1;
+  }
+ }
+ const total=max*(max-1)*(max-2)*(max-3)*(max-4)/120;
+ let noSingle=1;
+ for(let i=0;i<5;i++)noSingle*=Math.max(0,max-covered.size-i)/(max-i);
+ // A draw has two numbers on a grid exactly when it contains one of its pairs.
+ let withoutPair=0, starPairWins=0;
+ const extraOutcomes=loto?10:66;
+ for(let a=1;a<=max-4;a++){
+  const rowA=adjacency[a];
+  for(let b=a+1;b<=max-3;b++){
+   if(rowA[b])continue;
+   const rowB=adjacency[b];
+   for(let c=b+1;c<=max-2;c++){
+    if(rowA[c]||rowB[c])continue;
+    const rowC=adjacency[c];
+    for(let d=c+1;d<max;d++){
+     if(rowA[d]||rowB[d]||rowC[d])continue;
+     const rowD=adjacency[d];
+     const firstFour=extraMasks[a]|extraMasks[b]|extraMasks[c]|extraMasks[d];
+     for(let e=d+1;e<=max;e++){
+      if(rowA[e]||rowB[e]||rowC[e]||rowD[e])continue;
+      withoutPair++;
+      // Without two main matches, EuroMillions pays only for one number and both stars.
+      let mask=firstFour|extraMasks[e];
+      mask-=(mask>>>1)&0x55555555;
+      mask=(mask&0x33333333)+((mask>>>2)&0x33333333);
+      starPairWins+=(((mask+(mask>>>4))&0x0f0f0f0f)*0x01010101)>>>24;
+     }
+    }
+   }
+  }
+ }
+ const withPair=total-withoutPair;
+ const winningExtraOutcomes=loto?withoutPair*distinctExtras.size:starPairWins;
+ return {covered:covered.size,one:1-noSingle,two:withPair/total,
+  paid:(withPair*extraOutcomes+winningExtraOutcomes)/(total*extraOutcomes)};
+}
+const quickArchives=new Map();
+let simulationLot=[];
+let simulationPrice=0;
+const basicGridPrice={loto:2.2,euromillions:2.5};
+function euroAmount(value){
+ return new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(value);
+}
+function cryptographicSample(){
+ const buffer=new Uint32Array(1);
+ function randomIndex(bound){
+  const accepted=2**32-(2**32%bound);
+  do{crypto.getRandomValues(buffer);}while(buffer[0]>=accepted);
+  return buffer[0]%bound;
+ }
+ function take(pool,count){
+  const result=[];
+  for(let i=0;i<count;i++)result.push(pool.splice(randomIndex(pool.length),1)[0]);
+  return result;
+ }
+ take.index=randomIndex;
+ return take;
+}
 
-<section class="page" id="p-lab11" hidden>
-<div class="card"><h2>🧬 Laboratoire V11 — Test des hypothèses</h2>
-<p class="muted">Score de probabilité <b>jointe exacte</b> des cinq numéros sans remise et du numéro Chance. La référence attribue 1 chance sur 19 068 840 à une combinaison. Ces modèles sont exploratoires et ne prouvent aucun pouvoir prédictif.</p>
-<div class="warn"><b>Pas de méthode gagnante prouvée.</b> Il s'agit d'une comparaison historique chronologique. Les données ont déjà été explorées : pas de validation prospective indépendante. Les modèles avec plus de paramètres peuvent paraître meilleurs par chance.</div>
-<label class="label" for="labN">Tirages chronologiques évalués</label><select id="labN"><option value="150">150</option><option value="300">300</option><option value="600">600</option><option value="1000" selected>1 000</option></select>
-<button class="btn full" id="labRun">Tester les modèles probabilistes</button><div id="labResult" class="status">Test non lancé. Les calculs peuvent prendre quelques secondes sur iPhone.</div>
-<div class="controls"><button class="btn alt" id="labCsv" disabled>Exporter l'audit V11 CSV</button><button class="btn outline" id="labCheck">Vérifier les probabilités exactes</button></div><div id="labCheckResult" class="status">Contrôles mathématiques non exécutés.</div>
-</div>
-<div class="card"><h2>🔍 Méthodes testées</h2><p>Uniforme théorique ; bayésien régularisé sur 300 tirages ; décroissance exponentielle ; anti-fréquence. La partie principale est calculée comme une distribution <b>pondérée sans remise</b> et sommée sur les 120 ordres possibles : ce n'est pas une approximation par cinq probabilités indépendantes.</p><p class="note">Le score logarithmique récompense une probabilité plus élevée attribuée à la combinaison réellement sortie, même lorsqu'aucune grille exacte n'a été prédite. Il ne mesure pas un rendement financier. La meilleure méthode observée doit être confirmée sur des résultats futurs.</p></div>
-<div class="card"><h2>🔒 Protocole anti-illusion</h2><p>Avant de jouer ou de changer une méthode : définir les paramètres et conserver le journal JSON. Un résultat isolé ou un score positif après sélection de plusieurs modèles n'est pas une preuve de supériorité.</p><p>Pour contrôler la fiabilité des archives, utilise <b>Science+ → Contrôle d’archive officielle</b> puis importe le CSV normalisé de la FDJ.</p></div>
-</section>
-<section class="page" id="p-protocole" hidden>
-<div class="card"><h2>🛡️ V12 — Protocole scientifique figé</h2><p>Une méthode prédictive doit gagner <b>sur des données futures non utilisées pour la choisir</b>. Le protocole Froids 300 est maintenu inchangé ; son succès passé ne prouve pas sa performance future.</p><div class="status warn"><b>Statut : aucun avantage prédictif démontré.</b> Les chiffres rétrospectifs ci-dessous servent à vérifier les calculs, pas à annoncer les numéros gagnants.</div>
-<button class="btn full" id="p12Run">Évaluer Froids 300 sur 1 000 tirages</button><div class="status" id="p12Result">Aucun calcul lancé.</div><button class="btn alt full" id="p12Export" disabled>Exporter le rapport scientifique</button></div>
-<div class="card"><h2>🎯 Sélection expérimentale inchangée</h2><p>Froids 300 : cinq plus petites fréquences parmi les 300 derniers tirages connus ; égalités par le plus petit numéro. Numéro Chance sélectionné avec la même règle. Cette formule <b>n'augmente pas la chance théorique du jackpot</b>.</p><button class="btn alt full" id="p12Pick">Calculer la sélection expérimentale</button><div class="status" id="p12PickResult">Aucune sélection calculée.</div><p class="note">Pour sauvegarder une sélection dans le journal existant, utilise Sélection → Froids 300 → Enregistrer. Une date passée ou une base en retard bloque l'enregistrement.</p></div>
-<div class="card"><h2>📋 Règles de validation indépendantes</h2><p><b>1.</b> Certifier l'historique avec la FDJ, sans modifier automatiquement les archives contradictoires.<br><b>2.</b> Enregistrer et publier un engagement externe horodaté avant le tirage.<br><b>3.</b> Garder la méthode et son paramétrage inchangés pendant les nouveaux tirages.<br><b>4.</b> Comparer au hasard et publier aussi les échecs.<br><b>5.</b> Ne pas conclure sur une seule réussite ni augmenter les mises à cause d'un test historique.</p><a href="https://www.fdj.fr/jeux-de-tirage/loto/historique" target="_blank" rel="noopener">Archives officielles FDJ</a><p class="note">Aucun mécanisme de prédiction du jackpot n'a été validé sur les données disponibles.</p></div>
-</section>
-<section class="page" id="p-v13" hidden>
-<div class="card"><h2>🎯 V13 — Sélection Froids 300</h2><p>Règle <b>figée</b> : les cinq numéros principaux les moins fréquents sur les 300 tirages précédents, égalités départagées par le plus petit numéro ; même principe pour le Chance.</p><div class="warn"><b>Aucune prédiction gagnante démontrée.</b> Sous un tirage équitable, la probabilité du jackpot reste de 1 sur 19 068 840 pour chaque combinaison.</div><button id="v13Calc" class="btn full">Calculer les 5 numéros et le Chance</button><div id="v13Pick" class="status">Calcul non lancé.</div><div class="controls"><button id="v13GoSave" class="btn alt">Ouvrir la sauvegarde de prévision</button><button id="v13Export" class="btn outline">Exporter le calcul</button></div><p class="note">Une sélection calculée à partir des résultats du 11 novembre ne prouve rien sur le tirage du 14 novembre. Si la base est en retard, actualise-la d’abord.</p></div>
-<div class="card"><h2>✅ Contrôle des archives FDJ transmises</h2><p>Les quatre fichiers officiels transmis ont été comparés au précédent audit : 2 833 tirages concordants jusqu'au 11/11/2026. La V13 vérifie ici que ces 2 833 lignes intégrées n'ont pas changé depuis le contrôle.</p><button id="v13Verify" class="btn alt full">Vérifier l'empreinte des 2 833 tirages</button><div id="v13VerifyResult" class="status">Vérification non lancée.</div><p class="note">Cette empreinte contrôle l’intégrité de la base embarquée, pas l’authenticité cryptographique des archives FDJ ni l'heure d'enregistrement.</p></div>
-<div class="card"><h2>📊 Fréquences et transparence</h2><div id="v13Frequencies" class="status">Calcule une sélection pour voir le détail du classement des 300 derniers tirages.</div><p class="note">Froids 300 reste expérimental. Aucun test réalisé n'a établi sa supériorité sur le hasard.</p></div>
-</section>
+function setSimulationLot(grids,price=basicGridPrice[grids[0].game]){
+ simulationLot=grids;
+ simulationPrice=price;
+ const stake=$('quickSimStake');
+ if(stake)stake.textContent=grids.length+' grille(s) · Mise par tirage : '+euroAmount(price*grids.length)+'.';
+ $('quickSimRun').disabled=false;
+ $('quickSimOutput').textContent=grids.length+' grille(s) '+(grids[0].game==='loto'?'LOTO':'EuroMillions')+' à simuler.';
+}
 
-<section class="page" id="p-v14" hidden>
-<div class="card"><h2>🧪 V14 — Vérification des performances</h2><p class="muted">Une meilleure IA doit gagner sur des tirages inconnus, pas seulement bien classer d'anciens résultats. Le hasard équitable reste notre référence.</p><div class="status warn"><b>Aucune méthode n'a démontré qu'elle prédit le jackpot.</b> Aucune sélection ne peut être annoncée avec une probabilité de 100 %.</div>
-<button class="btn full" id="v14Check">Évaluer Froids 300 et le hasard — 1 000 tirages</button><div id="v14Results" class="status">Calcul non lancé.</div></div>
-<div class="card"><h2>🎯 Probabilités exactes d'une grille</h2><p class="muted">Nombre de numéros principaux corrects, pour une grille valide au tirage équitable. La chance reste indépendante.</p><div id="v14Exact" class="status">Chargement…</div></div>
-<div class="card"><h2>📅 Suivi sans réécriture</h2><p>Le bilan indique explicitement les prévisions qui attendent encore un résultat ; une prévision non évaluable n'est <b>ni réussie ni ratée</b>.</p><button class="btn alt full" id="v14Journal">Vérifier les prévisions locales</button><div id="v14JournalOut" class="status">Contrôle non lancé.</div><small>Les heures du téléphone ne prouvent pas un dépôt avant le tirage. Une publication indépendante de l'empreinte est nécessaire pour une preuve prospective.</small></div>
-<div class="card"><h2>🔐 Intégrité et limites</h2><p>Vérification de l'empreinte du jeu de référence : utilise <b>V13 → Vérifier l'empreinte</b>. Une mise à jour Internet doit être confrontée aux archives officielles.</p><button class="btn alt full" id="v14Csv">Exporter le rapport de test CSV</button><div class="status" id="v14ExportState">Aucun rapport calculé.</div><p class="note">Ce module mesure la fiabilité du logiciel, et non un mécanisme secret permettant de connaître les boules.</p></div>
-</section>
-<section class="page" id="p-v15" hidden>
-<div class="card"><h2>🧠 V15 — Épreuve prédictive</h2><div class="warn"><b>Pas de méthode gagnante démontrée.</b> La V15 évalue trois hypothèses probabilistes réellement différentes contre un témoin équitable. Aucune promesse de jackpot, aucun conseil d’augmenter les mises.</div>
-<p>Les probabilités sont estimées à partir des <b>300 tirages précédents seulement</b>. Chaque nouveau tirage est évalué sans regarder son résultat à l'avance. Un meilleur score historique reste exploratoire.</p>
-<label for="v15Window" class="label">Derniers tirages évalués</label><select id="v15Window"><option value="200">200</option><option value="400" selected>400</option><option value="800">800</option><option value="1000">1 000</option></select>
-<button id="v15Run" class="btn full">Comparer les modèles au hasard</button><div class="status" id="v15Result">Test non lancé.</div>
-</div><div class="card"><h2>🎯 Sélection expérimentale V15</h2><p class="muted">Sélectionner un modèle ne démontre pas qu'il prévoit mieux que le hasard. La grille n'est pas enregistrée automatiquement.</p>
-<label for="v15Kind" class="label">Hypothèse</label><select id="v15Kind"><option value="bayes">Bayésien régularisé</option><option value="decay">Décroissance temporelle</option><option value="cold">Anti-fréquence</option></select>
-<button id="v15Select" class="btn alt full">Calculer une sélection</button><div id="v15Pick" class="status">Sélection non calculée.</div></div>
-<div class="card"><h2>✅ Vérification mathématique</h2><button id="v15Check" class="btn alt full">Tester les probabilités</button><div id="v15Tests" class="status">Non testé.</div><p class="note">Les sommes des probabilités d'inclusion des 49 numéros valent 5 ; celle des dix numéros Chance vaut 1. Le score composite ne correspond pas à la probabilité jointe exacte du jackpot. Historique FDJ vérifié jusqu’au 11/11/2026, mises à jour locales possibles.</p></div></section>
+async function simulateQuickLot(){
+ const button=$('quickSimRun'),output=$('quickSimOutput');
+ const grids=simulationLot;
+ if(!grids.length)return;
+ button.disabled=true;
+ output.textContent='Simulation en cours…';
+ try{
+  const take=cryptographicSample();
+  const loto=grids[0].game==='loto';
+  const balls=Array.from({length:loto?49:50},(_,i)=>i+1);
+  const bonus=Array.from({length:loto?10:12},(_,i)=>i+1);
+  const payouts=new Map();
+  const stake=Math.round(simulationPrice*100)*grids.length;
+  for(const line of ($('quickSimPayouts')?.value??'').split(/\r?\n/).filter(line=>line.trim())){
+   const match=/^\s*([0-5])\s+([0-2])\s+(\d{1,8}(?:[.,]\d{1,2})?)\s*$/.exec(line);
+   if(!match||Number(match[2])>(loto?1:2))throw Error('Barème invalide. Exemple : 2 0 4,40.');
+   const [,main,extra,amount]=match;
+   const key=main+':'+extra;
+   if(payouts.has(key))throw Error('Chaque rang doit apparaître une seule fois.');
+   if(Number(main)===5&&Number(extra)===(loto?1:2))throw Error('Le barème exclut le jackpot.');
+   if(!isPaidRank(loto,Number(main),Number(extra)))throw Error('Le barème contient un rang sans gain au tirage principal.');
+   payouts.set(key,Math.round(Number(amount.replace(',','.'))*100));
+  }
+  let atLeastThree=0,paid=0,jackpots=0,returned=0,recovered=0;
+  for(let trial=0;trial<50000;trial++){
+   if(trial%500===0){
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(grids!==simulationLot)return;
+   }
+   const drawn=take(balls.slice(),5),extras=take(bonus.slice(),loto?1:2);
+   let three=false,winning=false,jackpot=false,gain=0;
+   for(const grid of grids){
+    const hits=intersections(grid.numbers,drawn),extraHits=intersections(grid.extras,extras);
+    three||=hits>=3;
+    winning||=isPaidRank(loto,hits,extraHits);
+    gain+=payouts.get(hits+':'+extraHits)??0;
+    jackpot||=hits===5&&extraHits===extras.length;
+   }
+   atLeastThree+=Number(three);
+   paid+=Number(winning);
+   jackpots+=Number(jackpot);
+   returned+=gain;
+   recovered+=Number(gain>=stake);
+  }
+  output.textContent='Sur 50 000 tirages virtuels : '+atLeastThree+' avec au moins 3 bons numéros sur une grille, '+
+   paid+' avec au moins un lot au tirage principal, '+jackpots+' jackpot(s). Les options et codes sont exclus. Pour le jackpot, la probabilité exacte du générateur est plus informative que cette simulation.';
+  if(payouts.size)output.textContent+=' Selon ton barème hors jackpot : retour brut moyen de '+euroAmount(returned/5000000)+
+   ' par tirage et mise récupérée sur '+(recovered/500).toLocaleString('fr-FR')+' % des tirages.';
+ }catch(error){
+  output.textContent=error.message;
+ }finally{
+  if(grids===simulationLot)button.disabled=false;
+ }
+}
 
-<section class="page" id="p-v16" hidden>
-<div class="card"><h2>🔬 V16 — Test prédictif sans fuite</h2>
-<p>Cette version utilise une <b>distribution de probabilité jointe exacte sur les cinq boules sans remise</b>, et une probabilité distincte pour le Chance. Elle sépare le réglage des modèles et leur contrôle sur une période ultérieure.</p>
-<div class="warn"><b>Pas de logiciel gagnant démontré.</b> La période de contrôle n'est pas prospective : ces tirages ont été étudiés par les versions antérieures. Ne pas augmenter les mises.</div>
-<div class="two"><div><label class="label" for="v16D">Tirages de réglage</label><select id="v16D"><option value="300">300</option><option value="400" selected>400</option><option value="600">600</option></select></div>
-<div><label class="label" for="v16H">Tirages de contrôle</label><select id="v16H"><option value="200">200</option><option value="400" selected>400</option><option value="600">600</option></select></div></div>
-<button id="v16Run" class="btn full">Comparer 12 variantes au hasard</button><div id="v16Result" class="status">Analyse non lancée.</div></div>
-<div class="card"><h2>🎯 Sélection de recherche</h2><p class="muted">Cette sélection est une hypothèse de modèle, non une estimation validée de la probabilité de gagner.</p>
-<label for="v16Kind" class="label">Méthode expérimentale</label>
-<select id="v16Kind"><option value="baseline" selected>Hasard équitable (référence sans grille privilégiée)</option><option value="cold300_0.1">Anti-fréquence 300 — intensité 0,10</option><option value="hot300_0.1">Fréquences 300 — intensité 0,10</option><option value="recent100_0.1">Fréquences 100 — intensité 0,10</option><option value="decay_0.1">Récence exponentielle — intensité 0,10</option></select>
-<button id="v16Select" class="btn alt full">Calculer la grille expérimentale</button><div id="v16Pick" class="status">Sélection non calculée.</div><button id="v16Save" class="btn alt full" disabled>Préparer cette sélection dans le journal</button><div class="note">La sauvegarde exige un tirage futur connu, une base à jour et une confirmation manuelle. Les anciennes sélections ne sont jamais remplacées.</div></div>
-<div class="card"><h2>✅ Vérification des probabilités</h2><button id="v16Check" class="btn alt full">Contrôler la normalisation exacte</button><div id="v16Checks" class="status">Contrôles non lancés.</div>
-<p class="note">Le score compare la probabilité de la combinaison entière et du Chance. Le moteur n'enregistre ni ne remplace tes prévisions V6–V15.</p></div>
-</section>
+function isPaidRank(loto,hits,extras){
+ return hits>=2||(loto?extras===1:hits===1&&extras===2);
+}
 
-<section class="page" id="p-v163" hidden>
-<div class="card"><h2>🧠 V16.3 — Mélange adaptatif des probabilités</h2>
-<p class="muted">Amélioration mathématique : un modèle probabiliste en ligne combine 12 hypothèses et le modèle équitable. Ses poids évoluent seulement <b>après</b> chaque tirage connu, jamais grâce au tirage à prédire. La référence équitable garde un poids initial élevé (80 %).</p>
-<label class="label" for="v163N">Tirages évalués chronologiquement</label><select id="v163N"><option value="150">150</option><option value="300" selected>300</option><option value="500">500</option></select>
-<button class="btn full" id="v163Run">Tester le mélange adaptatif contre le hasard</button>
-<div class="status" id="v163Out">Test non lancé.</div>
-<p class="note">Le calcul mélange les probabilités des combinaisons complètes 5+Chance. Il est chronologique, mais le choix de cette famille d'algorithmes a été influencé par nos recherches précédentes : ce n'est pas une validation indépendante.</p></div>
-<div class="card"><h2>📓 Suivi des prévisions réellement enregistrées</h2><p class="muted">Analyse seulement les prévisions locales ayant un résultat connu. Elle ne compte pas les tirages encore en attente comme des échecs. Des prévisions portant sur le même tirage ne sont pas des expériences indépendantes.</p>
-<button class="btn alt full" id="v163Journal">Évaluer le journal contre la référence théorique</button><div class="status" id="v163JournalOut">Aucun contrôle lancé.</div>
-<button class="btn alt full" id="v163Export">Exporter le bilan prospectif CSV</button></div>
-<div class="card"><h2>⚖️ Critère d'acceptation</h2><div class="warn">Une baisse de la perte logarithmique sur des archives déjà utilisées ne prouve pas une capacité prédictive. Aucune grille n'est garantie. Ne pas augmenter les mises.</div></div>
-</section>
-<section class="page" id="p-v164" hidden>
-<div class="card"><h2>🔬 V16.4 — Optimisation sous contrôle</h2><p class="muted">La V16.4 teste 10 configurations : neuf mélanges bayésiens avec différentes forces d'apprentissage et une référence uniforme. Elle choisit les paramètres sur une période <b>distincte</b>, puis les fige avant de lire les résultats du contrôle.</p>
-<div class="two"><div><label class="label" for="v164Dev">Tirages de développement</label><select id="v164Dev"><option value="300">300</option><option value="400" selected>400</option><option value="600">600</option></select></div><div><label class="label" for="v164Hold">Tirages de contrôle</label><select id="v164Hold"><option value="200">200</option><option value="400" selected>400</option><option value="600">600</option></select></div></div>
-<button class="btn full" id="v164Run">Régler puis tester sur période distincte</button><div class="status" id="v164Out">Aucun calcul lancé.</div>
-<button class="btn alt full" id="v164Export">Exporter le rapport CSV</button><p class="note">Ce test ne modifie aucune prévision enregistrée. Les données 2008–2026 ont déjà été étudiées et ne constituent donc pas un nouveau test prospectif indépendant. Le modèle uniforme peut être sélectionné.</p></div></section>
-<section class="page" id="p-v165" hidden>
-<div class="card"><h2>🧬 V16.5 — Continu ou réinitialisé ?</h2>
-<p class="muted">Deux tests sur <b>la même période de contrôle</b>, avec <b>les mêmes paramètres choisis sur le développement</b> : (A) poids réinitialisés ; (B) poids transmis depuis la période de développement. Une référence uniforme est toujours incluse.</p>
-<div class="two"><div><label class="label" for="v165Dev">Développement</label><select id="v165Dev"><option value="300">300 tirages</option><option value="400" selected>400 tirages</option><option value="600">600 tirages</option></select></div><div><label class="label" for="v165Hold">Contrôle</label><select id="v165Hold"><option value="200">200 tirages</option><option value="400" selected>400 tirages</option><option value="600">600 tirages</option></select></div></div>
-<button class="btn full" id="v165Run">Comparer apprentissage continu et réinitialisé</button><div class="status" id="v165Out">Aucun test lancé.</div>
-<button class="btn alt full" id="v165Check">Vérifier le calcul séquentiel</button><div class="status" id="v165Checks">Contrôles non exécutés.</div>
-<button class="btn alt full" id="v165Export">Exporter le comparatif CSV</button>
-<p class="note">Cette analyse ne touche pas aux prévisions enregistrées. L'historique déjà étudié ne permet pas de prétendre à un avantage prédictif démontré, même si un écart historique est favorable.</p></div></section>
-<footer>IA LOTO • Analyse probabiliste expérimentale • Pas de promesse de gains</footer>
-<section class="page" id="p-v166" hidden>
-<div class="card"><h2>🔒 V16.6 — Protocole prospectif figé</h2>
-<p>Trois références préenregistrées <b>avant le tirage</b> : Froids 300 inchangé, modèle probabiliste adaptatif V16.5 figé (mélange 95 % uniforme ; vitesse 0,3 ; apprentissage sur les 300 tirages précédents) et témoin uniforme tiré avec un générateur cryptographique.</p>
-<div class="warn">Aucune méthode n'a démontré une supériorité sur le hasard. Une sauvegarde dans le téléphone n'est <b>pas un horodatage externe certifié</b>. Les anciennes prévisions restent séparées et inchangées.</div>
-<div id="v166State" class="status">Vérification de l'historique…</div>
-<div class="controls"><button class="btn full" id="v166Prepare">Préparer et enregistrer les trois références pour le prochain tirage</button></div>
-<div id="v166Prepared" class="status">Aucune nouvelle prévision prospective V16.6.</div>
-<div class="controls"><button class="btn alt" id="v166Refresh">Comparer aux résultats présents</button><button class="btn alt" id="v166Export">Exporter la preuve locale JSON</button><button class="btn alt" id="v166Csv">Exporter le bilan CSV</button></div>
-<h3>Restaurer une sauvegarde V16.6 (sans écraser les prévisions)</h3>
-<input id="v166Import" type="file" accept=".json,application/json" aria-label="Importer journal prospectif JSON" />
-<div id="v166Report" class="status">Aucun résultat à évaluer.</div>
-<small>Évaluation : nombre de bons numéros principaux, numéro Chance exact, et perte logarithmique de la loi prédictive adaptative contre la probabilité uniforme exacte. Les méthodes sont figées ; les futurs tirages ne sont jamais utilisés pour calculer les prédictions. Le contrôle n'est pas une certification externe.</small></div></section>
-<section class="page" id="p-v167" hidden>
-<div class="card"><h2>🧮 V16.10 — Moteur de combinaisons jointes</h2><p>Au lieu de classer chaque numéro isolément, ce module recherche une grille dont la <b>probabilité des cinq numéros et du Chance réunis</b> est élevée <i>selon le modèle expérimental</i>. Il utilise une recherche par échanges : l'optimum global n'est pas garanti.</p>
-<div class="status warn"><b>Aucun avantage réel démontré face au hasard.</b> Même si une combinaison reçoit un score interne plus élevé, chaque grille conserve 1 chance sur 19 068 840 dans un tirage équitable. Aucune mise supplémentaire n'est justifiée.</div>
-<button class="btn full" id="v167Run">Rechercher une combinaison (score joint)</button><div class="status" id="v167Out">Aucun calcul lancé.</div></div>
-<div class="card"><h2>🧪 Test historique sans lecture du tirage cible</h2><label class="label" for="v167N">Nombre de tirages évalués</label><select id="v167N"><option value="30">30</option><option value="60" selected>60</option><option value="100">100</option></select>
-<button class="btn full" id="v167Test">Comparer le moteur au hasard</button><div id="v167Back" class="status">Non évalué.</div><p class="note">Les archives historiques ont déjà été utilisées pendant le développement des anciennes versions ; ce contrôle n'est pas une validation indépendante.</p></div>
-<div class="card"><h2>✅ Tests mathématiques</h2><button class="btn alt full" id="v167Check">Vérifier probabilités et reproductibilité</button><div id="v167Checks" class="status">Non lancé.</div><p>Les journaux antérieurs, notamment le protocole prospectif figé V16.6, ne sont ni modifiés ni remplacés.</p></div></section>
-<section class="page" id="p-v168" hidden>
-<div class="card"><h2>🔐 V16.10 — Audit indépendant du journal</h2>
-<p>Vérifie les empreintes SHA-256 des prévisions V16.6 <b>à chaque contrôle</b>, les dates en double et l'empreinte de l'historique utilisé lors du calcul. Aucune prévision n'est modifiée ou supprimée.</p>
-<button class="btn full" id="v168Run">Auditer les prévisions enregistrées</button>
-<div class="status" id="v168Results">Audit non lancé.</div>
-<button class="btn alt full" id="v168Export">Exporter le rapport d'audit JSON</button>
-<p class="note">Un journal local n'est pas infalsifiable et ne certifie pas l'heure. Les résultats doivent être confrontés aux sources officielles FDJ. Les modèles ne présentent aucun avantage prédictif établi.</p>
-</div></section>
-<section class="page" id="p-v169" hidden>
-<div class="card"><h2>📊 V16.10 — Bilan prospectif vérifié</h2>
-<p>Contrôle les empreintes <b>avant</b> de compter les résultats. Compare les trois références figées avec les probabilités exactes d’un tirage équitable.</p>
-<div class="status warn">Les tests n’examinent que le journal prospectif local. Ils ne certifient pas la date de création, ni les résultats FDJ. Ne pas augmenter les mises sur cette base.</div>
-<button class="btn full" id="v169Run">Vérifier et mesurer les performances</button>
-<div class="status" id="v169Output">Aucun contrôle exécuté.</div>
-<button class="btn alt full" id="v169Export">Exporter le bilan JSON</button>
-<p class="note">Les tests p exacts utilisent une loi hypergéométrique (bons numéros) et une loi binomiale (Chance) ; les enregistrements incohérents sont exclus et signalés.</p>
-</div></section>
-<section class="page" id="p-v1610" hidden><div class="card"><h2>🔎 V16.10 — Contrôle de fraîcheur et suivi séquentiel</h2><p>Mesure la fraîcheur de la base, vérifie l'intégrité des prévisions et compare <b>chronologiquement</b> le moteur adaptatif au hasard uniforme.</p><div class="warn"><b>Important :</b> un journal local et ses empreintes ne certifient ni l'heure de création ni la provenance FDJ. Les résultats ne démontrent pas un avantage prédictif.</div><button class="btn full" id="v1610Run">Diagnostiquer et contrôler</button><div class="status" id="v1610Output">Aucun diagnostic lancé.</div><button class="btn alt full" id="v1610Export">Exporter le rapport JSON</button><button class="btn alt full" id="v1610Csv">Exporter le suivi CSV</button><p class="note">Le suivi séquentiel utilise un rapport de vraisemblance cumulatif. Sa validité exige des prévisions réellement fixées avant chaque tirage et des résultats exacts. Un résultat supérieur à 1 ne garantit pas un gain.</p></div></section>
-<section class="page" id="p-v1611" hidden>
- <div class="card"><h2>🧾 V16.11 — Vérification indépendante FDJ</h2>
-  <p>Importe un <b>CSV de résultats FDJ</b> extrait de son ZIP officiel. Ce contrôle compare les numéros et les dates à la base locale <b>sans modifier l’historique</b>.</p>
-  <label class="label" for="v1611File">Choisir un fichier CSV FDJ</label>
-  <input type="file" id="v1611File" accept=".csv,text/csv">
-  <p class="note">Compatible avec les colonnes FDJ <code>date_de_tirage;boule_1;…;boule_5;numero_chance</code>, et le format normalisé <code>date,n1,…,n5,b1</code>. Les fichiers ZIP doivent être décompressés sur le téléphone.</p>
-  <div class="status" id="v1611Output">Aucun fichier analysé. Les résultats obtenus via la synchronisation GitHub ne sont pas validés par cette fonction.</div>
-  <div class="controls"><button class="btn alt" id="v1611Export" disabled>Exporter le rapport JSON</button><button class="btn alt" id="v1611ExportCsv" disabled>Exporter les différences CSV</button></div>
- </div>
- <div class="card"><h3>Suivi prospectif sur dates vérifiées</h3>
-  <p>Les prévisions V16.6 ne sont évaluées ici <b>que pour les dates présentes et concordantes dans le CSV choisi</b>. Les dates et empreintes du téléphone restent non certifiées.</p>
-  <div id="v1611Score" class="status">Importe une archive FDJ pour activer cette comparaison.</div>
-  <p class="note">Aucun résultat de cet écran ne permet de garantir les numéros futurs ni une rentabilité positive.</p>
- </div>
-</section>
-<section class="page" id="p-v1612" hidden>
-<div class="card"><h2>🧪 V16.15 — Bilan FDJ et prédictions prospectives</h2>
-<p>Nouvelle vérification en lecture seule : croisement des archives CSV, du journal SHA-256 et des tirages concordants. Les prévisions non vérifiées ne sont pas comptabilisées.</p>
-<div class="status warn"><b>Aucune prédiction gagnante démontrée.</b> Le CSV importé n'est pas authentifié cryptographiquement. Les heures des journaux locaux ne sont pas certifiées par un tiers.</div>
-<label for="v1612Import" class="label">Importer un CSV d'historique LOTO FDJ extrait de l'archive ZIP</label>
-<input id="v1612Import" type="file" accept=".csv,text/csv">
-<div id="v1612Status" class="status">Aucun fichier analysé. Le journal prospectif V16.6 sera contrôlé sans modification.</div>
-<div id="v1612Performance" class="status">Aucun bilan calculé.</div>
-<div class="controls"><button id="v1612Json" class="btn alt" disabled>Exporter rapport JSON</button><button id="v1612Csv" class="btn alt" disabled>Exporter résultats CSV</button></div>
-<p class="note">Les archives officielles et les prévisions doivent être distinguées : concordance technique ≠ signature officielle ni preuve indépendante de publication avant tirage. Aucun enregistrement existant n'est écrasé.</p>
-</div></section>
-<section class="page" id="p-v1613" hidden><div class="card"><h2>🧭 V16.15 — Résultats récents et prévisions</h2><p>Correction : une prévision peut être évaluée avec un résultat nouveau présent dans le CSV, <b>même si la base embarquée n’a pas encore été actualisée</b>. Lecture seule : aucune modification des tirages ni des journaux.</p><label class="label" for="v1613File">CSV FDJ contenant les résultats les plus récents</label><input id="v1613File" type="file" accept=".csv,text/csv"><label class="label" style="font-weight:normal"><input type="checkbox" id="v1613Confirm" style="width:auto;margin-right:8px">J’ai vérifié moi-même la provenance du fichier FDJ ; accepter les nouveaux résultats uniquement pour cette évaluation</label><button class="btn full" id="v1613Run">Contrôler et évaluer les nouvelles dates</button><div id="v1613Status" class="status">Aucun fichier analysé.</div><div id="v1613Results" class="status">Aucun résultat évaluable pour le moment.</div><div class="controls"><button id="v1613Export" class="btn alt" disabled>Exporter rapport JSON</button><button id="v1613CSV" class="btn alt" disabled>Exporter bilan CSV</button></div><p class="note">En cas de contradiction avec la base locale ou de ligne CSV invalide, l’analyse est bloquée. Une case cochée ne constitue pas une certification cryptographique FDJ. Les prévisions dont l’empreinte est incorrecte restent exclues.</p></div></section><section class="page" id="p-v1614" hidden><div class="card"><h2>📅 V16.15 — Moteur sur historique actualisé</h2><p>Importer un CSV de tirages récents permet de <b>recalculer Froids 300 et le moteur adaptatif</b> en intégrant les résultats nouveaux contrôlés. Aucune modification des anciens tirages ou du journal.</p><label class="label" for="v1614File">Archives FDJ au format CSV (tirages ordinaires)</label><input type="file" id="v1614File" accept=".csv,text/csv"><label class="label" style="font-weight:normal"><input type="checkbox" id="v1614Confirm" style="width:auto;margin-right:8px">J'ai vérifié moi-même que ce CSV provient des archives officielles FDJ.</label><button class="btn full" id="v1614Run">Vérifier et recalculer sur les tirages récents</button><div class="status" id="v1614Status">Aucun fichier examiné.</div><div class="status" id="v1614Results">Le moteur n'a pas encore recalculé les sélections.</div><button id="v1614Export" class="btn alt" disabled>Exporter le calcul JSON</button><p class="note">Un CSV n'est pas une preuve cryptographique de provenance. Le logiciel refuse les contradictions et les résultats spéciaux hors calendrier ordinaire. L'export ne certifie pas une prédiction faite avant tirage.</p></div></section><section class="page" id="p-v1615" hidden><div class="card"><h2>🧪 V16.15 — Test chronologique sur nouveaux tirages</h2><p>Chaque sélection Froids 300 et adaptative est calculée <b>avant</b> l'ajout du résultat suivant. Contrôle des contradictions et des dates ordinaires manquantes. Aucun journal n'est modifié.</p><label class="label" for="v1615File">CSV FDJ contenant les tirages plus récents que la base</label><input type="file" id="v1615File" accept=".csv,text/csv"><label class="label" style="font-weight:normal"><input type="checkbox" id="v1615Confirm" style="width:auto;margin-right:8px">J'ai contrôlé la provenance de ce CSV ; je comprends que sa sélection ne certifie pas son origine.</label><button id="v1615Run" class="btn full">Comparer sur les nouvelles dates sans fuite temporelle</button><div id="v1615Status" class="status">Aucun CSV récent examiné.</div><div id="v1615Result" class="status">Les résultats seront affichés ici.</div><button id="v1615Export" class="btn alt" disabled>Exporter le bilan JSON</button><p class="note">L'évaluation est limitée aux nouvelles dates et ne garantit pas une validation prospective indépendante. Les tirages spéciaux ou dates manquantes nécessitent une vérification manuelle.</p></div></section><section class="page" id="p-v1616" hidden><div class="card"><h2>🧬 V16.16 — Probabilités des tirages nouveaux</h2><p>Le moteur calcule les probabilités du modèle adaptatif <b>avant chacun des résultats importés</b>, puis mesure sa perte logarithmique face au hasard uniforme. Les anciens journaux et l’historique intégré restent inchangés.</p><label class="label" for="v1616File">CSV des nouveaux tirages (après la dernière date embarquée)</label><input id="v1616File" type="file" accept=".csv,text/csv"><label class="label" style="font-weight:normal"><input type="checkbox" id="v1616Confirm" style="width:auto;margin-right:8px">J’ai vérifié la provenance du CSV ; je sais que l’importation ne prouve pas cryptographiquement son origine.</label><button class="btn full" id="v1616Run">Évaluer les probabilités avant chaque tirage</button><div class="status" id="v1616Status">Aucun fichier évalué.</div><div class="status" id="v1616Results">Aucun résultat évalué.</div><button class="btn alt" id="v1616Export" disabled>Exporter le bilan JSON</button><p class="note">Si une date manque ou si un tirage du CSV contredit la base, le test est interrompu. Une amélioration du score sur des données historiques déjà explorées ne démontre pas une capacité de prévision future.</p></div></section>
-<section class="page" id="p-v17" hidden>
-<div class="card"><h2>🚀 V17 — Centre scientifique intégré</h2><div class="warn"><strong>Pas de méthode gagnante démontrée.</strong> Cet outil distingue prévisions calculées, résultats attestés par un fichier choisi et observations hors échantillon. Ne mise pas pour financer ton garage.</div>
-<div class="kpis"><div class="stat"><strong id="v17Count">—</strong><small>Tirages utilisables</small></div><div class="stat"><strong id="v17Last">—</strong><small>Dernière date connue</small></div><div class="stat"><strong id="v17Pred">—</strong><small>Prévisions V17 conservées</small></div><div class="stat"><strong id="v17New">—</strong><small>Résultats CSV ajoutés en mémoire</small></div></div><div id="v17State" class="status">Initialisation…</div></div>
-<div class="card"><h2>1. Vérifier et actualiser la base</h2><p>Importer un CSV de tirages LOTO (archives FDJ décompressées). Les lignes communes doivent correspondre ; aucune contradiction ni ligne invalide n'est acceptée. L'import ne certifie pas la provenance du fichier.</p><input type="file" id="v17Csv" accept=".csv,text/csv" aria-label="Choisir le CSV de tirages"><label class="label"><input type="checkbox" id="v17SourceConfirm" style="width:auto"> J'ai vérifié moi-même la provenance de ce CSV.</label><button class="btn full" id="v17Import">Contrôler le CSV et préparer la mise à jour</button><div class="status" id="v17ImportOut">Aucun CSV contrôlé.</div><button class="btn alt" id="v17ClearCsv">Annuler la mise à jour temporaire</button><p class="note">Les données importées sont gardées uniquement dans la session de cet onglet. Il faut réimporter le fichier après un redémarrage. La base intégrée et les journaux anciens ne sont pas réécrits.</p></div>
-<div class="card"><h2>2. Comparaison chronologique des méthodes</h2><label class="label" for="v17BackN">Période de contrôle historique (déjà explorée)</label><select id="v17BackN"><option value="100">100 tirages</option><option value="300" selected>300 tirages</option><option value="600">600 tirages</option><option value="1000">1 000 tirages</option></select><button class="btn full" id="v17Backtest">Tester Froids 300, Chauds 100 et témoin uniforme</button><div class="status" id="v17BackOut">Aucun calcul lancé.</div><p class="note">Les méthodes sont calculées exclusivement à partir des tirages précédents. Ces résultats ne sont pas des preuves prospectives indépendantes.</p></div>
-<div class="card"><h2>3. Préparer la prochaine sélection</h2><button class="btn full" id="v17Forecast">Calculer avec les données disponibles</button><div class="status" id="v17ForecastOut">Aucune prévision calculée.</div><button class="btn alt full" id="v17Save" disabled>Enregistrer les trois sélections dans le journal V17</button><p class="note">L'enregistrement est refusé lorsque la prochaine date prévue est dépassée, lorsque la journée du tirage a atteint 18 h (Paris) ou si cette date figure déjà dans le journal. Le témoin est généré avec une source cryptographique.</p></div>
-<div class="card"><h2>4. Journal, intégrité et résultats</h2><button class="btn full" id="v17Audit">Vérifier toutes les empreintes et évaluer les tirages connus</button><div class="status" id="v17AuditOut">Aucun audit lancé.</div><div class="controls"><button class="btn alt" id="v17Export">Exporter le journal JSON</button><button class="btn alt" id="v17CsvExport">Exporter le bilan CSV</button></div><label class="label" for="v17Restore">Restaurer une sauvegarde V17 (sans écraser les dates enregistrées)</label><input type="file" id="v17Restore" accept=".json,application/json"><p class="note">Le SHA-256 détecte une modification par rapport aux valeurs enregistrées, mais ne prouve ni l'heure de création ni l'absence de manipulation du stockage local. Une preuve indépendante nécessite un tiers.</p></div>
-<div class="card"><h2>5. Contrôles de qualité et limites</h2><button class="btn alt full" id="v17Self">Exécuter les tests internes V17</button><div id="v17SelfOut" class="status">Tests non lancés.</div><p>Pour un tirage équitable, chaque grille simple a exactement <b>1 chance sur 19 068 840</b> d'obtenir les cinq numéros et le Chance. Une sélection plus sophistiquée n'augmente pas cette probabilité sans biais reproductible démontré.</p></div>
-</section>
+function binaryEntropy(p){
+ return p>0&&p<1?-p*Math.log2(p)-(1-p)*Math.log2(1-p):0;
+}
 
-<section class="page" id="p-v18" hidden>
-<div class="card" id="v21Overview"><h2>🧩 Centre unifié V21 — Journaux & intégrité</h2><p class="muted">Vue en lecture seule des journaux de toutes les générations. Les anciens résultats ne sont jamais copiés ni écrasés.</p><div id="v21Counts" class="status">Lecture des journaux…</div><div id="v21Rows" class="v21-journal"></div><div class="controls"><button class="btn" id="v21Refresh">Actualiser tous les journaux</button><button class="btn alt" id="v21Export">Exporter un inventaire JSON</button><button class="btn alt" id="v21Verify">Contrôler les empreintes</button></div><div id="v21Integrity" class="status">Contrôle à lancer.</div><p class="note">Les horodatages issus du téléphone ne sont pas certifiés. Les clés locales différentes restent indépendantes.</p></div>
- <div class="card v20-core" id="v20-dashboard"><h2>🧭 V21 — Centre de contrôle</h2>
- <p class="muted">État réel de l’historique actif, des prévisions et des sauvegardes. Les CSV importés localement ne sont pas authentifiés par FDJ.</p>
- <div class="kpis"><div class="stat"><strong id="v20Total">—</strong><small>Tirages utilisables V18/V20</small></div><div class="stat"><strong id="v20Last">—</strong><small>Dernier tirage utilisé</small></div><div class="stat"><strong id="v20New">—</strong><small>Résultats ajoutés</small></div><div class="stat"><strong id="v20Pending">—</strong><small>Prévisions en attente</small></div></div>
- <div class="status" id="v20Health" aria-live="polite">Diagnostic en attente…</div>
- <div class="controls"><button class="btn" id="v20Refresh">Actualiser le diagnostic</button><button class="btn alt" id="v20DeepTest">Tests approfondis</button><button class="btn alt" id="v20Backup">Sauvegarde générale JSON</button></div>
- <div class="status" id="v20TestOut">Aucun test approfondi exécuté.</div><p class="note">Le nouveau centre n’efface ni les anciennes méthodes ni les anciennes prévisions. Une sauvegarde du navigateur doit être conservée en dehors du téléphone.</p></div>
+function randomGrid(game){
+ const loto=game==='loto';
+ const max=loto?49:50, extraMax=loto?10:12, extraCount=loto?1:2;
+ const output=$('quickGridOutput');
+ const count=Number($('quickGridCount').value);
+ if(!Number.isInteger(count)||count<1||count>20){
+  output.textContent='Choisis entre 1 et 20 grilles.';
+  return;
+ }
+ if(!globalThis.crypto?.getRandomValues){
+  output.textContent='Le générateur sécurisé est indisponible dans ce navigateur.';
+  return;
+ }
+ const take=cryptographicSample();
+ function sample(limit,count){
+  return take(Array.from({length:limit},(_,i)=>i+1),count).sort((a,b)=>a-b);
+ }
+ const strategy=$('quickStrategy').value;
+ const archive=quickArchives.get(game);
+ const historical=strategy==='cold'||strategy==='hot';
+ if(historical&&!archive){
+  output.textContent='Importe un CSV FDJ de ce jeu dans Audit FDJ pour utiliser cette stratégie.';
+  return;
+ }
+ const spread=$('quickCoverExtras').checked;
+ const possibleExtras=[];
+ for(let first=1;first<=extraMax;first++){
+  if(loto)possibleExtras.push([first]);
+  else for(let second=first+1;second<=extraMax;second++)possibleExtras.push([first,second]);
+ }
+ const spreadMain=$('quickCoverMain').checked;
+ const avoidPatterns=strategy==='antishare'||strategy==='balanced';
+ const pastCombinations=new Set();
+ if(avoidPatterns&&archive)for(const key of archive.combinations)pastCombinations.add(key);
+ function spreadNumbers(usage){
+  const buckets=Array.from({length:count+1},()=>[]);
+  for(let n=1;n<=max;n++)buckets[usage[n]].push(n);
+  const picked=[];
+  for(const bucket of buckets){
+   const needed=5-picked.length;
+   if(!needed)break;
+   if(bucket.length<=needed)picked.push(...bucket);
+   else picked.push(...take(bucket,needed));
+  }
+  return picked.sort((a,b)=>a-b);
+ }
+ function buildLot(){
+  const planned=spread?take(possibleExtras.slice(),Math.min(count,possibleExtras.length)):[];
+  const lines=new Set(), covered=new Set(), mainGrids=[], extraKeys=[];
+  const usage=new Uint8Array(max+1);
+  while(lines.size<count){
+   const numbers=spreadMain?spreadNumbers(usage):sample(max,5);
+   const extras=planned[lines.size]??sample(extraMax,extraCount);
+   const key=extras.join(' – ');
+   const line=numbers.join(' – ')+' · '+(loto?'Chance':'Étoiles')+' : '+key;
+   if(lines.has(line))continue;
+   lines.add(line);
+   mainGrids.push(numbers);
+   extraKeys.push(key);
+   for(const number of numbers)usage[number]++;
+   covered.add(key);
+  }
+  let flaggedGrids=0, dateNumbers=0, entropy=0, gapScore=0;
+  if(avoidPatterns){
+   for(const [index,grid] of mainGrids.entries()){
+    const dates=grid.filter(number=>number<=31).length;
+    const step=grid[1]-grid[0];
+    const progression=grid.every((number,i)=>number===grid[0]+step*i);
+    const replay=pastCombinations.has(grid.join(',')+'|'+extraKeys[index]);
+    if(dates===5||progression||replay)flaggedGrids++;
+    dateNumbers+=dates;
+    entropy+=binaryEntropy(grid.filter(n=>n%2===0).length/5)+
+     binaryEntropy(grid.filter(n=>n<=Math.floor(max/2)).length/5);
+   }
+  }
+  if(historical){
+   const scores=strategy==='cold'?archive.gaps:archive.frequencies;
+   for(const grid of mainGrids){
+    for(const number of grid)gapScore+=scores[number-1];
+   }
+  }
+  return {lines,covered,mainGrids,extraKeys,flaggedGrids,dateNumbers,entropy,gapScore,main:mainMatchOdds(max,mainGrids,extraKeys,loto)};
+ }
+ let lot=buildLot();
+ // Compare candidates when overlap can matter or the date preference is enabled.
+ if(strategy!=='coverage'||(spreadMain&&(count*5>max||(!spread&&count>1)))){
+  for(let i=1;i<4;i++){
+   const candidate=buildLot();
+   const paidDiff=candidate.main.paid-lot.main.paid;
+   const pairDiff=candidate.main.two-lot.main.two;
+   const fewerPatterns=avoidPatterns&&(candidate.flaggedGrids<lot.flaggedGrids||
+    (candidate.flaggedGrids===lot.flaggedGrids&&candidate.dateNumbers<lot.dateNumbers));
+   const preferred=historical?candidate.gapScore>lot.gapScore:
+    strategy==='balanced'&&candidate.entropy!==lot.entropy?candidate.entropy>lot.entropy:fewerPatterns;
+   if(paidDiff>0||(paidDiff===0&&(pairDiff>0||(pairDiff===0&&preferred))))lot=candidate;
+  }
+ }
+ const {lines,covered,main}=lot;
+ const label=loto?'LOTO':'EuroMillions';
+ const total=loto?19068840:139838160;
+ const format=new Intl.NumberFormat('fr-FR');
+ const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:4});
+ const title=document.createElement('strong');
+ title.textContent=label+' · '+count+(count===1?' grille':' grilles distinctes');
+ const list=document.createElement('ol');
+ for(const line of lines){
+  const item=document.createElement('li');
+  item.textContent=line;
+  list.append(item);
+ }
+ const odds=document.createElement('p');
+ odds.textContent='Jackpot sur un même tirage : '+count+' / '+format.format(total)+' (environ '+percent.format(count/total)+').';
+ const coverage=document.createElement('p');
+ const extraTotal=loto?10:66;
+ const outcome=loto?'Toucher le numéro Chance':'Trouver les deux étoiles sur une grille';
+ coverage.textContent=outcome+' : '+covered.size+' / '+extraTotal+' ('+percent.format(covered.size/extraTotal)+'). Cette couverture seule ne garantit pas un bénéfice.';
+ const matches=document.createElement('p');
+ matches.textContent=main.covered+' numéros principaux couverts sur '+max+
+  ' · Au moins un bon numéro dans le lot : '+percent.format(main.one)+
+  ' · Au moins deux bons numéros sur une même grille : '+percent.format(main.two)+
+  '.';
+ const paid=document.createElement('p');
+ paid.textContent='Au moins un lot payé au tirage principal : '+percent.format(main.paid)+
+  '. Hors codes, My Million et options. Un lot payé peut être inférieur au coût total des grilles.';
+ const grids=lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
+ output.replaceChildren(title,list,paid,matches,coverage,odds,
+  gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras})=>({numbers,extras})),
+   {spreadMain,spreadExtras:spread,strategy,...(historical?{archiveCutoff:archive.cutoff}:{})}));
+ setSimulationLot(grids);
+ globalThis.LotoGridExport?.attach(output,grids);
+ attachGridSave(output,grids);
+ if(loto){
+  const secondOdds=document.createElement('p');
+  secondOdds.textContent='Option 2nd tirage : '+percent.format(main.two)+
+   ' de toucher au moins un lot si toutes ces grilles y participent.';
+  output.append(secondOdds);
+ }
+}
+function gridReceiptButton(game,method,grids,settings){
+ const generatedAt=new Date().toISOString();
+ const receipt={schema:'IA_LOTO_GRID_RECEIPT_V1',game,method,generated_at_local_clock:generatedAt,settings,grids};
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='btn alt';
+ button.textContent='Exporter la méthode et les grilles (JSON)';
+ button.addEventListener('click',()=>{
+  const filename='IA-LOTO-'+game+'-'+generatedAt.replace(/[:.]/g,'-')+'.json';
+  exportFile(filename,JSON.stringify(receipt,null,2),'application/json');
+ });
+ return button;
+}
 
- <div class="card"><h2>🔧 Diagnostic V21</h2><p>Vérifie les scripts chargés, le cache et la disponibilité des sauvegardes. Aucune donnée n’est effacée.</p><button class="btn full" id="v19Check">Contrôle complet V21</button><div id="v19Status" class="status">Non testé.</div><button class="btn alt full" id="v19Backup">Exporter une sauvegarde complète V18/V19</button><label class="label" for="v19ImportBackup">Restaurer une sauvegarde complète (sans écraser les données présentes)</label><input id="v19ImportBackup" type="file" accept=".json,application/json"><div class="status" id="v19RestoreStatus">Aucune restauration.</div></div>
- <div class="card"><h2>Historique actif et prévisions V18/V20</h2>
- <p>Historique persistant contrôlé · prévisions figées · audit des résultats · sauvegardes indépendantes.</p>
- <div class="warn"><b>Limite scientifique :</b> aucun avantage prédictif démontré. Une archive importée par l'utilisateur n'est pas une attestation FDJ, et une empreinte locale ne certifie pas l'heure.</div>
- <div class="kpis"><div class="stat"><strong id="v18Base">—</strong><small>Tirages utilisables</small></div><div class="stat"><strong id="v18Latest">—</strong><small>Dernier résultat</small></div><div class="stat"><strong id="v18New">—</strong><small>Nouveaux enregistrés</small></div><div class="stat"><strong id="v18Entries">—</strong><small>Prévisions du centre</small></div></div>
- <div class="status" id="v18State">Initialisation V18…</div>
- </div>
- <div class="card"><h2>1. Import FDJ et mémoire persistante</h2>
- <p>Importe un CSV décompressé au format FDJ. Les dates, le format, les doublons, la continuité et les conflits avec l'historique connu sont contrôlés. Les nouveaux tirages sont conservés sur cet appareil après confirmation.</p>
- <input type="file" id="v18CSV" accept=".csv,text/csv" aria-label="Fichier CSV des tirages">
- <label class="label"><input id="v18Confirm" type="checkbox" style="width:auto"> Je confirme avoir vérifié la provenance du fichier.</label>
- <button class="btn full" id="v18Import">Vérifier et enregistrer les nouveaux tirages</button>
- <div class="status" id="v18ImportStatus">Aucun import effectué dans V18.</div>
- <div class="controls"><button class="btn alt" id="v18ExportData">Exporter les données ajoutées</button><button class="btn alt" id="v18ResetData">Réinitialiser les ajouts V18</button></div><label class="label" for="v18RestoreData">Restaurer les données ajoutées depuis une sauvegarde V18</label><input type="file" id="v18RestoreData" accept=".json,application/json">
- <p class="note">La base V17 d'origine reste inchangée. Les ajouts sont propres à V18 et peuvent être exportés. Ne pas importer un fichier dont tu ignores la provenance.</p></div>
- <div class="card"><h2>2. Préparation prospective figée</h2>
- <p>Froids 300, adaptatif V16.6 et témoin uniforme indépendant. Trois méthodes comparées pour <b>le même tirage</b>, à partir du même historique arrêté avant le résultat.</p>
- <button class="btn full" id="v18Prepare">Calculer les trois sélections</button>
- <div class="status" id="v18Prepared">Aucune sélection préparée.</div>
- <button class="btn alt full" id="v18Save" disabled>Confirmer et figer les prévisions du centre</button>
- <p class="note">Le stockage local interdit l'écrasement d'une date déjà enregistrée, mais il ne constitue pas une preuve indépendante et inviolable. Exporter et horodater extérieurement le fichier avant le tirage si une preuve est souhaitée.</p></div>
- <div class="card"><h2>3. Résultats et performance réelle</h2>
- <button class="btn full" id="v18Audit">Contrôler le journal et évaluer les tirages connus</button>
- <div class="status" id="v18AuditStatus">Aucun bilan lancé.</div>
- <p class="note">Un tirage en attente n'est pas noté zéro. Les prévisions invalides sont écartées. Les trois méthodes sont corrélées car évaluées aux mêmes dates.</p></div>
- <div class="card"><h2>4. Sauvegarde & contrôle autonome</h2>
- <div class="controls"><button class="btn alt" id="v18ExportJournal">Exporter le journal JSON</button><button class="btn alt" id="v18ExportReport">Exporter le bilan CSV</button></div>
- <label class="label" for="v18Restore">Restaurer un journal V18 (sans écraser les dates existantes)</label><input type="file" id="v18Restore" accept=".json,application/json">
- <button class="btn alt full" id="v18Tests">Exécuter les tests automatiques V18</button><div class="status" id="v18TestOut">Tests non lancés.</div>
- <p class="note">Le journal historique des versions V6 à V17 n'est pas effacé ni converti automatiquement : tu peux toujours y accéder dans les anciens onglets.</p></div>
-</section>
-<div id="v19-install-note" class="card" style="margin:16px"><b>Centre V21</b> — Les données ajoutées et le journal V18 restent conservés dans le même espace de stockage local sur ce site. Attention : un autre domaine ou un autre navigateur possède son propre stockage.</div></main><nav id="advancedNavigation" aria-label="Archives de développement"><button data-page="v18"><b>🧭</b>V21</button><button data-page="v17"><b>🚀</b>V17</button><button data-page="home" class="active"><b>⌂</b>Accueil</button><button data-page="audit"><b>▥</b>Audit</button><button data-page="predict"><b>🎯</b>Sélection</button><button data-page="xbias25"><b>🧠</b>X-BIAS</button><button data-page="engine24"><b>🧠</b>V24</button><button data-page="engine23"><b>🧠</b>Cerveau</button><button data-page="engine22"><b>🧪</b>Moteur V22</button><button data-page="test"><b>∑</b>Tests</button><button data-page="opt"><b>◇</b>Grilles</button><button data-page="science"><b>⚗</b>Science+</button><button data-page="lab11"><b>🧬</b>Lab V11</button><button data-page="protocole"><b>🛡</b>V12</button><button data-page="v13"><b>🎯</b>V13</button><button data-page="v14"><b>🧪</b>V14</button><button data-page="v15"><b>🧠</b>V15</button><button data-page="v16"><b>🔬</b>V16</button><button data-page="v163"><b>🧠</b>V16.3</button><button data-page="v164"><b>🔬</b>V16.4</button><button data-page="v165"><b>🧬</b>V16.5</button><button data-page="v166"><b>🔒</b>V16.6</button><button data-page="v167"><b>🧮</b>V16.7</button><button data-page="v168"><b>🔐</b>V16.8</button><button data-page="v169"><b>📊</b>V16.9</button><button data-page="v1610"><b>🔎</b>V16.10</button><button data-page="v1611"><b>🧾</b>V16.11</button><button data-page="v1612"><b>🧪</b>V16.12</button><button data-page="v1613"><b>🧭</b>V16.13</button><button data-page="v1614"><b>📅</b>V16.15</button><button data-page="v1616"><b>🧬</b>V16.16</button><button data-page="ev"><b>€</b>Valeur</button><button data-page="data"><b>▤</b>Données</button></nav>
-<script src="archives-en-ligne.js?v=53.4.39"></script><script src="storage-ios.js?v=53.4.45"></script><script src="data.js?v=25.0"></script><script src="exact-milp-bridge.js?v=53.4.35"></script><script src="export-grilles.js?v=53.4.43"></script><script src="app.js?v=53.4.45"></script><script src="ev.js?v=53.4.21"></script><script src="science10.js?v=25.0"></script><script src="science11.js?v=25.0"></script><script src="protocole12.js?v=25.0"></script><script src="v13.js?v=25.0"></script><script src="v14.js?v=25.0"></script><script src="v15.js?v=53.4.1"></script><script src="v16.js?v=25.0"></script><script src="v163.js?v=25.0"></script><script src="v164.js?v=25.0"></script><script src="v165.js?v=25.0"></script><script src="v166.js?v=25.0"></script><script src="v167.js?v=25.0"></script><script src="v168.js?v=25.0"></script><script src="v169.js?v=25.0"></script><script src="v1610.js?v=25.0"></script><script src="v1611.js?v=25.0"></script><script src="v1612.js?v=25.0"></script><script src="v1613.js?v=25.0"></script><script src="v1614.js?v=25.0"></script><script src="v1615.js?v=25.0"></script><script src="v1616.js?v=25.0"></script><script src="v17.js?v=53.4.28"></script><script src="v18.js?v=53.4.28"></script><script src="v19.js?v=53.4.28"></script><script src="v20.js?v=53.4.32"></script><script src="v21.js?v=25.0"></script><script src="v22.js?v=25.0"></script><script src="v23.js?v=25.0"></script><script src="v24.js?v=53.4.28"></script><script src="xbias25.js?v=53.4.30"></script><script src="bilan-prospectif-ui.js?v=53.4.30"></script><script src="grilles-auto.js?v=53.4.43"></script><script src="./github_status.js?v=53.4.40" defer></script></body></html>
+function reduceGrids(selection, minimum, budget, maximum, bases=[]){
+ const scenarios=[];
+ for(let mask=0;mask<2**selection.length;mask++){
+  if(countBits(mask)===5)scenarios.push(mask);
+ }
+ function countBits(bits){
+  let count=0;
+  while(bits){bits&=bits-1;count++;}
+  return count;
+ }
+ const required=bases.reduce((mask,n)=>mask|(1<<selection.indexOf(n)),0);
+ const candidates=scenarios.filter(mask=>(mask&required)===required);
+ const words=Math.ceil(scenarios.length/32);
+ const masks=candidates.map(mask=>{
+  const covered=new Uint32Array(words);
+  for(const [index,draw] of scenarios.entries()){
+   if(countBits(mask&draw)>=minimum)covered[index>>>5]|=1<<(index&31);
+  }
+  return covered;
+ });
+ const grids=candidates.map(mask=>selection.filter((_,index)=>mask&(1<<index)));
+ const dateCounts=grids.map(grid=>grid.filter(number=>number<=31).length);
+ const covered=new Uint32Array(words);
+ let chosen=[];
+ let count=0;
+ while(chosen.length<budget&&count<scenarios.length){
+  let best=-1, gain=0;
+  for(const [index,mask] of masks.entries()){
+   let additional=0;
+   for(let word=0;word<words;word++)additional+=countBits(mask[word]&~covered[word]);
+   if(additional>gain||(additional>0&&additional===gain&&dateCounts[index]<dateCounts[best])){
+    best=index;
+    gain=additional;
+   }
+  }
+  if(best<0)break;
+  chosen.push(best);
+  count+=gain;
+  for(let word=0;word<words;word++)covered[word]|=masks[best][word];
+ }
+ // Keep the best verified cover while exploring single-grid swaps.
+ if(count<scenarios.length&&chosen.length&&chosen.length<candidates.length){
+  const randomIndex=cryptographicSample().index;
+  const entropy=new Uint32Array(1);
+  let current=chosen.slice(),currentCount=count;
+  for(let step=0;step<360&&count<scenarios.length;step++){
+   const position=randomIndex(current.length), candidate=randomIndex(candidates.length);
+   if(current.includes(candidate))continue;
+   const trial=current.slice();
+   trial[position]=candidate;
+   const union=new Uint32Array(words);
+   for(const index of trial){
+    for(let word=0;word<words;word++)union[word]|=masks[index][word];
+   }
+   let trialCount=0;
+   for(const word of union)trialCount+=countBits(word);
+   const temperature=Math.max(.25,scenarios.length*.008*(1-step/360));
+   crypto.getRandomValues(entropy);
+   if(trialCount>=currentCount||entropy[0]/2**32<Math.exp((trialCount-currentCount)/temperature)){
+    current=trial;
+    currentCount=trialCount;
+    if(trialCount>count){
+     chosen=trial;
+     count=trialCount;
+    }
+   }
+  }
+ }
+ // Complete each intersection with the selection using balls outside it.
+ const outside=maximum-selection.length;
+ const completions=[1];
+ for(let k=1;k<=5-minimum;k++)completions[k]=completions[k-1]*(outside-k+1)/k;
+ let ordinaryCovered=count;
+ for(let mask=0;mask<2**selection.length;mask++){
+  const inside=countBits(mask);
+  if(inside>=minimum&&inside<5&&chosen.some(index=>countBits(mask&candidates[index])>=minimum)){
+   ordinaryCovered+=completions[5-inside];
+  }
+ }
+ return {grids:chosen.map(index=>grids[index]),covered:count,total:scenarios.length,ordinaryCovered};
+}
+
+async function showReducedGrids(event){
+ event.preventDefault();
+ const output=$('reducedOutput');
+ try{
+  const game=$('reducedGame').value;
+  if(game!=='loto'&&game!=='euromillions')throw Error('Choisis un jeu valide.');
+  const loto=game==='loto';
+  const maximum=loto?49:50;
+  const fields=$('reducedNumbers').value.trim().split(/[\s,;]+/);
+  const numbers=fields.map(Number).sort((a,b)=>a-b);
+  const minimum=Number($('reducedMinimum').value);
+  const budget=Number($('reducedBudget').value);
+  if(fields.length<7||fields.length>14||new Set(numbers).size!==numbers.length||
+     fields.some(field=>!/^\d{1,2}$/.test(field)||Number(field)<1||Number(field)>maximum)){
+   throw Error('Saisis entre 7 et 14 numéros distincts de 1 à '+maximum+'.');
+  }
+  const basesText=$('reducedBases')?.value.trim()??'';
+  const baseFields=basesText?basesText.split(/[\s,;]+/):[];
+  const bases=baseFields.map(Number);
+  if(bases.length>2||new Set(bases).size!==bases.length||
+     baseFields.some((field,i)=>!/^\d{1,2}$/.test(field)||!numbers.includes(bases[i]))){
+   throw Error('Les bases doivent être 1 ou 2 numéros distincts de ta sélection.');
+  }
+  if(![3,4].includes(minimum)||!Number.isInteger(budget)||budget<1||budget>50){
+   throw Error('Choisis un objectif de 3 ou 4 bons numéros et un budget de 1 à 50 grilles.');
+  }
+  if(!globalThis.crypto?.getRandomValues)throw Error('Le générateur sécurisé est indisponible.');
+  const priceText=$('reducedPrice').value.trim();
+  const price=priceText?Number(priceText):basicGridPrice[game];
+  if(priceText&&(!Number.isFinite(price)||price<=0||price>10000)){
+   throw Error('Saisis un prix par grille compris entre 0,01 € et 10 000 €.');
+  }
+  const result=reduceGrids(numbers,minimum,budget,maximum,bases);
+  const extras=[];
+  for(let i=1;i<=(loto?10:12);i++){
+   if(loto)extras.push([i]);
+   else for(let j=i+1;j<=12;j++)extras.push([i,j]);
+  }
+  const buffer=new Uint32Array(1);
+  let available=[];
+  const rows=result.grids.map(grid=>{
+   if(!available.length)available=extras.slice();
+   const bound=available.length;
+   const limit=2**32-(2**32%bound);
+   do{crypto.getRandomValues(buffer);}while(buffer[0]>=limit);
+   return {grid,extra:available.splice(buffer[0]%bound,1)[0]};
+  });
+  const allDraws=loto?1906884:2118760;
+  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:4});
+  const summary=document.createElement('p');
+  const coverage=result.covered+' tirages couverts sur '+result.total+' ('+
+   percent.format(result.covered/result.total)+') avec '+rows.length+' grille(s). ';
+  const condition='La probabilité que les cinq boules tirées figurent dans ta sélection est de '+
+   percent.format(result.total/allDraws)+'.';
+  const target='au moins '+minimum+' bons numéros sur une même grille';
+  summary.textContent=coverage+(result.covered===result.total?
+   'Garantie conditionnelle : '+target+' si les cinq boules tirées figurent dans la sélection. ':
+   'L’objectif de '+target+' est atteint dans les scénarios couverts. ')+condition;
+  const meter=document.createElement('progress');
+  meter.max=result.total;
+  meter.value=result.covered;
+  meter.setAttribute('aria-label','Couverture des scénarios dans ta sélection');
+  summary.append(meter);
+  const odds=document.createElement('p');
+  odds.textContent='Sur un tirage ordinaire, probabilité d’obtenir '+target+' : '+
+   percent.format(result.ordinaryCovered/allDraws)+'. Ce calcul porte sur les boules principales.';
+  odds.textContent+=' Coût estimé du lot : '+euroAmount(rows.length*price)+'.';
+  const list=document.createElement('ol');
+  for(const {grid,extra} of rows){
+   const item=document.createElement('li');
+   item.textContent=grid.join(' – ')+(loto?' · Chance ':' · Étoiles ')+extra.join(' – ');
+   list.append(item);
+  }
+  const download=document.createElement('button');
+  download.type='button';
+  download.className='btn alt';
+  download.textContent='Exporter les grilles CSV';
+  download.addEventListener('click',()=>{
+   const header=loto?'n1;n2;n3;n4;n5;chance':'n1;n2;n3;n4;n5;etoile1;etoile2';
+   exportFile('grilles-'+(loto?'loto':'euromillions')+'.csv',
+    [header,...rows.map(({grid,extra})=>[...grid,...extra].join(';'))].join('\n'),'text/csv');
+  });
+  const comparison=document.createElement('p');
+  if(bases.length){
+   const reference=reduceGrids(numbers,minimum,rows.length,maximum);
+   const currency=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
+   const cost=count=>priceText?' · '+currency.format(count*price):'';
+   comparison.textContent='Comparaison à une même limite de '+rows.length+' grille(s). '+
+    'Avec bases : '+percent.format(result.covered/result.total)+' dans la sélection, '+
+    percent.format(result.ordinaryCovered/allDraws)+' sur un tirage ordinaire'+cost(rows.length)+'. '+
+    'Sans bases (calcul rapide, '+reference.grids.length+' grille(s)) : '+
+    percent.format(reference.covered/reference.total)+' dans la sélection, '+
+    percent.format(reference.ordinaryCovered/allDraws)+' sur un tirage ordinaire'+cost(reference.grids.length)+'.';
+  }
+  output.replaceChildren(summary,odds,list,download,
+   gridReceiptButton(game,'Système réducteur',rows.map(({grid,extra})=>({numbers:grid,extras:extra})),
+    {selection:numbers,bases,minimum,budget,method:'recuit simulé'}));
+  if(bases.length)output.append(comparison);
+  const grids=rows.map(({grid,extra})=>({game,numbers:grid,extras:extra}));
+  if($('quickSimRun'))setSimulationLot(grids,price);
+  globalThis.LotoGridExport?.attach(output,grids);
+  attachGridSave(output,grids);
+ }catch(error){
+  output.textContent=error.message;
+ }
+}
+
+function wireReducerMatrix(){
+ const matrix=$('reducedMatrix'),form=$('reducedForm');
+ const field=$('reducedNumbers'),bases=$('reducedBases');
+ const limit=()=>$('reducedGame').value==='loto'?49:50;
+ const values=input=>new Set(input.value.trim().split(/[\s,;]+/).filter(Boolean).map(Number));
+ function render(){
+  const selected=values(field),locked=values(bases);
+  for(const button of matrix.children){
+   const n=Number(button.textContent);
+   const state=locked.has(n)&&selected.has(n)?'base':selected.has(n)?'selected':'';
+   button.dataset.state=state;
+   button.setAttribute('aria-label',n+(state==='base'?' · Base':state?' · Sélectionné':''));
+   button.setAttribute('aria-pressed',String(Boolean(state)));
+  }
+  $('reducedMatrixCount').textContent='Sélection : '+selected.size+'/14 · Bases : '+locked.size+'/2';
+  const price=Number($('reducedPrice').value)||basicGridPrice[$('reducedGame').value];
+  const budget=Number($('reducedBudget').value);
+  $('reducedCost').textContent='Budget estimé : '+euroAmount(price*budget)+' pour '+budget+' grille(s).';
+ }
+ function build(){
+  matrix.replaceChildren();
+  for(let n=1;n<=limit();n++){
+   const button=document.createElement('button');
+   button.type='button';
+   button.textContent=n;
+   button.addEventListener('click',()=>{
+    const selection=values(field),locked=values(bases);
+    if(!selection.has(n)){
+     if(selection.size>=14){
+      $('reducedMatrixCount').textContent='Limite de 14 numéros atteinte.';
+      return;
+     }
+     selection.add(n);
+    }else if(!locked.has(n)&&locked.size<2){
+     locked.add(n);
+    }else{
+     locked.delete(n);
+     selection.delete(n);
+    }
+    field.value=[...selection].sort((a,b)=>a-b).join(' ');
+    bases.value=[...locked].sort((a,b)=>a-b).join(' ');
+    form.dispatchEvent(new Event('input'));
+   });
+   matrix.append(button);
+  }
+  render();
+ }
+ $('reducedClear').addEventListener('click',()=>{
+  field.value=bases.value='';
+  form.dispatchEvent(new Event('input'));
+ });
+ $('reducedGame').addEventListener('change',()=>{
+  field.value=bases.value='';
+  build();
+  form.dispatchEvent(new Event('input'));
+ });
+ form.addEventListener('input',render);
+ build();
+}
+
+const manualGridKey='ia_loto_manual_grids_v1';
+
+function validateManualGrid(row){
+ if(!row||typeof row!=='object')throw Error('Entrée de grille invalide.');
+ const game={LOTO:'loto',EM:'euromillions'}[row.game]??row.game;
+ if(game!=='loto'&&game!=='euromillions')throw Error('Jeu inconnu dans la grille.');
+ const loto=game==='loto';
+ function group(values,count,max){
+  if(!Array.isArray(values)||values.length!==count||new Set(values).size!==count||
+     values.some(n=>!Number.isInteger(n)||n<1||n>max)){
+   throw Error('La grille doit contenir '+count+' valeurs distinctes de 1 à '+max+' dans le groupe concerné.');
+  }
+  return [...values].sort((a,b)=>a-b);
+ }
+ return {game,numbers:group(row.numbers??row.mains,5,loto?49:50),
+  extras:group(row.extras??row.specs,loto?1:2,loto?10:12)};
+}
+
+function readManualGrids(){
+ const rows=JSON.parse(localStorage.getItem(manualGridKey)??'[]');
+ if(!Array.isArray(rows)||rows.length>1000)throw Error('Sauvegarde invalide (1 000 grilles maximum).');
+ return rows.map(validateManualGrid);
+}
+
+function saveManualGrids(rows){
+ (globalThis.LotoVault||localStorage).setItem(manualGridKey,JSON.stringify(rows));
+}
+
+function renderManualGrids(rows,draw){
+ const box=$('manualGridList');
+ box.replaceChildren();
+ if(!rows.length){box.textContent='Aucune grille sauvegardée.';return;}
+ const list=document.createElement('ol');
+ for(const row of rows){
+  const li=document.createElement('li');
+  li.textContent=(row.game==='loto'?'LOTO':'EuroMillions')+' · '+row.numbers.join(' – ')+' + '+row.extras.join(' – ');
+  if(draw)li.textContent+=' · '+intersections(row.numbers,draw.numbers)+' bon(s) numéro(s), '+
+   intersections(row.extras,draw.extras)+' bon(s) complément(s)';
+  list.append(li);
+ }
+ box.append(list);
+ globalThis.LotoGridExport?.attach(box,rows);
+}
+
+function mergeManualGrids(rows){
+ const combined=new Map([...readManualGrids(),...rows.map(validateManualGrid)]
+  .map(row=>[JSON.stringify(row),row]));
+ if(combined.size>1000)throw Error('Limite de 1 000 grilles sauvegardées.');
+ const next=[...combined.values()];
+ saveManualGrids(next);
+ renderManualGrids(next);
+ return next.length;
+}
+
+function attachGridSave(output,rows){
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='btn alt';
+ button.textContent='Sauvegarder dans Mes grilles';
+ const status=document.createElement('p');
+ status.setAttribute('role','status');
+ button.addEventListener('click',()=>{
+  try{status.textContent=mergeManualGrids(rows)+' grille(s) distincte(s) dans la sauvegarde locale.';}
+  catch(error){status.textContent=error.message;}
+ });
+ output.append(button,status);
+}
+
+function wireManualGrids(){
+ const status=$('manualGridStatus');
+ async function report(action){
+  try{await action();}
+  catch(error){status.textContent=error.message;}
+ }
+ $('manualGridExport').addEventListener('click',()=>report(()=>{
+  exportFile('IA-LOTO-grilles.json',JSON.stringify(readManualGrids(),null,2),'application/json');
+ }));
+ $('manualGridImport').addEventListener('change',event=>report(async()=>{
+  const file=event.target.files[0];
+  if(!file)return;
+  try{
+   if(file.size>1_000_000)throw Error('La sauvegarde dépasse 1 Mo.');
+   const rows=JSON.parse(await file.text());
+   if(!Array.isArray(rows)||!rows.length||rows.length>1000)throw Error('Le fichier doit contenir de 1 à 1 000 grilles.');
+   status.textContent=mergeManualGrids(rows)+' grille(s) distincte(s) dans la sauvegarde locale.';
+  }finally{event.target.value='';}
+ }));
+ $('manualGridClear').addEventListener('click',()=>report(()=>{
+  if(!window.confirm('Vider les grilles sauvegardées manuellement ?'))return;
+  saveManualGrids([]);
+  renderManualGrids([]);
+  status.textContent='Sauvegarde manuelle vidée.';
+ }));
+ $('manualGridCheck').addEventListener('submit',event=>{
+  event.preventDefault();
+  report(()=>{
+   const parse=id=>$(id).value.trim().split(/[\s,;]+/).map(field=>/^\d{1,2}$/.test(field)?Number(field):NaN);
+   const draw=validateManualGrid({game:$('manualCheckGame').value,numbers:parse('manualDraw'),extras:parse('manualExtras')});
+   const rows=readManualGrids().filter(row=>row.game===draw.game);
+   renderManualGrids(rows,draw);
+   status.textContent=rows.length+' grille(s) du même jeu comparée(s).';
+  });
+ });
+ report(()=>renderManualGrids(readManualGrids()));
+}
+
+function parseDrawArchive(text){
+ const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(line=>line.trim());
+ if(lines.length<2)throw Error('Le CSV doit contenir un en-tête et au moins un tirage.');
+ const separator=lines[0].includes(';')?';':',';
+ const fieldPattern=new RegExp('("(?:[^"]|"")*"|[^"'+separator+']*)'+separator,'gy');
+ function fields(line){
+  const result=[];
+  let end=0;
+  fieldPattern.lastIndex=0;
+  for(const match of (line+separator).matchAll(fieldPattern)){
+   const value=match[1].trim();
+   result.push(value.startsWith('"')?value.slice(1,-1).replace(/""/g,'"'):value);
+   end=match.index+match[0].length;
+  }
+  if(end!==line.length+1)throw Error('Ligne CSV mal formée.');
+  return result;
+ }
+ const names=fields(lines.shift()).map(name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim());
+ const column=(...aliases)=>names.findIndex(name=>aliases.includes(name));
+ const chance=column('numero_chance','chance','b1');
+ const stars=[column('etoile_1','e1'),column('etoile_2','e2')];
+ const loto=chance>=0&&stars.every(index=>index<0);
+ const euro=chance<0&&stars.every(index=>index>=0);
+ if(!loto&&!euro)throw Error('Colonnes Chance ou étoiles absentes, incomplètes ou ambiguës.');
+ const game=loto?'LOTO':'EuroMillions', maximum=loto?49:50, extraMaximum=loto?10:12;
+ const dateColumn=column('date_de_tirage','date_tirage','date');
+ const mainColumns=Array.from({length:5},(_,i)=>column('boule_'+(i+1),'numero_'+(i+1),'n'+(i+1)));
+ if(dateColumn<0||mainColumns.includes(-1))throw Error('Date ou colonnes des cinq boules manquantes.');
+ const seen=new Set(), weekdays=loto?[1,3,6]:[2,5], firstDate=loto?'2008-10-06':'2016-09-27';
+ const rows=lines.map((line,i)=>{
+  try{
+   const values=fields(line);
+   const date=values[dateColumn]?.replace(/^(\d{2})[/-](\d{2})[/-](\d{4})$/,'$3-$2-$1');
+   const day=new Date(date+'T12:00:00Z');
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(day.getTime())||
+      day.toISOString().slice(0,10)!==date||date<firstDate||!weekdays.includes(day.getUTCDay())){
+    throw Error('Date incompatible avec le calendrier et les règles actuelles du '+game+'.');
+   }
+   if(seen.has(date))throw Error('Date en double : '+date+'.');
+   function numbers(columns,max){
+    const raw=columns.map(index=>values[index]);
+    const nums=raw.map(Number);
+    if(raw.some(value=>!/^\d{1,2}$/.test(value))||new Set(nums).size!==nums.length||
+       nums.some(n=>n<1||n>max))throw Error('Numéros invalides ou répétés.');
+    return nums;
+   }
+   const main=numbers(mainColumns,maximum), extras=numbers(loto?[chance]:stars,extraMaximum);
+   seen.add(date);
+   return {date,main,extras};
+  }catch(error){
+   throw Error('Tirage CSV '+(i+1)+' — '+error.message);
+  }
+ });
+ rows.sort((a,b)=>a.date.localeCompare(b.date));
+ return {game,maximum,extraMaximum,extraCount:loto?1:2,weekdays,rows};
+}
+
+function analyzeDrawArchive(archive,windowSize){
+ const sample=archive.rows.slice(windowSize?-windowSize:0).reverse();
+ let missing=0;
+ for(let i=1;i<sample.length;i++){
+  const day=new Date(sample[i].date+'T12:00:00Z');
+  day.setUTCDate(day.getUTCDate()+1);
+  while(day.toISOString().slice(0,10)<sample[i-1].date){
+   if(archive.weekdays.includes(day.getUTCDay()))missing++;
+   day.setUTCDate(day.getUTCDate()+1);
+  }
+ }
+ function group(field,maximum,perDraw){
+  const stats=Array.from({length:maximum},(_,i)=>({number:i+1,hits:0,gap:null}));
+  for(const [age,row] of sample.entries()){
+   for(const n of row[field]){
+    const item=stats[n-1];
+    item.hits++;
+    if(item.gap===null)item.gap=age;
+   }
+  }
+  const prior=perDraw/maximum, expected=sample.length*prior;
+  let pearson=0;
+  for(const item of stats){
+   pearson+=(item.hits-expected)**2/expected;
+   item.score=(item.hits+300*prior)/(sample.length+300);
+  }
+  const corrected=pearson*(maximum-1)/(maximum-perDraw);
+  return {stats,expected,corrected,p:expected>=5?chiSquareP(corrected,maximum-1):null};
+ }
+ return {sample,missing,main:group('main',archive.maximum,5),
+  bonus:group('extras',archive.extraMaximum,archive.extraCount)};
+}
+
+async function showArchiveAudit(event){
+ event.preventDefault();
+ const button=$('archiveCsvRun'),output=$('archiveCsvOutput');
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  const file=$('archiveCsvFile').files[0];
+  if(!file||file.size>8_000_000)throw Error('Choisis un CSV décompressé de 8 Mo maximum.');
+  const archive=parseDrawArchive(await file.text());
+  const result=analyzeDrawArchive(archive,Number($('archiveCsvWindow').value));
+  const summary=document.createElement('p');
+  summary.textContent=archive.game+' · '+result.sample.length+' tirages, du '+result.sample.at(-1).date+
+   ' au '+result.sample[0].date+' · '+result.missing+' date(s) ordinaire(s) absente(s) dans la période.';
+  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2});
+  function table(label,group){
+   const details=document.createElement('details');
+   const title=document.createElement('summary');
+   const test=group.p===null?'échantillon trop petit pour le khi-deux':
+    'khi-deux corrigé '+group.corrected.toFixed(2)+' · p = '+group.p.toPrecision(3);
+   const total=group.stats.reduce((sum,item)=>sum+item.hits,0);
+   const entropy=-group.stats.reduce((sum,{hits})=>{
+    const p=hits/total;
+    return sum+(p?p*Math.log2(p):0);
+   },0);
+   title.textContent=label+' · '+test+' · entropie '+entropy.toFixed(3)+' bits sur '+Math.log2(group.stats.length).toFixed(3);
+   const grid=document.createElement('table');
+   grid.className='tbl';
+   const header=grid.createTHead().insertRow();
+   for(const name of ['Numéro','Sorties','Écart (tirages)','Score lissé']){
+    const cell=document.createElement('th');
+    cell.scope='col';
+    cell.textContent=name;
+    header.append(cell);
+   }
+   const body=grid.createTBody();
+   for(const item of group.stats){
+    const row=body.insertRow();
+    for(const value of [item.number,item.hits,item.gap??'≥ '+result.sample.length,percent.format(item.score)]){
+     row.insertCell().textContent=value;
+    }
+   }
+   details.append(title,grid);
+   return details;
+  }
+  quickArchives.set(archive.extraCount===1?'loto':'euromillions',{
+   combinations:result.sample.map(row=>row.main.slice().sort((a,b)=>a-b).join(',')+'|'+row.extras.slice().sort((a,b)=>a-b).join(' – ')),
+   frequencies:result.main.stats.map(item=>item.hits),
+   gaps:result.main.stats.map(item=>item.gap??result.sample.length),
+   cutoff:result.sample[0].date
+  });
+  for(const strategy of ['cold','hot'])$('quickStrategy').querySelector('option[value="'+strategy+'"]').disabled=false;
+  $('quickArchiveStatus').textContent='Fréquences et retards disponibles pour : '+[...quickArchives.keys()]
+   .map(game=>game==='loto'?'LOTO':'EuroMillions').join(', ')+'. Archives conservées pendant cette session.';
+  output.replaceChildren(summary,table('Boules',result.main),table(archive.extraCount===1?'Chance':'Étoiles',result.bonus));
+ }catch(error){
+  output.textContent=error.message;
+ }finally{
+  button.disabled=false;
+ }
+}
+
+(function(){
+ 'use strict';
+ function element(tag,text){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  return node;
+ }
+ function button(label,action){
+  const node=element('button',label);
+  node.type='button';
+  node.className='btn alt';
+  node.addEventListener('click',action);
+  return node;
+ }
+ function label(row){
+  const game=row.game==='loto'?'LOTO':'EuroMillions';
+  return row.target?game+' · '+row.target.split('-').reverse().join('/'):game;
+ }
+ function complement(row){
+  return row.game==='loto'?'Chance':'Étoiles';
+ }
+ function textFor(rows){
+  return rows.map((row,i)=>(i+1)+'. '+label(row)+' · '+row.numbers.join(' – ')+
+   ' · '+complement(row)+' '+row.extras.join(' – ')).join('\n');
+ }
+ function preview(title,build,printable){
+  const old=document.getElementById('gridExportPreview');
+  if(old)old.close();
+  const focused=document.activeElement;
+  const panel=element('dialog');
+  panel.id='gridExportPreview';
+  panel.setAttribute('aria-labelledby','gridExportTitle');
+  const heading=element('h2',title);
+  heading.id='gridExportTitle';
+  const controls=element('div');
+  controls.className='controls grid-export-controls';
+  if(printable)controls.append(button('Imprimer / Enregistrer en PDF',()=>window.print()));
+  controls.append(button('Fermer',()=>panel.close()));
+  panel.append(heading,controls);
+  build(panel);
+  panel.addEventListener('close',()=>{
+   document.body.classList.remove('grid-print-preview');
+   panel.remove();
+   focused?.focus();
+  });
+  document.body.append(panel);
+  panel.showModal();
+  if(printable)document.body.classList.add('grid-print-preview');
+ }
+ function print(rows){
+  preview('Fiche de grilles',panel=>{
+   panel.append(element('p','Aide à la saisie · billet FDJ à valider séparément.'));
+   const list=element('ol');
+   for(const row of rows){
+    const item=element('li');
+    item.className='grid-sheet-row';
+    const values=element('div');
+    values.className='grid-sheet-values';
+    for(const n of row.numbers)values.append(element('span',String(n)));
+    values.append(element('strong',complement(row)));
+    for(const n of row.extras)values.append(element('span',String(n)));
+    item.append(element('strong',label(row)),values);
+    list.append(item);
+   }
+   panel.append(list);
+  },true);
+ }
+ function attach(output,rows){
+  if(!rows.length)return;
+  const controls=element('div');
+  controls.className='controls';
+  const status=element('span');
+  status.setAttribute('role','status');
+  controls.append(button('Fiche imprimable / PDF',()=>print(rows)),
+   button('Copier / Texte',async()=>{
+    const text=textFor(rows);
+    try{
+     await navigator.clipboard.writeText(text);
+     status.textContent='Grilles copiées.';
+    }catch{
+     preview('Grilles à copier',panel=>{
+      const field=element('textarea');
+      field.setAttribute('aria-label','Texte des grilles');
+      field.readOnly=true;
+      field.rows=8;
+      field.value=text;
+      panel.append(field);
+      requestAnimationFrame(()=>{field.focus();field.select();});
+     },false);
+    }
+   }),status);
+  output.append(controls);
+ }
+ window.LotoGridExport={attach};
+})();
+
+/* Copie locale de secours. localStorage reste la source des modules historiques. */
+(function(){
+ 'use strict';
+ const keys=[
+  'ia_loto_expert_v1_draws','ia_loto_expert_v1_log','ia_loto_journal_v4',
+  'ia_loto_v17_journal_v1','ia_loto_v18_additions_v1','ia_loto_v18_prospective_v1',
+  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1','ia_loto_manual_grids_v1'
+ ];
+ let database;
+ const modified=new Set();
+ function open(){
+  if(!database){
+   database=new Promise((resolve,reject)=>{
+    const request=indexedDB.open('IALotoV54_Vault',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('journals_and_archives');
+    request.onblocked=()=>reject(Error('Ouverture IndexedDB bloquée.'));
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+     const db=request.result;
+     db.onversionchange=()=>{db.close();database=null;};
+     resolve(db);
+    };
+   }).catch(error=>{database=null;throw error;});
+  }
+  return database;
+ }
+ async function transaction(mode,run){
+  const db=await open();
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction('journals_and_archives',mode);
+   tx.oncomplete=()=>resolve();
+   tx.onabort=()=>reject(tx.error);
+   run(tx.objectStore('journals_and_archives'));
+  });
+ }
+ function mirror(key,value){
+  if(!keys.includes(key))return;
+  modified.add(key);
+  transaction('readwrite',store=>{
+   if(value===null)store.delete(key);
+   else store.put(value,key);
+  }).catch(()=>setStatus('Copie IndexedDB indisponible. Tu peux exporter un fichier JSON.'));
+ }
+ function setStatus(message){
+  const status=document.getElementById('localVaultStatus');
+  if(status)status.textContent=message;
+ }
+ async function reconcile(){
+  let restored=0;
+  await transaction('readwrite',store=>{
+   for(const key of keys){
+    const request=store.get(key);
+    request.onsuccess=()=>{
+     try{
+      const local=localStorage.getItem(key);
+      if(local!==null){store.put(local,key);return;}
+      if(modified.has(key)||typeof request.result!=='string')return;
+      JSON.parse(request.result);
+      localStorage.setItem(key,request.result);
+      restored++;
+     }catch(error){
+      console.warn('Copie locale indisponible pour '+key,error);
+     }
+    };
+   }
+  });
+  setStatus(restored?'Données locales récupérées. Rechargement des journaux…':'Copie IndexedDB contrôlée sur cet appareil.');
+  if(restored)location.reload();
+  return restored;
+ }
+ window.LotoVault={
+  setItem(key,value){localStorage.setItem(key,value);mirror(key,String(value));},
+  removeItem(key){localStorage.removeItem(key);mirror(key,null);}
+ };
+ document.addEventListener('DOMContentLoaded',()=>{
+  window.LotoVault.ready=reconcile().catch(()=>{
+   setStatus('Copie IndexedDB indisponible. Tu peux exporter un fichier JSON.');
+   return 0;
+  });
+ });
+})();
+
+(function(){
+ 'use strict';
+ const games={
+  loto:{label:'LOTO',days:[1,3,6],max:49,extraMax:10,extraCount:1},
+  euromillions:{label:'EuroMillions',days:[2,5],max:50,extraMax:12,extraCount:2}
+ };
+ const journalKey='ia_loto_auto_grids_v1', enabledKey='ia_loto_auto_enabled_v1';
+ const enabled=$('autoGridEnabled'), output=$('autoGridOutput'), status=$('autoGridStatus');
+ const resultMaps={};
+ let running=false;
+ function nextTarget(config,now){
+  const parts=parisParts(now);
+  const today=parts.year+'-'+parts.month+'-'+parts.day;
+  const day=new Date(today+'T12:00:00Z');
+  if(Number(parts.hour)>=18)day.setUTCDate(day.getUTCDate()+1);
+  while(!config.days.includes(day.getUTCDay()))day.setUTCDate(day.getUTCDate()+1);
+  return day.toISOString().slice(0,10);
+ }
+ function generate(count,max,buffer){
+  const pool=Array.from({length:max},(_,i)=>i+1);
+  const numbers=[];
+  while(numbers.length<count){
+   const size=pool.length, limit=2**32-(2**32%size);
+   do{crypto.getRandomValues(buffer);}while(buffer[0]>=limit);
+   numbers.push(pool.splice(buffer[0]%size,1)[0]);
+  }
+  return numbers.sort((a,b)=>a-b);
+ }
+ function loadJournal(){
+  const entries=JSON.parse(localStorage.getItem(journalKey)??'[]');
+  if(!Array.isArray(entries))throw Error('Format du journal invalide.');
+  return entries;
+ }
+ async function recordUpcoming(){
+  const record=()=>{
+   const entries=loadJournal(), now=new Date(), buffer=new Uint32Array(1);
+   let changed=false;
+   for(const [game,config] of Object.entries(games)){
+    const target=nextTarget(config,now);
+    if(entries.some(row=>row.game===game&&row.target===target))continue;
+    entries.push({game,target,createdAt:now.toISOString(),method:'aléatoire uniforme',
+     nums:generate(5,config.max,buffer),
+     extras:generate(config.extraCount,config.extraMax,buffer)});
+    changed=true;
+   }
+   if(changed)(window.LotoVault||localStorage).setItem(journalKey,JSON.stringify(entries));
+  };
+  if(navigator.locks?.request)await navigator.locks.request(journalKey,record);
+  else record();
+ }
+ function render(){
+  const entries=loadJournal();
+  if(!entries.length){output.textContent='Aucune grille enregistrée.';return;}
+  const list=document.createElement('ul');
+  let evaluated=0;
+  for(const row of entries.slice().reverse()){
+   const config=games[row.game];
+   const result=resultMaps[row.game]?.get(row.target);
+   if(result)evaluated++;
+   const label=row.game==='loto'?'Chance':'Étoiles';
+   const item=document.createElement('li');
+   item.textContent=config.label+' · '+row.target+' · '+row.nums.join(' – ')+' · '+label+' '+row.extras.join(' – ')+
+    (result?' · '+intersections(row.nums,result.nums)+' bon(s) numéro(s), '+
+     intersections(row.extras,result.extras)+' complément(s). Tirage : '+
+     result.nums.join(' – ')+' · '+label+' '+result.extras.join(' – '):' · Résultat en attente');
+   list.append(item);
+  }
+  const summary=document.createElement('p');
+  summary.textContent=evaluated+' grille(s) évaluée(s) · '+(entries.length-evaluated)+' en attente.';
+  output.replaceChildren(summary,list);
+  globalThis.LotoGridExport?.attach(output,entries.slice().reverse().map(row=>({
+   game:row.game,target:row.target,numbers:row.nums,extras:row.extras
+  })));
+ }
+
+ async function fetchResults(game,config){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),4000);
+  try{
+   const response=await (window.fetchLotoArchive||((path,options)=>fetch('./'+path,options)))('automatisation/donnees/'+game+'.json',{cache:'no-store',signal:controller.signal});
+   if(!response.ok)throw Error('Archives indisponibles');
+   const {draws}=await response.json();
+   const valid=(values,count,max)=>Array.isArray(values)&&values.length===count&&
+    new Set(values).size===count&&values.every(n=>Number.isInteger(n)&&n>=1&&n<=max);
+   if(!Array.isArray(draws)||!draws.length)throw Error('Archives vides');
+   const map=new Map();
+   for(const row of draws){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||map.has(row.date)||
+       !valid(row.nums,5,config.max)||!valid(row.extras,config.extraCount,config.extraMax)){
+     throw Error('Archive invalide');
+    }
+    if(availableDate(row.date))map.set(row.date,row);
+   }
+   resultMaps[game]=map;
+  }finally{clearTimeout(timer);}
+ }
+
+ async function refresh(){
+  if(running)return;
+  running=true;
+  try{
+   if(await window.LotoVault?.ready)return;
+   if(enabled.checked)await recordUpcoming();
+   render();
+   if(!loadJournal().length){status.textContent='';return;}
+   const results=await Promise.allSettled(Object.entries(games).map(([game,config])=>fetchResults(game,config)));
+   render();
+   status.textContent=results.some(result=>result.status==='rejected')?
+    'Certaines archives sont indisponibles. Les grilles restent enregistrées.':
+    'Comparaison effectuée avec les résultats disponibles dans les archives du site.';
+  }catch(error){status.textContent='Suivi indisponible. '+error.message;}
+  finally{running=false;}
+ }
+ try{enabled.checked=localStorage.getItem(enabledKey)==='1';}catch{}
+ enabled.addEventListener('change',()=>{
+  try{localStorage.setItem(enabledKey,enabled.checked?'1':'0');}
+  catch{enabled.checked=false;status.textContent='Impossible d’enregistrer ce réglage.';return;}
+  refresh();
+ });
+ $('autoGridRefresh').addEventListener('click',refresh);
+ window.addEventListener('online',refresh);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+ window.setInterval(()=>{if(!document.hidden&&enabled.checked)refresh();},300000);
+ document.addEventListener('DOMContentLoaded',refresh);
+})();
+
+function selectTab(name){
+ if(!$('p-'+name))name='home';
+ document.querySelectorAll('.page').forEach(panel=>{panel.hidden=panel.id!=='p-'+name;});
+ document.querySelectorAll('[data-tab]').forEach(button=>{
+  if(button.dataset.tab===name)button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ });
+}
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
+ location.hash=button.dataset.tab;
+ selectTab(button.dataset.tab);
+ window.scrollTo(0,0);
+}));
+window.addEventListener('hashchange',()=>selectTab(location.hash.slice(1)));
+selectTab(location.hash.slice(1));
+$('themeSwitch').addEventListener('click',event=>{
+ const light=document.body.classList.toggle('light');
+ event.currentTarget.setAttribute('aria-pressed',String(light));
+ event.currentTarget.textContent=light?'Thème sombre':'Thème clair';
+});
+for(const [id,game] of [['quickLoto','loto'],['quickEuro','euromillions']]){
+ $(id).addEventListener('click',()=>{
+  try{randomGrid(game);}
+  catch(error){$('quickGridOutput').textContent=error.message;}
+ });
+}
+wireReducerMatrix();
+$('reducedRandom').addEventListener('click',()=>{
+ try{
+  const max=$('reducedGame').value==='loto'?49:50;
+  $('reducedNumbers').value=cryptographicSample()(Array.from({length:max},(_,i)=>i+1),10).sort((a,b)=>a-b).join(' ');
+  $('reducedBases').value='';
+  $('reducedForm').dispatchEvent(new Event('input'));
+ }catch(error){$('reducedOutput').textContent=error.message;}
+});
+$('reducedForm').addEventListener('submit',showReducedGrids);
+$('reducedForm').addEventListener('input',()=>{$('reducedOutput').textContent='Recalcule la couverture après modification.';});
+$('quickSimRun').addEventListener('click',simulateQuickLot);
+$('archiveCsvForm').addEventListener('submit',showArchiveAudit);
+wireManualGrids();
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ navigator.serviceWorker.register('./sw.js').catch(console.warn);
+}
+
+</script>
+</body>
+</html>
