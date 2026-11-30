@@ -84,7 +84,16 @@ function updateFreshness(){
  $('prospectiveSummary').textContent='Journal : '+count+' prévision(s), '+known+' résultat(s) connu(s), '+(count-known)+' en attente. Heures locales non certifiées.';
 }
 function updateStats(){const last=draws.at(-1);$('count').textContent=draws.length.toLocaleString('fr-FR');$('last').textContent=last[0].split('-').reverse().join('/');let tgt=currentTarget();$('nextDraw').textContent='Prochaine date ordinaire selon l’historique : '+tgt.date.split('-').reverse().join('/')+(tgt.stale?' — historique potentiellement en retard':'');showLog();updateFreshness()}
-function switchPage(page){document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!=='p-'+page);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0)}
+function switchPage(page){
+ document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!=='p-'+page);
+ document.querySelectorAll('#advancedNavigation button').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
+ document.querySelectorAll('.mobile-shortcuts [data-shortcut]').forEach(button=>{
+  if(button.dataset.shortcut===page)button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ });
+ window.scrollTo(0,0);
+}
+window.openLotoPage=switchPage;
 function calcPredict(){try{selection=choose($('predictMethod').value,draws);const target=currentTarget();$('predictOutput').className='status good';$('predictOutput').innerHTML='<strong>'+esc(selection.method)+' — historique au '+esc(selection.cutoff)+'</strong>'+balls(selection)+'<div class="note">Prochain tirage ordinaire : '+esc(target.date)+'. Ces numéros ne sont pas statistiquement plus susceptibles de sortir.</div>';$('saveBtn').disabled=target.stale||target.date<isoToday()||(target.date===isoToday()&&parisHour()>=18);$('saveStatus').textContent=$('saveBtn').disabled?'Historique ou créneau périmé : enregistrement désactivé.':'Enregistrement local disponible. Vérifie que le tirage est encore à venir.'}catch(e){$('predictOutput').textContent='Erreur : '+e.message}}
 function register(){try{if(!selection)throw Error('Calcule d’abord la sélection');const target=currentTarget(),today=isoToday();if(target.stale||target.date<today)throw Error('Historique trop ancien : synchronise avant toute prévision');if(target.date===today&&parisHour()>=18)throw Error('Enregistrement bloqué dès 18 h (heure de Paris) par prudence');if(selection.cutoff!==draws.at(-1)[0])throw Error('Historique modifié : recalcule');refreshLog();const key=target.date+'|'+selection.method;if(log.some(r=>r.target+'|'+r.method===key))throw Error('Cette méthode est déjà enregistrée pour cette date');const r={id:Date.now(),created:new Date().toISOString(),target:target.date,cutoff:selection.cutoff,method:selection.method,numbers:[...selection.numbers],chance:selection.chance,provenance:'Horodatage local uniquement — non certifié'};appendJournal([r]);showLog();updateFreshness();$('saveStatus').className='status good';$('saveStatus').textContent='Prévision locale sauvegardée pour '+target.date+' — exporte aussi le journal JSON.'}catch(e){$('saveStatus').className='status bad';$('saveStatus').textContent=e.message}}
 function exportFile(name,content,type='text/plain'){let blob=new Blob([content],{type}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},2000)}
@@ -398,6 +407,7 @@ function randomGrid(game){
    if(field.value.trim()&&field.value!==next&&!window.confirm('Remplacer les grilles saisies dans le simulateur ?'))return;
    field.value=next;
    $('recoveryForm').dispatchEvent(new Event('input'));
+   window.openLotoPage?.('reducer');
    $('recoveryPanel').open=true;
    $('recoveryPanel').scrollIntoView({block:'start'});
   });
@@ -415,6 +425,7 @@ function randomGrid(game){
     field.value=next;
     field.dispatchEvent(new Event('input',{bubbles:true}));
    }
+   window.openLotoPage?.('my-grids');
    const panel=$('euroCheckPanel');
    panel.open=true;
    panel.scrollIntoView({block:'start'});
@@ -686,6 +697,11 @@ async function showReducedGrids(event){
    if(elapsed!==undefined)method.append(' · Recherche HiGHS '+elapsed+' ms');
    summary.append(method);
   }
+  const meter=document.createElement('progress');
+  meter.max=result.total;
+  meter.value=result.covered;
+  meter.setAttribute('aria-label','Couverture des scénarios dans ta sélection');
+  summary.append(meter);
   const odds=document.createElement('p');
   odds.textContent='Sur un tirage ordinaire, probabilité d’obtenir '+target+' : '+
    percent.format(result.ordinaryCovered/allDraws)+'. Ce calcul porte sur les boules principales.';
@@ -952,14 +968,24 @@ function wire(){
    status.textContent='Export impossible : '+error.message;
   }
  });
- const mobileModules=$('mobileModules'), legacyToggle=$('v19LegacyToggle');
- legacyToggle.addEventListener('click',()=>mobileModules.setAttribute('aria-expanded',legacyToggle.getAttribute('aria-expanded')));
- mobileModules.addEventListener('click',()=>legacyToggle.click());
+ const legacyToggle=$('v19LegacyToggle');
  document.querySelectorAll('[data-shortcut]').forEach(button=>button.addEventListener('click',()=>{
   if(document.body.classList.contains('show-legacy'))legacyToggle.click();
   switchPage(button.dataset.shortcut);
   if(button.dataset.scrollTo)$(button.dataset.scrollTo).scrollIntoView({block:'start'});
  }));
+ function showLinkedPage(){
+  const target=$(location.hash.slice(1));
+  const page=target?.closest('.page');
+  if(!page)return;
+  switchPage(page.id.slice(2));
+  for(let parent=target.closest('details');parent;parent=parent.parentElement?.closest('details')){
+   parent.open=true;
+  }
+  requestAnimationFrame(()=>target.scrollIntoView({block:'start'}));
+ }
+ window.addEventListener('hashchange',showLinkedPage);
+ showLinkedPage();
  $('journalSearch').addEventListener('input',showLog);
  window.addEventListener('online',()=>{if(!document.hidden)sync(true);});
  window.setInterval(()=>{if(!document.hidden)sync();},300000);

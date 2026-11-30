@@ -104,41 +104,22 @@ body:not(.show-legacy) #advancedNavigation{display:none}
  nav{padding-left:max(2px,env(safe-area-inset-left));padding-right:max(2px,env(safe-area-inset-right))}
  input,select,textarea{font-size:16px}
 }
+.mobile-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.mobile-shortcuts button{min-height:48px;border:0;border-radius:8px;background:#132b44;color:var(--ink);font:inherit;font-weight:700}
+.mobile-shortcuts button[aria-current="page"]{background:#244e70;box-shadow:inset 0 -3px var(--blue)}
+#reducedOutput progress{display:block;width:100%;height:12px;margin:8px 0;accent-color:var(--blue)}
+@media(min-width:601px){.mobile-shortcuts{max-width:760px;margin:12px auto 0;padding:0 14px}}
+@media(max-width:600px){
+ header .legacy-toggle{display:inline-block!important;margin:8px 0 0;min-height:44px}
+ .mobile-shortcuts button{line-height:1.15}
+}
 </style></head><body><header><h1>🔬 IA LOTO <span style="color:#72ccff">V53</span></h1><div class="muted">Laboratoire scientifique • Audit du hasard • Tests prospectifs • Optimisation • Redistribution</div><span class="tag" id="engine">Initialisation…</span><button class="legacy-toggle" id="v19LegacyToggle" type="button" aria-expanded="false" onclick="document.body.classList.toggle('show-legacy');this.setAttribute('aria-expanded',String(document.body.classList.contains('show-legacy')));this.textContent=document.body.classList.contains('show-legacy')?'Masquer les archives de développement':'Archives de développement'">Archives de développement</button></header><div id="toast" role="alert"></div><div class="mobile-shortcuts" role="group" aria-label="Navigation principale">
-<button type="button" data-shortcut="home" data-scroll-to="quickGrids">Grilles</button>
-<button type="button" data-shortcut="home" data-scroll-to="githubPipelineStatus">Résultats</button>
-<button type="button" data-shortcut="data">Journal</button>
-<button type="button" id="mobileModules" aria-expanded="false" aria-controls="advancedNavigation">Archives</button>
+<button type="button" data-shortcut="home" aria-controls="p-home" aria-current="page">Générateur</button>
+<button type="button" data-shortcut="reducer" aria-controls="p-reducer">Systèmes réducteurs</button>
+<button type="button" data-shortcut="audit" aria-controls="p-audit">Statistiques &amp; audit</button>
+<button type="button" data-shortcut="my-grids" aria-controls="p-my-grids">Mes grilles</button>
 </div><main>
-<div class="controls" aria-label="Outils principaux">
- <button class="btn" type="button" data-shortcut="home" data-scroll-to="quickGrids">Générateur et système réducteur</button>
- <button class="btn alt" type="button" data-shortcut="audit">Audit des archives FDJ</button>
- <button class="btn alt" type="button" data-shortcut="xbias25">Protocole X-BIAS V25</button>
- <button class="btn alt" type="button" data-shortcut="ev">Calculateur de rentabilité</button>
-</div>
-<details class="card">
- <summary>Sauvegarder les journaux</summary>
- <p>Le navigateur peut effacer ses données locales. Exporte une copie JSON après avoir ajouté des résultats ou enregistré des prévisions, puis conserve-la dans Fichiers ou sur un autre appareil.</p>
- <p id="localVaultStatus" role="status">Vérification de la copie IndexedDB…</p>
- <button class="btn alt" id="homeBackup" type="button">Exporter la sauvegarde JSON</button>
- <p id="homeBackupStatus" role="status"></p>
-</details>
-<a href="./euromillions-chauds_VERIFIE.html" class="v26link">⭐ EuroMillions — 3 grilles et étoiles</a>
- <section class="page" id="p-home">
-<div class="card">
- <h2>Bilan prospectif local</h2>
- <div id="prospectiveDashboard" class="status" aria-live="polite">Lecture des journaux…</div>
- <button id="prospectiveDashboardRefresh" class="btn alt" type="button">Actualiser le bilan</button>
- <p class="note">Les empreintes contrôlent l’intégrité des entrées. Les heures locales restent sans certification indépendante. Les deux méthodes peuvent être évaluées sur les mêmes tirages.</p>
-</div>
-<details class="card">
- <summary>Suivi automatique des grilles</summary>
- <p><label><input id="autoGridEnabled" type="checkbox"> Générer une grille aléatoire pour le prochain tirage de chaque jeu</label></p>
- <p class="note">Le suivi fonctionne quand la page est ouverte. Chaque grille est enregistrée localement avant 18 h, heure de Paris, puis comparée aux résultats disponibles sur le site. Aucune mise n’est effectuée.</p>
- <button id="autoGridRefresh" class="btn alt" type="button">Actualiser les résultats</button>
- <p id="autoGridStatus" role="status"></p>
- <div id="autoGridOutput" class="status">Aucune grille enregistrée.</div>
-</details>
+<section class="page" id="p-home">
 <div class="card" id="quickGrids">
  <h2>Générer des grilles</h2>
  <label class="label" for="quickGridCount">Nombre de grilles pour un même tirage</label>
@@ -152,7 +133,7 @@ body:not(.show-legacy) #advancedNavigation{display:none}
  </select>
  <p><label><input type="checkbox" id="quickCoverMain" checked> Répartir les numéros principaux entre les grilles</label></p>
  <p><label><input type="checkbox" id="quickCoverExtras" checked> Répartir les numéros Chance et les paires d’étoiles</label></p>
- <p><label><input type="checkbox" id="quickAvoidDates" aria-describedby="quickDatesNote"> Départager les lots selon les motifs de sélection</label></p>
+ <p><label><input type="checkbox" id="quickAvoidDates" aria-describedby="quickDatesNote"> Anti-partage expérimental</label></p>
  <p class="note" id="quickDatesNote">À probabilités égales, privilégie les lots avec moins de grilles tout en dates (1 à 31), de suites régulières et, au LOTO, de combinaisons déjà sorties dans l’historique chargé. L’effet sur le partage d’un jackpot FDJ est inconnu. <a href="https://doi.org/10.1017/S1930297500003089">Étude sur les choix des joueurs</a></p>
  <div class="controls">
   <button type="button" class="btn" id="quickLoto">Générer LOTO</button>
@@ -166,8 +147,11 @@ body:not(.show-legacy) #advancedNavigation{display:none}
  </details>
  <div class="status" id="quickGridOutput" aria-live="polite">Choisis un jeu.</div>
 </div>
+<a href="./euromillions-chauds_VERIFIE.html" class="v26link">⭐ EuroMillions — 3 grilles et étoiles</a>
+</section>
+<section class="page" id="p-reducer" hidden>
 <div class="card">
- <details>
+ <details open>
   <summary>Système réducteur LOTO et EuroMillions</summary>
   <form id="reducedForm">
    <label class="label" for="reducedGame">Jeu</label>
@@ -195,20 +179,6 @@ body:not(.show-legacy) #advancedNavigation{display:none}
   </form>
   <div id="reducedOutput" class="status" aria-live="polite">Saisis ta sélection pour calculer sa couverture.</div>
   <p class="note">Le calcul vérifie toutes les combinaisons de cinq boules dans ta sélection. La couverture porte sur les numéros principaux. Une même couverture peut parfois être obtenue avec moins de grilles.</p>
- </details>
-</div>
-<div class="card">
- <details id="euroCheckPanel">
-  <summary>Vérifier mes grilles EuroMillions</summary>
-  <form id="euroCheckForm">
-   <label class="label" for="euroCheckDraw">Résultat du tirage (5 numéros, puis 2 étoiles)</label>
-   <input id="euroCheckDraw" type="text" placeholder="12 17 26 34 38 + 5 9" required>
-   <label class="label" for="euroCheckGrids">Grilles jouées (une par ligne, 5 numéros puis 2 étoiles)</label>
-   <textarea id="euroCheckGrids" rows="4" placeholder="2 7 8 11 49 + 1 12" required></textarea>
-   <button class="btn full" type="submit">Comparer avec le tirage</button>
-  </form>
-  <div id="euroCheckOutput" class="status" aria-live="polite">Saisis le résultat et les grilles du même tirage.</div>
-  <p class="note">Ce contrôle compte les correspondances. Consulte ton ticket FDJ pour les gains, l’option Étoile+ et My Million.</p>
  </details>
 </div>
 <div class="card">
@@ -252,8 +222,49 @@ body:not(.show-legacy) #advancedNavigation{display:none}
   <p class="note">Le calcul exclut les Codes LOTO et les autres jeux additionnels. Les saisies sont conservées dans ce navigateur si son stockage est disponible.</p>
  </details>
 </div>
-<a class="v26link" href="v26.html">Consulter le journal expérimental V26</a><div class="card"><h2>🧭 Centre scientifique V25</h2><p>Importer, contrôler, conserver les tirages, prévoir et évaluer depuis un seul écran.</p><button class="btn full" id="v17Home" type="button" aria-controls="p-v18" onclick="document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!=='p-xbias25');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='xbias25'));window.scrollTo(0,0)">Ouvrir X-BIAS V25</button></div><div class="card"><h2>Tableau de bord</h2><div id="boot" class="status warn">Démarrage des calculs. Si ce message persiste, recharge la page dans Safari.</div><div class="kpis"><div class="stat"><strong id="count">—</strong><small>Tirages ordinaires</small></div><div class="stat"><strong id="last">—</strong><small>Dernière date (module historique)</small></div></div><div class="controls"><button class="btn full" id="syncBtn">↻ Vérifier les tirages Internet</button></div><div id="syncStatus" class="status">Actualisation à l’ouverture ou via le bouton ci-dessus.</div><div id="freshness" class="status warn" aria-live="polite">Vérification de fraîcheur en cours.</div><div id="prospectiveSummary" class="status">Chargement du journal…</div><div id="githubPipelineStatus" class="status warn" aria-live="polite">Bilan GitHub : vérification de la publication…</div><small>Source en ligne : archives FDJ via le collecteur GitHub, contrôlée par rapprochement des dates communes. Archives officielles FDJ recommandées pour validation.</small></div><div class="card"><h2>Ce que la science peut prouver</h2><div class="warn"><strong>Aucune prédiction garantie.</strong> Si le LOTO est équitable et indépendant, toutes les grilles possèdent la même chance de gagner. Un écart statistique doit être reproduit sur des tirages non vus.</div><div class="kpis"><div class="stat"><strong>1/19 068 840</strong><small>Jackpot par grille</small></div><div class="stat"><strong>5/49</strong><small>Probabilité de sortie d’un numéro principal</small></div></div></div><div class="card"><h2>Diagnostic de la version</h2><button class="btn alt full" id="selfBtn">Exécuter les tests internes</button><div id="selfResult" class="status">Contrôles non lancés.</div></div></section>
-<section class="page" id="p-audit" hidden><div class="card">
+</section>
+<section class="page" id="p-my-grids" hidden>
+<h2>Mes grilles et journaux</h2>
+<div class="card">
+ <h2>Bilan prospectif local</h2>
+ <div id="prospectiveDashboard" class="status" aria-live="polite">Lecture des journaux…</div>
+ <button id="prospectiveDashboardRefresh" class="btn alt" type="button">Actualiser le bilan</button>
+ <p class="note">Les empreintes contrôlent l’intégrité des entrées. Les heures locales restent sans certification indépendante. Les deux méthodes peuvent être évaluées sur les mêmes tirages.</p>
+</div>
+<details class="card">
+ <summary>Suivi automatique des grilles</summary>
+ <p><label><input id="autoGridEnabled" type="checkbox"> Générer une grille aléatoire pour le prochain tirage de chaque jeu</label></p>
+ <p class="note">Le suivi fonctionne quand la page est ouverte. Chaque grille est enregistrée localement avant 18 h, heure de Paris, puis comparée aux résultats disponibles sur le site. Aucune mise n’est effectuée.</p>
+ <button id="autoGridRefresh" class="btn alt" type="button">Actualiser les résultats</button>
+ <p id="autoGridStatus" role="status"></p>
+ <div id="autoGridOutput" class="status">Aucune grille enregistrée.</div>
+</details>
+<div class="card">
+ <details id="euroCheckPanel">
+  <summary>Vérifier mes grilles EuroMillions</summary>
+  <form id="euroCheckForm">
+   <label class="label" for="euroCheckDraw">Résultat du tirage (5 numéros, puis 2 étoiles)</label>
+   <input id="euroCheckDraw" type="text" placeholder="12 17 26 34 38 + 5 9" required>
+   <label class="label" for="euroCheckGrids">Grilles jouées (une par ligne, 5 numéros puis 2 étoiles)</label>
+   <textarea id="euroCheckGrids" rows="4" placeholder="2 7 8 11 49 + 1 12" required></textarea>
+   <button class="btn full" type="submit">Comparer avec le tirage</button>
+  </form>
+  <div id="euroCheckOutput" class="status" aria-live="polite">Saisis le résultat et les grilles du même tirage.</div>
+  <p class="note">Ce contrôle compte les correspondances. Consulte ton ticket FDJ pour les gains, l’option Étoile+ et My Million.</p>
+ </details>
+</div>
+<details class="card">
+ <summary>Sauvegarder les journaux</summary>
+ <p>Le navigateur peut effacer ses données locales. Exporte une copie JSON après avoir ajouté des résultats ou enregistré des prévisions, puis conserve-la dans Fichiers ou sur un autre appareil.</p>
+ <p id="localVaultStatus" role="status">Vérification de la copie IndexedDB…</p>
+ <button class="btn alt" id="homeBackup" type="button">Exporter la sauvegarde JSON</button>
+ <p id="homeBackupStatus" role="status"></p>
+</details>
+<div class="controls"><button class="btn alt" type="button" data-shortcut="data">Ouvrir le journal historique</button></div>
+</section>
+<section class="page" id="p-audit" hidden>
+<a class="v26link" href="v26.html">Consulter le journal expérimental V26</a><div class="card"><h2>🧭 Centre scientifique V25</h2><p>Importer, contrôler, conserver les tirages, prévoir et évaluer depuis un seul écran.</p><button class="btn full" id="v17Home" type="button" aria-controls="p-xbias25" data-shortcut="xbias25">Ouvrir X-BIAS V25</button></div><div class="card"><h2>Tableau de bord</h2><div id="boot" class="status warn">Démarrage des calculs. Si ce message persiste, recharge la page dans Safari.</div><div class="kpis"><div class="stat"><strong id="count">—</strong><small>Tirages ordinaires</small></div><div class="stat"><strong id="last">—</strong><small>Dernière date (module historique)</small></div></div><div class="controls"><button class="btn full" id="syncBtn">↻ Vérifier les tirages Internet</button></div><div id="syncStatus" class="status">Actualisation à l’ouverture ou via le bouton ci-dessus.</div><div id="freshness" class="status warn" aria-live="polite">Vérification de fraîcheur en cours.</div><div id="prospectiveSummary" class="status">Chargement du journal…</div><div id="githubPipelineStatus" class="status warn" aria-live="polite">Bilan GitHub : vérification de la publication…</div><small>Source en ligne : archives FDJ via le collecteur GitHub, contrôlée par rapprochement des dates communes. Archives officielles FDJ recommandées pour validation.</small></div><div class="card"><h2>Ce que la science peut prouver</h2><div class="warn"><strong>Aucune prédiction garantie.</strong> Si le LOTO est équitable et indépendant, toutes les grilles possèdent la même chance de gagner. Un écart statistique doit être reproduit sur des tirages non vus.</div><div class="kpis"><div class="stat"><strong>1/19 068 840</strong><small>Jackpot par grille</small></div><div class="stat"><strong>5/49</strong><small>Probabilité de sortie d’un numéro principal</small></div></div></div><div class="card"><h2>Diagnostic de la version</h2><button class="btn alt full" id="selfBtn">Exécuter les tests internes</button><div id="selfResult" class="status">Contrôles non lancés.</div></div>
+<div class="card">
  <h2>Auditer un CSV LOTO ou EuroMillions</h2>
  <form id="archiveCsvForm">
   <label class="label" for="archiveCsvFile">Archive FDJ décompressée</label>
