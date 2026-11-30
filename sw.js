@@ -1,4 +1,4 @@
-const CACHE='ia-loto-titanium-v200';
+const CACHE='ia-loto-ultra-v1';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',
@@ -19,7 +19,7 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{
   const keys=await caches.keys();
-  await Promise.all(keys.filter(key=>(key.startsWith('ia-loto-v53-unique-')||key.startsWith('ia-loto-apex-')||key.startsWith('ia-loto-titanium-'))&&key!==CACHE)
+  await Promise.all(keys.filter(key=>(key.startsWith('ia-loto-v53-unique-')||key.startsWith('ia-loto-apex-')||key.startsWith('ia-loto-titanium-')||key.startsWith('ia-loto-ultra-'))&&key!==CACHE)
    .map(key=>caches.delete(key)));
   await self.clients.claim();
  })());
