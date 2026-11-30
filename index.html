@@ -90,6 +90,11 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 </nav>
 <main>
 <section class="page" id="p-home">
+<div class="card">
+ <h2>Derniers tirages disponibles</h2>
+ <div id="latestDraws" role="status">Chargement des archives…</div>
+ <button class="btn alt" id="latestRefresh" type="button">Actualiser les tirages</button>
+</div>
 <div class="card" id="quickGrids">
  <h2 id="expressHeading">Générateur multicritère · LOTO</h2>
  <p class="note">L’anti-partage privilégie les grilles avec moins de dates et de suites. Son effet sur le partage d’un gain reste inconnu.</p>
@@ -233,6 +238,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <input id="manualExtras" type="text" required>
   <button class="btn" type="submit">Comparer avec le tirage</button>
  </form>
+ <button class="btn alt" id="manualGridReset" type="button" hidden>Revenir au suivi automatique</button>
  <p id="manualGridStatus" role="status"></p>
  <div id="manualGridList"></div>
  <button class="btn alt" type="button" id="manualGridExport">Exporter JSON</button>
@@ -739,6 +745,8 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true)
   return covered;
  });
  const grids=candidates.map(mask=>selection.filter((_,index)=>mask&(1<<index)));
+ const upperBound=Math.min(scenarios.length,masks.map(mask=>mask.reduce((sum,word)=>sum+popcount32(word),0))
+  .sort((a,b)=>b-a).slice(0,budget).reduce((sum,n)=>sum+n,0));
  const dateCounts=grids.map(grid=>grid.filter(number=>number<=31).length);
  const covered=new Uint32Array(words);
  let chosen=[];
@@ -811,7 +819,7 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true)
    ordinaryCovered+=completions[5-inside];
   }
  }
- return {grids:chosen.map(index=>grids[index]),covered:count,total:scenarios.length,ordinaryCovered,certified:Boolean(certified&&count===scenarios.length)};
+ return {grids:chosen.map(index=>grids[index]),covered:count,total:scenarios.length,ordinaryCovered,optimalCoverage:count===upperBound,certified:Boolean(certified&&count===scenarios.length)};
 }
 
 async function showReducedGrids(event){
@@ -872,7 +880,7 @@ async function showReducedGrids(event){
   const condition='La probabilité que les cinq boules tirées figurent dans ta sélection est de '+
    percent.format(result.total/allDraws)+'.';
   const target='au moins '+minimum+' bons numéros sur une même grille';
-  summary.textContent=method+' · '+coverage+(result.covered===result.total?
+  summary.textContent=method+' · '+euroAmount(rows.length*price)+' · '+coverage+(result.covered===result.total?
    'Garantie conditionnelle : '+target+' si les cinq boules tirées figurent dans la sélection. ':
    'L’objectif de '+target+' est atteint dans les scénarios couverts. ')+condition;
   const meter=document.createElement('progress');
@@ -880,10 +888,10 @@ async function showReducedGrids(event){
   meter.value=result.covered;
   meter.setAttribute('aria-label','Couverture des scénarios dans ta sélection');
   summary.append(meter);
+  if(result.optimalCoverage)summary.append(' Couverture maximale prouvée dans ce budget pour les tirages compris dans la sélection.');
   const odds=document.createElement('p');
   odds.textContent='Sur un tirage ordinaire, probabilité d’obtenir '+target+' : '+
    percent.format(result.ordinaryCovered/allDraws)+'. Ce calcul porte sur les boules principales.';
-  odds.textContent+=' Coût estimé du lot : '+euroAmount(rows.length*price)+'.';
   const list=document.createElement('ol');
   for(const {grid,extra} of rows){
    const item=document.createElement('li');
@@ -986,6 +994,21 @@ function wireReducerMatrix(){
 
 const manualGridKey='ia_loto_manual_grids_v1';
 
+const resultMaps={};
+const drawDays={loto:[1,3,6],euromillions:[2,5]};
+function drawDate(date,game){
+ if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+ const day=new Date(date+'T12:00:00Z');
+ return Number.isFinite(+day)&&day.toISOString().slice(0,10)===date&&drawDays[game].includes(day.getUTCDay())?day:null;
+}
+function nextDrawDate(game,now=new Date()){
+ const {year,month,day,hour}=parisParts(now);
+ const date=new Date(year+'-'+month+'-'+day+'T12:00:00Z');
+ if(Number(hour)>=18)date.setUTCDate(date.getUTCDate()+1);
+ while(!drawDays[game].includes(date.getUTCDay()))date.setUTCDate(date.getUTCDate()+1);
+ return date.toISOString().slice(0,10);
+}
+
 function validateManualGrid(row){
  if(!row||typeof row!=='object')throw Error('Entrée de grille invalide.');
  const game={LOTO:'loto',EM:'euromillions'}[row.game]??row.game;
@@ -998,7 +1021,8 @@ function validateManualGrid(row){
   }
   return [...values].sort((a,b)=>a-b);
  }
- return {game,numbers:group(row.numbers??row.mains,5,loto?49:50),
+ if(row.target!==undefined&&!drawDate(row.target,game))throw Error('Date de tirage invalide pour ce jeu.');
+ return {game,...(row.target?{target:row.target}:{}),numbers:group(row.numbers??row.mains,5,loto?49:50),
   extras:group(row.extras??row.specs,loto?1:2,loto?10:12)};
 }
 
@@ -1014,7 +1038,9 @@ function saveManualGrids(rows){
 
 function renderManualGrids(rows,draw){
  const box=$('manualGridList');
- if(!draw)$('journalCount').textContent=rows.length;
+ $('manualGridReset').hidden=!draw;
+ if(draw)box.dataset.manualCheck='true';
+ else{delete box.dataset.manualCheck;$('journalCount').textContent=rows.length;}
  box.replaceChildren();
  if(!rows.length){box.textContent='Aucune grille sauvegardée.';return;}
  const list=document.createElement('ol');
@@ -1022,6 +1048,14 @@ function renderManualGrids(rows,draw){
   const li=document.createElement('li');
   li.textContent=row.game==='loto'?'LOTO':'EuroMillions';
   renderBalls(li,row.game,row.numbers,row.extras);
+  const known=row.target&&resultMaps[row.game]?.get(row.target);
+  if(!draw){
+   if(row.target){
+    li.append(row.target+' · '+(known?
+     intersections(row.numbers,known.nums)+' bon(s) numéro(s) · '+intersections(row.extras,known.extras)+' complément(s)':
+     'Résultat en attente dans les archives'));
+   }else li.append('Tirage non associé · comparaison manuelle disponible');
+  }
   if(draw)li.append(' · '+intersections(row.numbers,draw.numbers)+' bon(s) numéro(s), '+
    intersections(row.extras,draw.extras)+' bon(s) complément(s)');
   else{
@@ -1063,11 +1097,17 @@ function attachGridSave(output,rows){
  button.textContent='Sauvegarder dans Mes grilles';
  const status=document.createElement('p');
  status.setAttribute('role','status');
+ const label=document.createElement('label');
+ label.textContent='Date de tirage à suivre';
+ const date=document.createElement('input');
+ date.type='date';
+ date.value=rows[0].target??nextDrawDate(rows[0].game);
+ label.append(date);
  button.addEventListener('click',()=>{
-  try{status.textContent=mergeManualGrids(rows)+' grille(s) distincte(s) dans la sauvegarde locale.';}
+  try{status.textContent=mergeManualGrids(rows.map(row=>({...row,target:date.value})))+' grille(s) distincte(s) dans la sauvegarde locale.';}
   catch(error){status.textContent=error.message;}
  });
- output.append(button,status);
+ output.append(label,button,status);
 }
 
 function wireManualGrids(){
@@ -1094,6 +1134,10 @@ function wireManualGrids(){
   saveManualGrids([]);
   renderManualGrids([]);
   status.textContent='Sauvegarde manuelle vidée.';
+ }));
+ $('manualGridReset').addEventListener('click',()=>report(()=>{
+  renderManualGrids(readManualGrids());
+  status.textContent='';
  }));
  $('manualGridCheck').addEventListener('submit',event=>{
   event.preventDefault();
@@ -1510,21 +1554,12 @@ async function showArchiveAudit(event){
 (function(){
  'use strict';
  const games={
-  loto:{label:'LOTO',days:[1,3,6],max:49,extraMax:10,extraCount:1},
-  euromillions:{label:'EuroMillions',days:[2,5],max:50,extraMax:12,extraCount:2}
+  loto:{label:'LOTO',max:49,extraMax:10,extraCount:1},
+  euromillions:{label:'EuroMillions',max:50,extraMax:12,extraCount:2}
  };
  const journalKey='ia_loto_auto_grids_v1', enabledKey='ia_loto_auto_enabled_v1';
  const enabled=$('autoGridEnabled'), output=$('autoGridOutput'), status=$('autoGridStatus');
- const resultMaps={};
  let running=false;
- function nextTarget(config,now){
-  const parts=parisParts(now);
-  const today=parts.year+'-'+parts.month+'-'+parts.day;
-  const day=new Date(today+'T12:00:00Z');
-  if(Number(parts.hour)>=18)day.setUTCDate(day.getUTCDate()+1);
-  while(!config.days.includes(day.getUTCDay()))day.setUTCDate(day.getUTCDate()+1);
-  return day.toISOString().slice(0,10);
- }
  function generate(count,max,buffer){
   const pool=Array.from({length:max},(_,i)=>i+1);
   const numbers=[];
@@ -1545,7 +1580,7 @@ async function showArchiveAudit(event){
    const entries=loadJournal(), now=new Date(), buffer=new Uint32Array(1);
    let changed=false;
    for(const [game,config] of Object.entries(games)){
-    const target=nextTarget(config,now);
+    const target=nextDrawDate(game,now);
     if(entries.some(row=>row.game===game&&row.target===target))continue;
     entries.push({game,target,createdAt:now.toISOString(),method:'aléatoire uniforme',
      nums:generate(5,config.max,buffer),
@@ -1593,13 +1628,19 @@ async function showArchiveAudit(event){
     new Set(values).size===count&&values.every(n=>Number.isInteger(n)&&n>=1&&n<=max);
    if(!Array.isArray(draws)||!draws.length)throw Error('Archives vides');
    const map=new Map();
+   const {year,month,day}=parisParts();
+   const today=year+'-'+month+'-'+day;
    for(const row of draws){
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||map.has(row.date)||
+    if(!drawDate(row.date,game)||map.has(row.date)||
        !valid(row.nums,5,config.max)||!valid(row.extras,config.extraCount,config.extraMax)){
      throw Error('Archive invalide');
     }
-    if(availableDate(row.date))map.set(row.date,row);
+    map.set(row.date,row);
    }
+   for(const date of map.keys())if(date>today)map.delete(date);
+   if(!map.size)throw Error('Aucun tirage disponible');
+   const previous=resultMaps[game];
+   if(previous)for(const [date,row] of previous)if(!map.has(date))map.set(date,row);
    resultMaps[game]=map;
   }finally{clearTimeout(timer);}
  }
@@ -1610,10 +1651,26 @@ async function showArchiveAudit(event){
   try{
    if(await window.LotoVault?.ready)return;
    if(enabled.checked)await recordUpcoming();
-   render();
-   if(!loadJournal().length){status.textContent='';return;}
    const results=await Promise.allSettled(Object.entries(games).map(([game,config])=>fetchResults(game,config)));
+   const latest=$('latestDraws');
+   latest.replaceChildren();
+   for(const [index,[game,config]] of Object.entries(games).entries()){
+    const map=resultMaps[game];
+    const date=map&&[...map.keys()].reduce((last,day)=>day>last?day:last,'');
+    const line=document.createElement('div');
+    line.textContent=config.label+(date?' · '+date.split('-').reverse().join('/'):' · archive indisponible');
+    if(date){
+     const result=map.get(date);
+     renderBalls(line,game,result.nums,result.extras);
+     line.append('Source : archive FDJ du site'+(results[index].status==='rejected'?' · dernière copie de cette session':'.'));
+    }
+    latest.append(line);
+   }
    render();
+   if(!$('manualGridList').dataset.manualCheck){
+    try{renderManualGrids(readManualGrids());}
+    catch(error){$('manualGridStatus').textContent=error.message;}
+   }
    status.textContent=results.some(result=>result.status==='rejected')?
     'Certaines archives sont indisponibles. Les grilles restent enregistrées.':
     'Comparaison effectuée avec les résultats disponibles dans les archives du site.';
@@ -1627,9 +1684,10 @@ async function showArchiveAudit(event){
   refresh();
  });
  $('autoGridRefresh').addEventListener('click',refresh);
+ $('latestRefresh').addEventListener('click',refresh);
  window.addEventListener('online',refresh);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
- window.setInterval(()=>{if(!document.hidden&&enabled.checked)refresh();},300000);
+ window.setInterval(()=>{if(!document.hidden)refresh();},300000);
  document.addEventListener('DOMContentLoaded',refresh);
 })();
 
