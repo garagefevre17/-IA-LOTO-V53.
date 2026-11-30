@@ -228,6 +228,37 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 </section>
 </section>
 <section class="page" id="p-my-grids" hidden>
+<details class="card">
+ <summary>Bilan par ticket</summary>
+ <p class="note">Saisis une grille par ligne : cinq numéros suivis du numéro Chance ou des deux étoiles. Recopie les gains confirmés par la FDJ. Laisse vide quand le montant est en attente et saisis 0 € si aucun gain n’a été confirmé.</p>
+ <form id="ticketForm">
+  <label for="ticketName">Nom du ticket</label><input type="text" id="ticketName" maxlength="80" placeholder="Par exemple Ticket de 25 €" required>
+  <label for="ticketGame">Jeu</label><select id="ticketGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
+  <label for="ticketDate">Date du tirage</label><input id="ticketDate" type="date" required>
+  <label for="ticketGrids">Grilles jouées</label><textarea id="ticketGrids" rows="4" placeholder="8 15 17 37 49 + 8" required></textarea>
+  <label for="ticketStake">Mise totale, options comprises (€)</label><input type="text" id="ticketStake" inputmode="decimal" required>
+  <label for="ticketMainGain">Gain du tirage principal (€)</label><input type="text" id="ticketMainGain" inputmode="decimal">
+  <div id="ticketLotoOptions">
+   <label><input id="ticketSecondPlayed" type="checkbox"> Option 2ᵉ tirage pour toutes ces grilles</label>
+   <div id="ticketSecondOptions" hidden>
+    <label for="ticketSecondGain">Gain du 2ᵉ tirage (€)</label><input type="text" id="ticketSecondGain" inputmode="decimal">
+    <label for="ticketSecondDraw">Numéros du 2ᵉ tirage si l’archive est en attente</label><input type="text" id="ticketSecondDraw" placeholder="2 22 25 30 46">
+   </div>
+   <label><input id="ticketSevenPlayed" type="checkbox"> Numéro7 joué</label>
+   <div id="ticketSevenOptions" hidden><label for="ticketSevenGain">Gain Numéro7 confirmé (€)</label><input type="text" id="ticketSevenGain" inputmode="decimal"></div>
+  </div>
+  <label for="ticketCodeGain" id="ticketCodeLabel">Gain Code LOTO confirmé (€)</label><input type="text" id="ticketCodeGain" inputmode="decimal">
+  <div id="ticketEuroOptions" hidden>
+   <label><input id="ticketStarPlayed" type="checkbox"> Option Étoile+ jouée</label>
+   <div id="ticketStarOptions" hidden><label for="ticketStarGain">Gain Étoile+ confirmé (€)</label><input type="text" id="ticketStarGain" inputmode="decimal"></div>
+  </div>
+  <label for="ticketMainDraw">Résultat principal si l’archive est en attente</label><input type="text" id="ticketMainDraw" placeholder="15 17 22 26 39 + 9">
+  <button class="btn" type="submit">Enregistrer le bilan</button>
+  <button class="btn alt" id="ticketNew" type="button">Nouveau ticket</button>
+ </form>
+ <p id="ticketStatus" role="status"></p>
+ <div id="ticketList"></div>
+</details>
 <div class="card">
  <h2>Grilles sauvegardées</h2>
  <form id="manualGridCheck">
@@ -1543,7 +1574,7 @@ async function showArchiveAudit(event){
  const keys=[
   'ia_loto_expert_v1_draws','ia_loto_expert_v1_log','ia_loto_journal_v4',
   'ia_loto_v17_journal_v1','ia_loto_v18_additions_v1','ia_loto_v18_prospective_v1',
-  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1','ia_loto_manual_grids_v1'
+  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1','ia_loto_manual_grids_v1','ia_loto_ticket_balance_v1'
  ];
  let database;
  const modified=new Set();
@@ -1763,6 +1794,7 @@ async function showArchiveAudit(event){
     line.append(freshness);
     latest.append(line);
    }
+   window.dispatchEvent(new Event('loto-results-updated'));
    render();
    if(!$('manualGridList').dataset.manualCheck){
     try{renderManualGrids(readManualGrids());}
@@ -1837,6 +1869,183 @@ $('groupForm').addEventListener('submit',event=>{
   output.append(button);
  }catch(error){output.textContent=error.message;}
 });
+
+const ticketKey='ia_loto_ticket_balance_v1';
+
+function ticketCents(text){
+ const value=text.trim().replace(',','.');
+ if(!value)return null;
+ if(!/^\d{1,9}(?:\.\d{1,2})?$/.test(value))throw Error('Saisis un montant en euros avec deux décimales au maximum.');
+ return Math.round(Number(value)*100);
+}
+
+function ticketBalance(stake,gains){
+ const confirmed=gains.reduce((sum,gain)=>sum+(gain??0),0);
+ return {confirmed,net:gains.includes(null)?null:confirmed-stake};
+}
+
+function ticketGrid(game,text){
+ const values=text.trim().replace(/\s*\+\s*/g,' ').split(/[\s;]+/).map(value=>/^\d{1,2}$/.test(value)?Number(value):NaN);
+ return validateManualGrid({game,numbers:values.slice(0,5),extras:values.slice(5)});
+}
+
+function ticketSecondNumbers(text){
+ return ticketGrid('loto',text+' + 1').numbers;
+}
+
+function readTickets(){
+ const rows=JSON.parse(localStorage.getItem(ticketKey)??'[]');
+ if(!Array.isArray(rows))throw Error('Journal de tickets invalide.');
+ return rows;
+}
+
+function wireTickets(){
+ const form=$('ticketForm'),status=$('ticketStatus'),list=$('ticketList');
+ let editing=null,secondArchive=null,waiting=null;
+ const value=id=>$(id).value.trim();
+ function toggles(){
+  const loto=value('ticketGame')==='loto';
+  $('ticketLotoOptions').hidden=!loto;
+  $('ticketSecondOptions').hidden=!$('ticketSecondPlayed').checked;
+  $('ticketSevenOptions').hidden=!$('ticketSevenPlayed').checked;
+  $('ticketEuroOptions').hidden=loto;
+  $('ticketStarOptions').hidden=!$('ticketStarPlayed').checked;
+  $('ticketCodeLabel').textContent=loto?'Gain Code LOTO confirmé (€)':'Gain My Million confirmé (€)';
+  $('ticketMainDraw').placeholder=loto?'15 17 22 26 39 + 9':'12 17 26 34 38 + 5 9';
+ }
+ function reset(){
+  editing=null;
+  form.reset();
+  toggles();
+  status.textContent='';
+ }
+ function edit(ticket){
+  editing=ticket.id;
+  const {main,code,second,seven,star}=ticket.gains;
+  const amount=number=>number==null?'':(number/100).toFixed(2);
+  const fields={ticketName:ticket.name,ticketGame:ticket.game,ticketDate:ticket.date,
+   ticketStake:amount(ticket.stake),ticketMainGain:amount(main),ticketCodeGain:amount(code),
+   ticketSecondGain:amount(second),ticketSevenGain:amount(seven),ticketStarGain:amount(star),
+   ticketMainDraw:ticket.mainDraw?[...ticket.mainDraw.numbers,'+',...ticket.mainDraw.extras].join(' '):'',
+   ticketSecondDraw:ticket.secondDraw?.join(' ')??'',
+   ticketGrids:ticket.grids.map(grid=>[...grid.numbers,'+',...grid.extras].join(' ')).join('\n')};
+  for(const [id,text] of Object.entries(fields))$(id).value=text;
+  for(const [id,gain] of [['ticketSecondPlayed',second],['ticketSevenPlayed',seven],['ticketStarPlayed',star]]){
+   $(id).checked=gain!==undefined;
+  }
+  toggles();
+  $('ticketName').focus();
+ }
+ function render(){
+  try{
+   const tickets=readTickets();
+   list.replaceChildren();
+   for(const ticket of tickets){
+    const loto=ticket.game==='loto',gains=ticket.gains;
+    const card=document.createElement('article');
+    const heading=document.createElement('h3');
+    heading.textContent=ticket.name+' · '+(loto?'LOTO':'EuroMillions')+' · '+ticket.date;
+    const summary=document.createElement('p');
+    const {confirmed,net}=ticketBalance(ticket.stake,Object.values(gains));
+    summary.textContent='Mise '+euroAmount(ticket.stake/100)+' · Gains confirmés '+euroAmount(confirmed/100)+
+     (net===null?' · Bilan en attente':' · Solde '+euroAmount(net/100)+(net<0?' · Perte':net>0?' · Bénéfice':' · Mise récupérée'));
+    const amounts=document.createElement('ul');
+    const labels={main:'Tirage principal',code:loto?'Code LOTO':'My Million',second:'2ᵉ tirage',seven:'Numéro7',star:'Étoile+'};
+    for(const [type,gain] of Object.entries(gains)){
+     const item=document.createElement('li');
+     item.textContent=labels[type]+' · '+(gain===null?'En attente':euroAmount(gain/100));
+     amounts.append(item);
+    }
+    const official=resultMaps[ticket.game]?.get(ticket.date);
+    const main=official?{numbers:official.nums,extras:official.extras}:ticket.mainDraw;
+    const second=secondArchive?.get(ticket.date)??ticket.secondDraw;
+    const matches=document.createElement('details');
+    const caption=document.createElement('summary');
+    caption.textContent='Correspondances des '+ticket.grids.length+' grille(s)';
+    matches.append(caption);
+    const source=document.createElement('p');
+    source.textContent='Principal : '+(official?'archive FDJ du site':main?'résultat saisi':'résultat en attente')+
+     (gains.second!==undefined?' · 2ᵉ tirage : '+(secondArchive?.has(ticket.date)?'archive FDJ du site':second?'résultat saisi':'résultat en attente'):'')+'.';
+    matches.append(source);
+    const rows=document.createElement('ol');
+    for(const grid of ticket.grids){
+     const item=document.createElement('li');
+     renderBalls(item,grid.game,grid.numbers,grid.extras);
+     if(main)item.append('Principal : '+intersections(grid.numbers,main.numbers)+' bon(s) numéro(s), '+
+      intersections(grid.extras,main.extras)+' complément(s). ');
+     if(gains.second!==undefined&&second)item.append('2ᵉ tirage : '+intersections(grid.numbers,second)+' bon(s) numéro(s).');
+     rows.append(item);
+    }
+    matches.append(rows);
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='btn alt';
+    button.textContent='Modifier le ticket';
+    button.addEventListener('click',()=>edit(ticket));
+    card.append(heading,summary,amounts,matches,button);
+    list.append(card);
+   }
+   if(!tickets.length)list.textContent='Aucun ticket enregistré.';
+  }catch(error){status.textContent=error.message;}
+ }
+ function refreshSecond(){
+  render();
+  if(waiting)return;
+  try{
+   if(!readTickets().some(ticket=>ticket.gains.second!==undefined))return;
+  }catch{return;}
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),4000);
+  waiting=fetch('./automatisation/donnees/loto-second-tirage.json',{signal:controller.signal,cache:'no-store'})
+   .then(async response=>{
+    if(!response.ok)throw Error('Archive indisponible');
+    const {draws}=await response.json();
+    if(!Array.isArray(draws)||!draws.length)throw Error('Archive invalide');
+    const map=new Map();
+    for(const row of draws){
+     if(!drawDate(row.date,'loto')||map.has(row.date))throw Error('Archive invalide');
+     map.set(row.date,validateManualGrid({game:'loto',numbers:row.nums,extras:[1]}).numbers);
+    }
+    secondArchive=map;
+    render();
+   }).catch(()=>{}).finally(()=>{clearTimeout(timer);waiting=null;});
+ }
+ form.addEventListener('change',toggles);
+ $('ticketNew').addEventListener('click',reset);
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  try{
+   const name=value('ticketName'),game=value('ticketGame'),date=value('ticketDate'),loto=game==='loto';
+   if(!name||!drawDate(date,game))throw Error('Indique le nom du ticket et une date de tirage ordinaire de ce jeu.');
+   const lines=value('ticketGrids').split(/\r?\n/).filter(line=>line.trim());
+   if(!lines.length||lines.length>100)throw Error('Saisis entre 1 et 100 grilles.');
+   const grids=lines.map((line,index)=>{
+    try{return ticketGrid(game,line);}
+    catch(error){throw Error('Grille '+(index+1)+' : '+error.message);}
+   });
+   const stake=ticketCents(value('ticketStake'));
+   if(!stake)throw Error('La mise totale doit être supérieure à zéro.');
+   const gains={main:ticketCents(value('ticketMainGain')),code:ticketCents(value('ticketCodeGain'))};
+   const secondPlayed=loto&&$('ticketSecondPlayed').checked;
+   if(secondPlayed)gains.second=ticketCents(value('ticketSecondGain'));
+   if(loto&&$('ticketSevenPlayed').checked)gains.seven=ticketCents(value('ticketSevenGain'));
+   if(!loto&&$('ticketStarPlayed').checked)gains.star=ticketCents(value('ticketStarGain'));
+   const mainDraw=value('ticketMainDraw')?ticketGrid(game,value('ticketMainDraw')):null;
+   const secondDraw=secondPlayed&&value('ticketSecondDraw')?ticketSecondNumbers(value('ticketSecondDraw')):null;
+   const tickets=readTickets();
+   if(!editing&&tickets.length>=200)throw Error('Limite de 200 tickets enregistrés.');
+   const ticket={id:editing??crypto.randomUUID(),name,game,date,stake,gains,grids,mainDraw,secondDraw};
+   const next=editing?tickets.map(row=>row.id===editing?ticket:row):[ticket,...tickets];
+   (window.LotoVault||localStorage).setItem(ticketKey,JSON.stringify(next));
+   reset();
+   status.textContent='Bilan enregistré sur cet appareil.';
+   refreshSecond();
+  }catch(error){status.textContent=error.message;}
+ });
+ window.addEventListener('loto-results-updated',refreshSecond);
+ toggles();
+ render();
+}
 
 function selectTab(name){
  const subsection=name==='audit'||name==='simulation'?name:null;
@@ -1962,6 +2171,7 @@ $('reducedForm').addEventListener('input',()=>{$('reducedOutput').textContent='R
 $('quickSimRun').addEventListener('click',simulateQuickLot);
 $('archiveCsvForm').addEventListener('submit',showArchiveAudit);
 wireManualGrids();
+wireTickets();
 if('serviceWorker' in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.register('./sw.js').catch(console.warn);
 }
