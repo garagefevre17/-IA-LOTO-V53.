@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1020">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>IA LOTO APEX V90</title>
+<title>IA LOTO APEX V100 OMEGA</title>
 <style>
 :root{color-scheme:dark;--bg:#090e1b;--panel:#111a2b;--control:#0b1323;--line:#31425e;--ink:#f3f6ff;--muted:#b1bfd5;--blue:#9ac5ff}
 *{box-sizing:border-box}
@@ -48,6 +49,9 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 .grid-sheet-values{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:5px}
 .grid-sheet-values span{display:inline-grid;place-items:center;min-width:29px;height:29px;border:1px solid #475569;border-radius:3px}
 .grid-sheet-values strong{font-size:.85em;margin:0 2px}
+.mini-bulletin{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:6px 0;font-size:.72rem}
+.mini-bulletin span{text-align:center;border:1px solid #b5c0d1;border-radius:3px;padding:2px 0}
+.mini-bulletin .marked{border:2px solid #111;font-weight:800}
 @media print{
  body.grid-print-preview{margin:0;padding:0;background:white;color:#111}
  body.grid-print-preview > :not(#gridExportPreview),#gridExportPreview .grid-export-controls{display:none!important}
@@ -57,7 +61,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 </style>
 </head>
 <body>
-<header><h1>IA LOTO APEX <span>V90</span></h1><button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button></header>
+<header><h1>IA LOTO APEX <span>V100 OMEGA</span></h1><button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button></header>
 <nav aria-label="Navigation principale">
  <button type="button" data-tab="home" aria-current="page">Générateur</button>
  <button type="button" data-tab="reducer">Réducteur</button>
@@ -124,7 +128,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
    <button class="btn full" id="reducedSubmit" type="submit">Calculer les grilles et leur couverture</button>
   </form>
   <div id="reducedOutput" class="status" aria-live="polite">Saisis ta sélection pour calculer sa couverture.</div>
-  <p class="note">Le recuit simulé explore des échanges de grilles. La couverture affichée est vérifiée sur toutes les combinaisons de cinq boules dans ta sélection. La couverture porte sur les numéros principaux. Le minimum de grilles et l’optimum global restent à prouver.</p>
+  <p class="note">Le recuit simulé avec plusieurs redémarrages explore des échanges de grilles. La couverture affichée est vérifiée sur toutes les combinaisons de cinq boules dans ta sélection. La couverture porte sur les numéros principaux. Le minimum de grilles et l’optimum global restent à prouver.</p>
  </details>
 </div>
 </section>
@@ -143,7 +147,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 <section class="page" id="p-simulation" hidden>
  <div class="card">
   <h2>Simulation Monte-Carlo</h2>
-  <p class="note">Teste le dernier lot du générateur ou du réducteur sur 50 000 tirages indépendants.</p>
+  <p class="note">Teste le dernier lot du générateur ou du réducteur sur 100 000 tirages indépendants.</p>
   <details>
    <summary>Simuler le retour sur mise hors jackpot</summary>
    <p class="note">Renseigne les gains par rang en euros. Une ligne par rang : bons numéros, bons compléments, gain. Exemple LOTO : 0 1 2,20. Les rangs omis valent zéro dans ce scénario.</p>
@@ -151,7 +155,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
    <textarea id="quickSimPayouts" rows="4"></textarea>
   </details>
   <p id="quickSimStake" class="note"></p>
-  <button class="btn" type="button" id="quickSimRun" disabled>Simuler 50 000 tirages</button>
+  <button class="btn" type="button" id="quickSimRun" disabled>Simuler 100 000 tirages</button>
   <div class="status" id="quickSimOutput" role="status">Génère un lot LOTO ou EuroMillions pour commencer.</div>
  </div>
 </section>
@@ -284,6 +288,24 @@ function setSimulationLot(grids,price=basicGridPrice[grids[0].game]){
  $('quickSimOutput').textContent=grids.length+' grille(s) '+(grids[0].game==='loto'?'LOTO':'EuroMillions')+' à simuler.';
 }
 
+function popcount32(value){
+ value-= (value>>>1)&0x55555555;
+ value=(value&0x33333333)+((value>>>2)&0x33333333);
+ return Math.imul((value+(value>>>4))&0x0f0f0f0f,0x01010101)>>>24;
+}
+
+function maskGrids(grids){
+ const low=new Uint32Array(grids.length),high=new Uint32Array(grids.length),bonus=new Uint32Array(grids.length);
+ for(const [index,grid] of grids.entries()){
+  for(const n of grid.numbers){
+   if(n<=32)low[index]|=1<<(n-1);
+   else high[index]|=1<<(n-33);
+  }
+  for(const n of grid.extras)bonus[index]|=1<<(n-1);
+ }
+ return {low,high,bonus};
+}
+
 async function simulateQuickLot(){
  const button=$('quickSimRun'),output=$('quickSimOutput');
  const grids=simulationLot;
@@ -291,10 +313,21 @@ async function simulateQuickLot(){
  button.disabled=true;
  output.textContent='Simulation en cours…';
  try{
-  const take=cryptographicSample();
+  const started=performance.now();
   const loto=grids[0].game==='loto';
-  const balls=Array.from({length:loto?49:50},(_,i)=>i+1);
-  const bonus=Array.from({length:loto?10:12},(_,i)=>i+1);
+  const max=loto?49:50, extraMax=loto?10:12, extraCount=loto?1:2;
+  const masks=maskGrids(grids);
+  const random=new Uint32Array(16384);
+  let cursor=random.length;
+  const mainLimit=2**32-(2**32%max),extraLimit=2**32-(2**32%extraMax);
+  function index(bound,limit){
+   let value;
+   do{
+    if(cursor===random.length){crypto.getRandomValues(random);cursor=0;}
+    value=random[cursor++];
+   }while(value>=limit);
+   return value%bound;
+  }
   const payouts=new Map();
   const stake=Math.round(simulationPrice*100)*grids.length;
   for(const line of ($('quickSimPayouts')?.value??'').split(/\r?\n/).filter(line=>line.trim())){
@@ -307,31 +340,85 @@ async function simulateQuickLot(){
    if(!isPaidRank(loto,Number(main),Number(extra)))throw Error('Le barème contient un rang sans gain au tirage principal.');
    payouts.set(key,Math.round(Number(amount.replace(',','.'))*100));
   }
-  let atLeastThree=0,paid=0,jackpots=0,returned=0,recovered=0;
-  for(let trial=0;trial<50000;trial++){
-   if(trial%500===0){
+  const trials=100000;
+  const rankPayout=new Float64Array(18);
+  for(const [key,cents] of payouts){
+   const [main,extra]=key.split(':').map(Number);
+   rankPayout[main*3+extra]=cents;
+  }
+  const distribution=new Map();
+  let atLeastThree=0,paid=0,jackpots=0,returned=0,recovered=0,profitable=0;
+  for(let trial=0;trial<trials;trial++){
+   if(trial%4096===0){
     await new Promise(resolve=>setTimeout(resolve,0));
     if(grids!==simulationLot)return;
    }
-   const drawn=take(balls.slice(),5),extras=take(bonus.slice(),loto?1:2);
+   let low=0,high=0,bonus=0;
+   for(let n=0;n<5;){
+    const bit=index(max,mainLimit);
+    const flag=1<<(bit%32);
+    if(bit<32){
+     if(low&flag)continue;
+     low|=flag;
+    }else{
+     if(high&flag)continue;
+     high|=flag;
+    }
+    n++;
+   }
+   for(let n=0;n<extraCount;){
+    const flag=1<<index(extraMax,extraLimit);
+    if(bonus&flag)continue;
+    bonus|=flag;
+    n++;
+   }
    let three=false,winning=false,jackpot=false,gain=0;
-   for(const grid of grids){
-    const hits=intersections(grid.numbers,drawn),extraHits=intersections(grid.extras,extras);
+   for(let g=0;g<grids.length;g++){
+    const hits=popcount32(masks.low[g]&low)+popcount32(masks.high[g]&high);
+    const extras=popcount32(masks.bonus[g]&bonus);
     three||=hits>=3;
-    winning||=isPaidRank(loto,hits,extraHits);
-    gain+=payouts.get(hits+':'+extraHits)??0;
-    jackpot||=hits===5&&extraHits===extras.length;
+    winning||=isPaidRank(loto,hits,extras);
+    jackpot||=hits===5&&extras===extraCount;
+    gain+=rankPayout[hits*3+extras];
    }
    atLeastThree+=Number(three);
    paid+=Number(winning);
    jackpots+=Number(jackpot);
-   returned+=gain;
-   recovered+=Number(gain>=stake);
+   if(payouts.size){
+    returned+=gain;
+    recovered+=Number(gain>=stake);
+    profitable+=Number(gain>stake);
+    distribution.set(gain,(distribution.get(gain)??0)+1);
+   }
   }
-  output.textContent='Sur 50 000 tirages virtuels : '+atLeastThree+' avec au moins 3 bons numéros sur une grille, '+
-   paid+' avec au moins un lot au tirage principal, '+jackpots+' jackpot(s). Les options et codes sont exclus. Pour le jackpot, la probabilité exacte du générateur est plus informative que cette simulation.';
-  if(payouts.size)output.textContent+=' Selon ton barème hors jackpot : retour brut moyen de '+euroAmount(returned/5000000)+
-   ' par tirage et mise récupérée sur '+(recovered/500).toLocaleString('fr-FR')+' % des tirages.';
+  output.textContent='Sur 100 000 tirages virtuels : '+atLeastThree+' avec au moins 3 bons numéros sur une grille, '+
+   paid+' avec au moins un lot au tirage principal, '+jackpots+' jackpot(s). Hors options et codes.';
+  if(payouts.size){
+   const entries=[...distribution].sort(([a],[b])=>a-b);
+   function percentile(fraction){
+    let seen=0;
+    for(const [gain,count] of entries){
+     seen+=count;
+     if(seen>=Math.ceil(trials*fraction))return euroAmount(gain/100);
+    }
+   }
+   const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2});
+   const result=document.createElement('p');
+   result.textContent='Barème hypothétique hors jackpot · Retour brut moyen '+euroAmount(returned/trials/100)+
+    ' · Médiane '+percentile(.5)+' · P90 '+percentile(.9)+' · P99 '+percentile(.99)+
+    ' · Mise récupérée '+percent.format(recovered/trials)+' · Bénéfice net '+percent.format(profitable/trials)+'.';
+   const exportButton=document.createElement('button');
+   exportButton.type='button';
+   exportButton.className='btn alt';
+   exportButton.textContent='Exporter la distribution des gains (CSV)';
+   exportButton.addEventListener('click',()=>exportFile('distribution-gains.csv',
+    ['gain_brut_centimes;tirages',...entries.map(([gain,count])=>gain+';'+count)].join('\n'),'text/csv'));
+   output.append(result,exportButton);
+  }
+  const timing=document.createElement('p');
+  timing.className='note';
+  timing.textContent='Simulation terminée en '+Math.round(performance.now()-started)+' ms sur cet appareil.';
+  output.append(timing);
  }catch(error){
   output.textContent=error.message;
  }finally{
@@ -502,12 +589,7 @@ function gridReceiptButton(game,method,grids,settings){
 function reduceGrids(selection, minimum, budget, maximum, bases=[]){
  const scenarios=[];
  for(let mask=0;mask<2**selection.length;mask++){
-  if(countBits(mask)===5)scenarios.push(mask);
- }
- function countBits(bits){
-  let count=0;
-  while(bits){bits&=bits-1;count++;}
-  return count;
+  if(popcount32(mask)===5)scenarios.push(mask);
  }
  const required=bases.reduce((mask,n)=>mask|(1<<selection.indexOf(n)),0);
  const candidates=scenarios.filter(mask=>(mask&required)===required);
@@ -515,7 +597,7 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[]){
  const masks=candidates.map(mask=>{
   const covered=new Uint32Array(words);
   for(const [index,draw] of scenarios.entries()){
-   if(countBits(mask&draw)>=minimum)covered[index>>>5]|=1<<(index&31);
+   if(popcount32(mask&draw)>=minimum)covered[index>>>5]|=1<<(index&31);
   }
   return covered;
  });
@@ -528,7 +610,7 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[]){
   let best=-1, gain=0;
   for(const [index,mask] of masks.entries()){
    let additional=0;
-   for(let word=0;word<words;word++)additional+=countBits(mask[word]&~covered[word]);
+   for(let word=0;word<words;word++)additional+=popcount32(mask[word]&~covered[word]);
    if(additional>gain||(additional>0&&additional===gain&&dateCounts[index]<dateCounts[best])){
     best=index;
     gain=additional;
@@ -543,26 +625,30 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[]){
  if(count<scenarios.length&&chosen.length&&chosen.length<candidates.length){
   const randomIndex=cryptographicSample().index;
   const entropy=new Uint32Array(1);
-  let current=chosen.slice(),currentCount=count;
-  for(let step=0;step<360&&count<scenarios.length;step++){
-   const position=randomIndex(current.length), candidate=randomIndex(candidates.length);
-   if(current.includes(candidate))continue;
-   const trial=current.slice();
-   trial[position]=candidate;
-   const union=new Uint32Array(words);
-   for(const index of trial){
-    for(let word=0;word<words;word++)union[word]|=masks[index][word];
-   }
-   let trialCount=0;
-   for(const word of union)trialCount+=countBits(word);
-   const temperature=Math.max(.25,scenarios.length*.008*(1-step/360));
-   crypto.getRandomValues(entropy);
-   if(trialCount>=currentCount||entropy[0]/2**32<Math.exp((trialCount-currentCount)/temperature)){
-    current=trial;
-    currentCount=trialCount;
-    if(trialCount>count){
-     chosen=trial;
-     count=trialCount;
+  const seed=chosen.slice(),seedCount=count;
+  const union=new Uint32Array(words);
+  for(let restart=0;restart<4&&count<scenarios.length;restart++){
+   let current=(restart%2?chosen:seed).slice(),currentCount=restart%2?count:seedCount;
+   for(let step=0;step<120&&count<scenarios.length;step++){
+    const position=randomIndex(current.length), candidate=randomIndex(candidates.length);
+    if(current.includes(candidate))continue;
+    const trial=current.slice();
+    trial[position]=candidate;
+    union.fill(0);
+    for(const index of trial){
+     for(let word=0;word<words;word++)union[word]|=masks[index][word];
+    }
+    let trialCount=0;
+    for(const word of union)trialCount+=popcount32(word);
+    const temperature=Math.max(.25,scenarios.length*.008*(1-step/120));
+    crypto.getRandomValues(entropy);
+    if(trialCount>=currentCount||entropy[0]/2**32<Math.exp((trialCount-currentCount)/temperature)){
+     current=trial;
+     currentCount=trialCount;
+     if(trialCount>count){
+      chosen=trial;
+      count=trialCount;
+     }
     }
    }
   }
@@ -573,8 +659,8 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[]){
  for(let k=1;k<=5-minimum;k++)completions[k]=completions[k-1]*(outside-k+1)/k;
  let ordinaryCovered=count;
  for(let mask=0;mask<2**selection.length;mask++){
-  const inside=countBits(mask);
-  if(inside>=minimum&&inside<5&&chosen.some(index=>countBits(mask&candidates[index])>=minimum)){
+  const inside=popcount32(mask);
+  if(inside>=minimum&&inside<5&&chosen.some(index=>popcount32(mask&candidates[index])>=minimum)){
    ordinaryCovered+=completions[5-inside];
   }
  }
@@ -997,7 +1083,36 @@ async function showArchiveAudit(event){
   for(const strategy of ['cold','hot'])$('quickStrategy').querySelector('option[value="'+strategy+'"]').disabled=false;
   $('quickArchiveStatus').textContent='Fréquences et retards disponibles pour : '+[...quickArchives.keys()]
    .map(game=>game==='loto'?'LOTO':'EuroMillions').join(', ')+'. Archives conservées pendant cette session.';
-  output.replaceChildren(summary,table('Boules',result.main),table(archive.extraCount===1?'Chance':'Étoiles',result.bonus));
+  const pairs=Array.from({length:archive.maximum+1},()=>new Uint32Array(archive.maximum+1));
+  for(const {main} of result.sample){
+   for(let i=0;i<main.length;i++){
+    for(let j=i+1;j<main.length;j++)pairs[Math.min(main[i],main[j])][Math.max(main[i],main[j])]++;
+   }
+  }
+  const expected=result.sample.length*20/(archive.maximum*(archive.maximum-1));
+  const rows=[];
+  for(let first=1;first<archive.maximum;first++){
+   for(let second=first+1;second<=archive.maximum;second++)rows.push([first,second,pairs[first][second]]);
+  }
+  rows.sort((a,b)=>b[2]-a[2]);
+  const pairPanel=document.createElement('details'),pairTitle=document.createElement('summary');
+  pairTitle.textContent='Paires les plus fréquentes';
+  const pairList=document.createElement('ol');
+  for(const [first,second,count] of rows.filter(row=>row[2]>0).slice(0,10)){
+   const item=document.createElement('li');
+   item.textContent=first+' – '+second+' : '+count+' apparition(s).';
+   pairList.append(item);
+  }
+  const reference=document.createElement('p');
+  reference.textContent='Sous tirage uniforme : '+expected.toFixed(2)+' apparitions attendues par paire. Classement descriptif de '+rows.length+' paires, sans test individuel.';
+  const downloadPairs=document.createElement('button');
+  downloadPairs.type='button';
+  downloadPairs.className='btn alt';
+  downloadPairs.textContent='Exporter les co-occurrences (CSV)';
+  downloadPairs.addEventListener('click',()=>exportFile('paires-fdj.csv',
+   ['numero_1;numero_2;cooccurrences',...rows.map(row=>row.join(';'))].join('\n'),'text/csv'));
+  pairPanel.append(pairTitle,reference,pairList,downloadPairs);
+  output.replaceChildren(summary,table('Boules',result.main),table(archive.extraCount===1?'Chance':'Étoiles',result.bonus),pairPanel);
  }catch(error){
   output.textContent=error.message;
  }finally{
@@ -1067,6 +1182,21 @@ async function showArchiveAudit(event){
     values.append(element('strong',complement(row)));
     for(const n of row.extras)values.append(element('span',String(n)));
     item.append(element('strong',label(row)),values);
+    function bulletin(numbers,maximum,caption){
+     const grid=element('div');
+     grid.className='mini-bulletin';
+     grid.setAttribute('aria-label',caption);
+     const marked=new Set(numbers);
+     for(let n=1;n<=maximum;n++){
+      const cell=element('span',marked.has(n)?'✓ '+n:String(n));
+      if(marked.has(n))cell.className='marked';
+      grid.append(cell);
+     }
+     return grid;
+    }
+    const loto=row.game==='loto';
+    item.append(bulletin(row.numbers,loto?49:50,'Numéros principaux'),
+     bulletin(row.extras,loto?10:12,complement(row)));
     list.append(item);
    }
    panel.append(list);
