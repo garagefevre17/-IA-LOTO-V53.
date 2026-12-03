@@ -152,6 +152,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <select id="quickStrategy" aria-describedby="quickStrategyNote">
   <option value="antishare" selected>Anti-partage · dates et motifs courants</option>
   <option value="jackpot">Jackpot · aléatoire uniforme, sans doublons</option>
+  <option value="refund">Récupération de la mise · jusqu’à 5 grilles</option>
   <option value="coverage">Couverture du lot</option>
   <option value="balanced">Équilibrée · parité, somme et entropie</option>
   <option value="cold" disabled>Pondération des retards · analyser une archive FDJ</option>
@@ -930,19 +931,30 @@ function randomGrid(game){
   return take(Array.from({length:limit},(_,i)=>i+1),count).sort((a,b)=>a-b);
  }
  const strategy=$('quickStrategy').value;
+ const optimizeRefund=strategy==='refund';
+ if(optimizeRefund&&count>exactRiskGridLimit){
+  output.textContent='Choisis entre 1 et 5 grilles pour comparer exactement la récupération de la mise.';
+  return;
+ }
+ const refundText=optimizeRefund?(payoutDrafts.get(game)??payoutReferences[game].rates):null;
+ const refundPayouts=optimizeRefund?parseRankPayouts(refundText,loto):null;
+ if(optimizeRefund&&!refundPayouts.size){
+  output.textContent='Ajoute un barème dans Monte-Carlo ou recharge la référence FDJ pour comparer les lots.';
+  return;
+ }
  const archive=quickArchives.get(game);
  const historical=strategy==='cold'||strategy==='hot';
  if(historical&&!archive){
   output.textContent='Importe un CSV FDJ de ce jeu dans Audit FDJ pour utiliser cette stratégie.';
   return;
  }
- const spread=strategy!=='jackpot'&&$('quickCoverExtras').checked;
+ const spread=strategy!=='jackpot'&&(optimizeRefund||$('quickCoverExtras').checked);
  const possibleExtras=[];
  for(let first=1;first<=extraMax;first++){
   if(loto)possibleExtras.push([first]);
   else for(let second=first+1;second<=extraMax;second++)possibleExtras.push([first,second]);
  }
- const spreadMain=strategy!=='jackpot'&&$('quickCoverMain').checked;
+ const spreadMain=strategy!=='jackpot'&&(optimizeRefund||$('quickCoverMain').checked);
  function spreadNumbers(usage){
   const buckets=Array.from({length:count+1},()=>[]);
   for(let n=1;n<=max;n++)buckets[usage[n]].push(n);
@@ -955,13 +967,17 @@ function randomGrid(game){
   }
   return picked.sort((a,b)=>a-b);
  }
- function buildLot(){
-  const planned=spread?take(possibleExtras.slice(),Math.min(count,possibleExtras.length)):[];
+ function buildLot(pattern){
+  const planned=(pattern?pattern.extras===0:spread)?take(possibleExtras.slice(),Math.min(count,possibleExtras.length)):[];
+  const sharedExtras=pattern?.extras===1?sample(extraMax,extraCount):null;
+  const sharedNumbers=pattern?sample(max,pattern.shared):[];
+  const freeNumbers=pattern?Array.from({length:max},(_,i)=>i+1).filter(n=>!sharedNumbers.includes(n)):[];
   const lines=new Set(), covered=new Set(), mainGrids=[], extraKeys=[];
   const usage=new Uint8Array(max+1);
   while(lines.size<count){
-   const numbers=spreadMain?spreadNumbers(usage):sample(max,5);
-   const extras=planned[lines.size]??sample(extraMax,extraCount);
+   const numbers=pattern?[...sharedNumbers,...take(freeNumbers.slice(),5-sharedNumbers.length)].sort((a,b)=>a-b):
+    spreadMain?spreadNumbers(usage):sample(max,5);
+   const extras=planned[lines.size]??sharedExtras??sample(extraMax,extraCount);
    const key=extras.join(' – ');
    const line=numbers.join(' – ')+' · '+(loto?'Chance':'Étoiles')+' : '+key;
    if(lines.has(line))continue;
@@ -984,15 +1000,25 @@ function randomGrid(game){
   }
   return {lines,covered,mainGrids,extraKeys,metrics,entropy,antiShare,balance,gapScore};
  }
+ const toGrids=lot=>lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
  const limit=Number($('quickSearchDepth').value);
- const candidates=strategy==='coverage'||strategy==='jackpot'||![4,32,128].includes(limit)?1:limit;
- let lot=buildLot();
- if(candidates>1){
+ const candidates=optimizeRefund?(count===1?1:13):strategy==='coverage'||strategy==='jackpot'||![4,32,128].includes(limit)?1:limit;
+ let lot=buildLot(),bestRisk,baselineRisk;
+ if(optimizeRefund){
+  const vector=payoutVector(refundPayouts),stake=Math.round(basicGridPrice[game]*100)*count;
+  bestRisk=baselineRisk=exactLotRisk(toGrids(lot),vector,stake);
+  for(let i=1;i<candidates;i++){
+   const candidate=buildLot({shared:(i-1)%4+1,extras:Math.floor((i-1)/4)});
+   const risk=exactLotRisk(toGrids(candidate),vector,stake);
+   if(risk.refund>bestRisk.refund){lot=candidate;bestRisk=risk;}
+  }
+ }else if(candidates>1){
   const score=lot=>strategy==='antishare'?lot.antiShare:
    strategy==='balanced'?lot.entropy/2-lot.balance:lot.gapScore;
+  let bestScore=score(lot);
   for(let i=1;i<candidates;i++){
-   const candidate=buildLot();
-   if(score(candidate)>score(lot))lot=candidate;
+   const candidate=buildLot(),value=score(candidate);
+   if(value>bestScore){lot=candidate;bestScore=value;}
   }
  }
  const {covered}=lot;
@@ -1023,7 +1049,7 @@ function randomGrid(game){
   ' · Au moins un bon numéro dans le lot : '+percent.format(main.one)+
   ' · Au moins deux bons numéros sur une même grille : '+percent.format(main.two)+
   '.';
- const grids=lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
+ const grids=toGrids(lot);
  odds.textContent=jackpotSummary(game,grids);
  odds.className='note';
  const riskPanel=document.createElement('section');
@@ -1076,8 +1102,16 @@ function randomGrid(game){
  riskPanel.append(metrics,outcomes,odds,button,riskLink,status);
  output.replaceChildren(title,riskPanel,list,matches,coverage,
   gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras},index)=>({numbers,extras,...lot.metrics[index]})),
-   {spreadMain,spreadExtras:spread,strategy,candidates,...(historical?{archiveCutoff:archive.cutoff}:{})}));
+   {strategy,candidates,...(optimizeRefund?{payoutRates:refundText,refund:bestRisk.refund,baselineRefund:baselineRisk.refund}:
+    {spreadMain,spreadExtras:spread,...(historical?{archiveCutoff:archive.cutoff}:{})})}));
  setSimulationLot(grids,basicGridPrice[game],risk);
+ if(bestRisk){
+  const comparison=document.createElement('p');
+  comparison.className='note';
+  comparison.textContent='Comparaison à mise égale · '+payoutSourceLabel(game)+' · Lot de départ '+percent.format(baselineRisk.refund)+' · Lot retenu '+percent.format(bestRisk.refund)+'.';
+  riskPanel.append(comparison);
+  renderLotRisk(risk,bestRisk,payoutSourceLabel(game),'Calcul exact pour chaque lot comparé.');
+ }
  globalThis.LotoGridExport?.attach(output,grids);
  attachGridSave(output,grids);
  if(loto){
@@ -2980,12 +3014,13 @@ function updateQuickStrategy(){
   if(option.value==='cold'||option.value==='hot')option.disabled=!history;
  }
  if(field.selectedOptions[0]?.disabled)field.value='antishare';
- const jackpot=field.value==='jackpot';
- $('quickSearchDepth').disabled=jackpot||$('quickStrategy').value==='coverage';
- $('quickCoverMain').disabled=jackpot;
- $('quickCoverExtras').disabled=jackpot;
+ const jackpot=field.value==='jackpot',refund=field.value==='refund';
+ $('quickSearchDepth').disabled=jackpot||refund||field.value==='coverage';
+ $('quickCoverMain').disabled=jackpot||refund;
+ $('quickCoverExtras').disabled=jackpot||refund;
  $('quickStrategyNote').textContent=jackpot?
-  'Chaque combinaison complète est tirée au hasard avec la même probabilité. Les doublons sont écartés dans le lot. Aucun avantage prédictif.':
+  'Chaque combinaison complète est tirée au hasard avec la même probabilité. Les doublons sont écartés dans le lot. Aucun avantage prédictif.':refund?
+  'Compare jusqu’à 13 lots de 1 à 5 grilles au même prix selon le barème utilisé dans Monte-Carlo. Le calcul du remboursement exclut le jackpot, les codes et les options.':
   'Le score indicatif pénalise les dates, les sommes basses, les multiples de 5, les numéros consécutifs et les suites régulières. Il détecte aussi cinq numéros alignés sur un modèle de bulletin à sept colonnes au LOTO ou cinq à EuroMillions, diagonales comprises. La popularité réelle et l’effet sur le partage sont inconnus.';
 }
 updateQuickStrategy();
