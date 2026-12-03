@@ -1,11 +1,11 @@
-const CACHE='ia-loto-ultra-v210-score-anti-partage';
+const CACHE='ia-loto-ultra-v400-singularity';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',
  './automatisation/donnees/loto-second-tirage.json',
  './automatisation/donnees/euromillions.json'
 ].map(path=>new URL(path,self.registration.scope).href);
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icons/ia-loto-192.png','./icons/ia-loto-512.png'];
+const ASSETS=['./','./index.html','./lot-simulation.js','./manifest.webmanifest','./icons/ia-loto-192.png','./icons/ia-loto-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);

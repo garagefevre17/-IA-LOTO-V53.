@@ -4,19 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#04070f">
 <link rel="apple-touch-icon" href="./icons/ia-loto-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>IA LOTO ULTRA V210 · Complète</title>
+<title>IA LOTO ULTRA V400 · Singularity</title>
 <style>
-:root{color-scheme:dark;--bg:#090e1b;--panel:#111a2b;--control:#0b1323;--line:#31425e;--ink:#f3f6ff;--muted:#b1bfd5;--blue:#9ac5ff}
+:root{color-scheme:dark;--bg:#04070f;--panel:#0d1322;--control:#172033;--line:#2c3b55;--ink:#f8fafc;--muted:#abbad0;--blue:#9ac5ff;--brand:linear-gradient(90deg,#67d3ff,#6ee7b7,#c4b5fd)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-body.light{color-scheme:light;--bg:#edf2fa;--panel:#fff;--control:#f7faff;--line:#a6b6ce;--ink:#14223a;--muted:#425571;--blue:#194d9e}
-header,nav,main{width:min(100%,920px);margin:auto;padding:12px 16px}
-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:23px}
+body.light{color-scheme:light;--bg:#edf2fa;--panel:#fff;--control:#f7faff;--line:#a6b6ce;--ink:#14223a;--muted:#425571;--blue:#194d9e;--brand:linear-gradient(90deg,#174487,#11614f,#533893)}
+header,nav,main{width:min(100%,1240px);margin:auto;padding:12px 16px}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
 h1{font-size:clamp(1.35rem,4vw,2rem);margin:0;letter-spacing:-.04em}
-h1 span{color:var(--blue);font-size:.65em}
+h1{background:var(--brand);background-clip:text;color:transparent}
+h1 span{display:inline-block;font-size:.57em;letter-spacing:0;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--blue);vertical-align:middle}
+.header-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.quick-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px 16px}
+.quick-fields>*{min-width:0}
+#quickGridOutput ol,#reducedOutput ol,#groupBatch ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:8px;padding:0;list-style:none}
+#quickGridOutput li,#reducedOutput li,#groupBatch li{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#generateExpress,#reducedSubmit,#quickSimRun{background:#187450;border-color:#28a574}
+#generateExpress:hover,#reducedSubmit:hover,#quickSimRun:hover{background:#126443}
+body:not(.light) .ball{background:radial-gradient(circle at 30% 25%,#386cac,#203758)}
+body:not(.light) .ball.special-loto{background:radial-gradient(circle at 30% 25%,#dc4269,#a51d43)}
+body:not(.light) .ball.special-euro{background:radial-gradient(circle at 30% 25%,#ffe279,#e6aa33)}
+@media(max-width:600px){
+ header{padding-top:12px}
+ nav{scroll-padding-inline:16px;scrollbar-width:thin}
+ main{padding-inline:12px}
+ h2{line-height:1.28}
+}
+@media print{h1{background:none;color:inherit}}
 #p-audit,#p-simulation{scroll-margin-top:75px}
 nav{display:flex;gap:6px;overflow:auto;position:sticky;top:0;background:var(--bg);z-index:2}
 button,input,select,textarea{font:inherit}
@@ -61,6 +79,7 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 .ball{display:inline-grid;place-items:center;min-width:1.85rem;height:1.85rem;border-radius:50%;background:var(--control);border:1px solid var(--line);font-size:.86rem;font-weight:700}
 .ball.special-loto{color:white;background:#a51d43}.ball.special-euro{color:#282000;background:#f4c542}
 .ball.base-ball{border:2px solid #269d70}
+.ball.match-ball{outline:2px solid #29bb82;outline-offset:1px}
 .ticket-group{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:8px}
 .ticket-group h3{margin:0}.ticket-group-total{margin:6px 0;font-weight:650}
 .grid-metrics{display:block;color:var(--muted);margin:.2rem 0 .6rem}
@@ -82,13 +101,23 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 </style>
 </head>
 <body>
-<header><h1>IA LOTO ULTRA <span>V210 · Complète</span></h1><div class="game-switch" role="group" aria-label="Jeu"><button type="button" data-game="loto" aria-pressed="true">LOTO</button><button type="button" data-game="euromillions" aria-pressed="false">EuroMillions</button></div><button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button></header>
+<header>
+ <h1>IA LOTO ULTRA <span>V400 · Singularity</span></h1>
+ <div class="header-controls">
+  <div class="game-switch" role="group" aria-label="Jeu">
+   <button type="button" data-game="loto" aria-pressed="true">LOTO</button>
+   <button type="button" data-game="euromillions" aria-pressed="false">EuroMillions</button>
+  </div>
+  <button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button>
+ </div>
+</header>
 <nav aria-label="Navigation principale">
  <button type="button" data-tab="home" aria-current="page">Générateur</button>
  <button type="button" data-tab="reducer">Réducteur</button>
  <button type="button" data-tab="group">Jeu en groupe</button>
- <button type="button" data-tab="tools">Audit CSV &amp; Monte-Carlo</button>
- <button type="button" data-tab="my-grids">Mes grilles (<span id="journalCount">0</span>)</button>
+ <button type="button" data-tab="my-grids">Mes grilles et comparaison (<span id="journalCount">0</span>)</button>
+ <button type="button" data-tab="simulation">Monte-Carlo</button>
+ <button type="button" data-tab="audit">Audit FDJ</button>
 </nav>
 <main>
 <section class="page" id="p-home">
@@ -102,6 +131,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 <div class="card" id="quickGrids">
  <h2 id="expressHeading">Générateur multicritère · LOTO</h2>
  <p class="note">L’anti-partage privilégie les grilles avec moins de dates et de suites. Son effet sur le partage d’un gain reste inconnu.</p>
+ <div class="quick-fields">
+ <div>
  <label class="label" for="quickGridCount">Nombre de grilles à synthétiser</label>
  <select id="quickGridCount">
   <option value="1">1 grille</option>
@@ -111,8 +142,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <option value="10">10 grilles</option>
   <option value="20">20 grilles</option>
  </select>
- <p><label><input type="checkbox" id="quickCoverMain" checked> Répartir les numéros principaux entre les grilles</label></p>
- <p><label><input type="checkbox" id="quickCoverExtras" checked> Répartir les numéros Chance et les paires d’étoiles</label></p>
+ </div>
+ <div>
  <label class="label" for="quickStrategy">Stratégie de sélection</label>
  <select id="quickStrategy" aria-describedby="quickStrategyNote">
   <option value="antishare" selected>Anti-partage · dates et motifs courants</option>
@@ -122,6 +153,14 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <option value="cold" disabled>Pondération des retards · importer un CSV FDJ</option>
   <option value="hot" disabled>Pondération des fréquences · importer un CSV FDJ</option>
  </select>
+ </div>
+ <div>
+  <label class="label" for="quickSearchDepth">Lots candidats à comparer</label>
+  <select id="quickSearchDepth"><option value="4">4 lots</option><option value="32">32 lots</option><option value="128">128 lots</option></select>
+ </div>
+ </div>
+ <label><input type="checkbox" id="quickCoverMain" checked> Répartir les numéros principaux entre les grilles</label>
+ <label><input type="checkbox" id="quickCoverExtras" checked> Répartir les numéros Chance et les paires d’étoiles</label>
  <p class="note" id="quickStrategyNote">Le moteur compare plusieurs lots selon le mode choisi, puis calcule la couverture du lot retenu. Aucun avantage prédictif ni effet sur le partage des gains n’est démontré.</p>
  <p class="note" id="quickArchiveStatus" role="status"></p>
  <button type="button" class="btn" id="generateExpress">Générer mes grilles LOTO</button>
@@ -143,7 +182,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <form id="reducedForm">
    <label class="label" for="reducedGame">Jeu</label>
    <select id="reducedGame" name="reducedGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
-   <label class="label" for="reducedNumbers">Sélection de 8 à 12 numéros, séparés par des espaces</label>
+   <label class="label" for="reducedNumbers">Sélection de 8 à 13 numéros, séparés par des espaces</label>
    <input id="reducedNumbers" name="reducedNumbers" type="text" placeholder="4 11 19 23 28 33 37 41 45 49" required>
    <button class="btn alt" type="button" id="reducedRandom">Sélectionner 10 numéros au hasard</button>
    <label class="label" for="reducedBases">Numéros de base (facultatif, deux maximum)</label>
@@ -220,7 +259,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 <section id="p-simulation">
  <div class="card">
   <h2>Simulation Monte-Carlo</h2>
-  <p class="note">Teste le dernier lot du générateur ou du réducteur sur 50 000 tirages indépendants.</p>
+  <p class="note">Teste le dernier lot sur des tirages indépendants simulés. Le calcul se lance en arrière-plan sur les navigateurs compatibles.</p>
   <details>
    <summary>Estimer le retour sur mise avec ou sans jackpot</summary>
    <label for="jackpotAmount">Jackpot annoncé en euros (facultatif)</label>
@@ -235,7 +274,9 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <input id="jackpotShare" type="number" min="0.01" max="100" step="0.01" value="100">
   </details>
   <p id="quickSimStake" class="note"></p>
-  <button class="btn" type="button" id="quickSimRun" disabled>Simuler 50 000 tirages</button>
+  <label for="quickSimTrials">Nombre de tirages à simuler</label>
+  <select id="quickSimTrials"><option value="50000">50 000</option><option value="500000">500 000</option></select>
+  <button class="btn" type="button" id="quickSimRun" disabled>Lancer la simulation</button>
   <div class="status" id="quickSimOutput" role="status">Génère un lot LOTO ou EuroMillions pour commencer.</div>
  </div>
 </section>
@@ -323,6 +364,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 <p class="note" id="localVaultStatus" role="status"></p></section>
 </main>
 <button id="btn-pdf-float" type="button" aria-haspopup="dialog">Fiche PDF</button>
+<script src="./lot-simulation.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const parisFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
@@ -514,6 +556,20 @@ function theoreticalReturn(){
  }catch(error){output.textContent=error.message;}
 }
 
+function runSimulationWorker(input){
+ return new Promise((resolve,reject)=>{
+  const worker=new Worker('./lot-simulation.js');
+  const finish=(callback,value)=>{
+   worker.terminate();
+   callback(value);
+  };
+  worker.onmessage=({data})=>data.error?finish(reject,Error(data.error)):finish(resolve,data.result);
+  worker.onerror=()=>finish(reject,Error('Calcul en arrière-plan indisponible.'));
+  worker.onmessageerror=()=>finish(reject,Error('Résultat du calcul illisible.'));
+  try{worker.postMessage(input);}catch(error){finish(reject,error);}
+ });
+}
+
 async function simulateQuickLot(){
  const button=$('quickSimRun'),output=$('quickSimOutput');
  const grids=simulationLot;
@@ -525,71 +581,28 @@ async function simulateQuickLot(){
   const loto=grids[0].game==='loto';
   const max=loto?49:50, extraMax=loto?10:12, extraCount=loto?1:2;
   const masks=maskGrids(grids);
-  const random=new Uint32Array(16384);
-  let cursor=random.length;
-  const mainLimit=2**32-(2**32%max),extraLimit=2**32-(2**32%extraMax);
-  function index(bound,limit){
-   let value;
-   do{
-    if(cursor===random.length){crypto.getRandomValues(random);cursor=0;}
-    value=random[cursor++];
-   }while(value>=limit);
-   return value%bound;
-  }
   const stake=Math.round(simulationPrice*100)*grids.length;
   const payouts=readRankPayouts(loto);
-  const trials=50000;
+  const trials=Number($('quickSimTrials').value);
+  if(![50000,500000].includes(trials))throw Error('Choisis le nombre de tirages à simuler.');
   const rankPayout=new Float64Array(18);
   for(const [key,cents] of payouts){
    const [main,extra]=key.split(':').map(Number);
    rankPayout[main*3+extra]=cents;
   }
-  const distribution=new Map();
-  let atLeastThree=0,paid=0,jackpots=0,returned=0,recovered=0,profitable=0;
-  for(let trial=0;trial<trials;trial++){
-   if(trial%4096===0){
+  const input={loto,masks,stake,trials,rankPayout,withPayouts:Boolean(payouts.size)};
+  let simulation;
+  try{simulation=await runSimulationWorker(input);}
+  catch{
+   if(grids!==simulationLot)return;
+   simulation=await LotoSimulation.run(input,async()=>{
     await new Promise(resolve=>setTimeout(resolve,0));
-    if(grids!==simulationLot)return;
-   }
-   let low=0,high=0,bonus=0;
-   for(let n=0;n<5;){
-    const bit=index(max,mainLimit);
-    const flag=1<<(bit%32);
-    if(bit<32){
-     if(low&flag)continue;
-     low|=flag;
-    }else{
-     if(high&flag)continue;
-     high|=flag;
-    }
-    n++;
-   }
-   for(let n=0;n<extraCount;){
-    const flag=1<<index(extraMax,extraLimit);
-    if(bonus&flag)continue;
-    bonus|=flag;
-    n++;
-   }
-   let three=false,winning=false,jackpot=false,gain=0;
-   for(let g=0;g<grids.length;g++){
-    const hits=popcount32(masks.low[g]&low)+popcount32(masks.high[g]&high);
-    const extras=popcount32(masks.bonus[g]&bonus);
-    three||=hits>=3;
-    winning||=isPaidRank(loto,hits,extras);
-    jackpot||=hits===5&&extras===extraCount;
-    gain+=rankPayout[hits*3+extras];
-   }
-   atLeastThree+=Number(three);
-   paid+=Number(winning);
-   jackpots+=Number(jackpot);
-   if(payouts.size){
-    returned+=gain;
-    recovered+=Number(gain>=stake);
-    profitable+=Number(gain>stake);
-    distribution.set(gain,(distribution.get(gain)??0)+1);
-   }
+    return grids===simulationLot;
+   });
   }
-  output.textContent='Sur 50 000 tirages virtuels : '+atLeastThree+' avec au moins 3 bons numéros sur une grille, '+
+  if(!simulation||grids!==simulationLot)return;
+  const {distribution,atLeastThree,paid,jackpots,returned,recovered,profitable}=simulation;
+  output.textContent='Sur '+trials.toLocaleString('fr-FR')+' tirages virtuels : '+atLeastThree+' avec au moins 3 bons numéros sur une grille, '+
    paid+' avec au moins un lot au tirage principal, '+jackpots+' jackpot(s). Hors options et codes.';
   if(payouts.size){
    const entries=[...distribution].sort(([a],[b])=>a-b);
@@ -641,7 +654,7 @@ async function simulateQuickLot(){
   timing.textContent='Simulation terminée en '+Math.round(performance.now()-started)+' ms sur cet appareil.';
   output.append(timing);
  }catch(error){
-  output.textContent=error.message;
+  if(grids===simulationLot)output.textContent=error.message;
  }finally{
   if(grids===simulationLot)button.disabled=false;
  }
@@ -676,7 +689,7 @@ function gridMetrics(grid,max){
  return {entropy,antiShare,balance:Math.abs(evens-2.5)+sumDistance/max};
 }
 
-function renderBalls(container,game,numbers,extras,bases=[]){
+function renderBalls(container,game,numbers,extras,bases=[],draw){
  const row=document.createElement('span');
  row.className='balls';
  for(const [values,label,bonus] of [[numbers,'Numéros',false],[extras,game==='loto'?'Chance':'Étoiles',true]]){
@@ -693,6 +706,10 @@ function renderBalls(container,game,numbers,extras,bases=[]){
    if(!bonus&&bases.includes(value)){
     ball.classList.add('base-ball');
     ball.title='Numéro de base';
+   }
+   if((bonus?draw?.extras:draw?.numbers)?.includes(value)){
+    ball.classList.add('match-ball');
+    ball.setAttribute('aria-label',value+' · correspond au tirage');
    }
    ball.textContent=value;
    group.append(ball);
@@ -774,11 +791,13 @@ function randomGrid(game){
   }
   return {lines,covered,mainGrids,extraKeys,metrics,entropy,antiShare,balance,gapScore};
  }
+ const limit=Number($('quickSearchDepth').value);
+ const candidates=strategy==='coverage'||strategy==='jackpot'||![4,32,128].includes(limit)?1:limit;
  let lot=buildLot();
- if(strategy!=='coverage'&&strategy!=='jackpot'){
+ if(candidates>1){
   const score=lot=>strategy==='antishare'?lot.antiShare:
    strategy==='balanced'?lot.entropy/2-lot.balance:lot.gapScore;
-  for(let i=1;i<4;i++){
+  for(let i=1;i<candidates;i++){
    const candidate=buildLot();
    if(score(candidate)>score(lot))lot=candidate;
   }
@@ -789,7 +808,7 @@ function randomGrid(game){
  const format=new Intl.NumberFormat('fr-FR');
  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:4});
  const title=document.createElement('strong');
- title.textContent=label+' · '+count+(count===1?' grille':' grilles distinctes');
+ title.textContent=label+' · '+count+(count===1?' grille':' grilles distinctes')+(candidates>1?' · '+candidates+' lots comparés':'');
  const list=document.createElement('ol');
  for(const [index,numbers] of lot.mainGrids.entries()){
   const item=document.createElement('li');
@@ -818,7 +837,7 @@ function randomGrid(game){
  odds.textContent=jackpotSummary(game,grids);
  output.replaceChildren(title,odds,list,paid,matches,coverage,
   gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras},index)=>({numbers,extras,...lot.metrics[index]})),
-   {spreadMain,spreadExtras:spread,strategy,...(historical?{archiveCutoff:archive.cutoff}:{})}));
+   {spreadMain,spreadExtras:spread,strategy,candidates,...(historical?{archiveCutoff:archive.cutoff}:{})}));
  setSimulationLot(grids);
  globalThis.LotoGridExport?.attach(output,grids);
  attachGridSave(output,grids);
@@ -978,9 +997,9 @@ async function showReducedGrids(event){
   const fields=$('reducedNumbers').value.trim().split(/[\s,;]+/);
   const numbers=fields.map(Number).sort((a,b)=>a-b);
   const minimum=Number($('reducedMinimum').value);
-  if(fields.length<8||fields.length>12||new Set(numbers).size!==numbers.length||
+  if(fields.length<8||fields.length>13||new Set(numbers).size!==numbers.length||
      fields.some(field=>!/^\d{1,2}$/.test(field)||Number(field)<1||Number(field)>maximum)){
-   throw Error('Saisis entre 8 et 12 numéros distincts de 1 à '+maximum+'.');
+   throw Error('Saisis entre 8 et 13 numéros distincts de 1 à '+maximum+'.');
   }
   const basesText=$('reducedBases')?.value.trim()??'';
   const baseFields=basesText?basesText.split(/[\s,;]+/):[];
@@ -1088,7 +1107,7 @@ function wireReducerMatrix(){
    button.setAttribute('aria-label',n+(state==='base'?' · Base':state?' · Sélectionné':''));
    button.setAttribute('aria-pressed',String(Boolean(state)));
   }
-  $('reducedMatrixCount').textContent='Sélection : '+selected.size+'/12 · Bases : '+locked.size+'/2';
+  $('reducedMatrixCount').textContent='Sélection : '+selected.size+'/13 · Bases : '+locked.size+'/2';
   $('reducedBudget').disabled=$('reducedEuroCap').value!=='';
   try{
    const {price,budget}=reducerBudget($('reducedGame').value);
@@ -1104,8 +1123,8 @@ function wireReducerMatrix(){
    button.addEventListener('click',()=>{
     const selection=values(field),locked=values(bases);
     if(!selection.has(n)){
-     if(selection.size>=12){
-      $('reducedMatrixCount').textContent='Limite de 12 numéros atteinte.';
+     if(selection.size>=13){
+      $('reducedMatrixCount').textContent='Limite de 13 numéros atteinte.';
       return;
      }
      selection.add(n);
@@ -1249,8 +1268,8 @@ function renderManualGrids(rows,draw){
  for(const row of rows){
   const li=document.createElement('li');
   li.textContent=row.game==='loto'?'LOTO':'EuroMillions';
-  renderBalls(li,row.game,row.numbers,row.extras);
   const known=row.target&&resultMaps[row.game]?.get(row.target);
+  renderBalls(li,row.game,row.numbers,row.extras,[],draw||(known&&{numbers:known.nums,extras:known.extras}));
   if(!draw){
    if(row.target){
     li.append(row.target+' · '+(known?
@@ -2491,15 +2510,16 @@ function wireTickets(){
 }
 
 function selectTab(name){
- const subsection=name==='audit'||name==='simulation'?name:null;
+ const subsection=name==='simulation'?'simulation':name==='audit'||name==='tools'?'audit':null;
  if(subsection)name='tools';
+ $('p-audit').hidden=subsection==='simulation';
+ $('p-simulation').hidden=subsection==='audit';
  if(!$('p-'+name))name='home';
  document.querySelectorAll('.page').forEach(panel=>{panel.hidden=panel.id!=='p-'+name;});
  document.querySelectorAll('[data-tab]').forEach(button=>{
-  if(button.dataset.tab===name)button.setAttribute('aria-current','page');
+  if(button.dataset.tab===(subsection||name))button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
  });
- if(subsection)requestAnimationFrame(()=>$('p-'+subsection).scrollIntoView({block:'start'}));
 }
 document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
  location.hash=button.dataset.tab;
@@ -2598,6 +2618,7 @@ document.querySelectorAll('[data-game]').forEach(button=>button.addEventListener
 $('quickStrategy').addEventListener('change',updateQuickStrategy);
 function updateQuickStrategy(){
  const jackpot=$('quickStrategy').value==='jackpot';
+ $('quickSearchDepth').disabled=jackpot||$('quickStrategy').value==='coverage';
  $('quickCoverMain').disabled=jackpot;
  $('quickCoverExtras').disabled=jackpot;
  $('quickStrategyNote').textContent=jackpot?

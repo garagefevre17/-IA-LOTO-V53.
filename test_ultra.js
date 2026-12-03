@@ -98,3 +98,28 @@ assert.equal(gridMetrics([16,22,28,34,40],50).antiShare,20); // EuroMillions dia
 assert.equal(gridMetrics([33,36,39,43,47],49).antiShare,100); // High sum without a penalized pattern
 assert.equal(gridMetrics([1,2,3,4,5],50).antiShare,0); // Several overlapping patterns
 console.log('ULTRA : score anti-partage vérifié pour les deux jeux.');
+
+const simulationSource=fs.readFileSync('lot-simulation.js','utf8');
+const scriptedDraw=[0,1,2,3,4,0,5,6,7,8,9,1];
+const engine=vm.runInNewContext(simulationSource+'\nLotoSimulation',{
+ crypto:{getRandomValues(buffer){
+  for(let i=0;i<buffer.length;i++)buffer[i]=scriptedDraw[i%scriptedDraw.length];
+  return buffer;
+ }}
+});
+const rankPayout=new Float64Array(18);
+rankPayout[5*3+1]=0;
+rankPayout[1]=220;
+engine.run({
+ loto:true,masks:{low:Uint32Array.of(31,992),high:Uint32Array.of(0,0),bonus:Uint32Array.of(1,1)},
+ stake:440,trials:2,rankPayout,withPayouts:true
+}).then(result=>{
+ assert.equal(result.atLeastThree,2);
+ assert.equal(result.paid,2);
+ assert.equal(result.jackpots,1);
+ assert.equal(result.distribution.get(0),1);
+ assert.equal(result.distribution.get(220),1);
+ assert.equal(result.returned,220);
+ assert.equal(result.recovered,0);
+ console.log('ULTRA : simulation du lot, jackpot et distribution des gains vérifiés.');
+}).catch(error=>{console.error(error);process.exitCode=1;});

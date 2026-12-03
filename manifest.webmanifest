@@ -1,10 +1,10 @@
 {
-  "name": "IA LOTO ULTRA V210",
+  "name": "IA LOTO ULTRA V400",
   "short_name": "IA LOTO ULTRA",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b182a",
-  "theme_color": "#0c192b",
+  "background_color": "#04070f",
+  "theme_color": "#04070f",
   "icons": [
     {
       "src": "./icons/ia-loto-192.png",
