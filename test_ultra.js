@@ -173,3 +173,40 @@ const exactRisk=exactLotRisk(sets.map((numbers,i)=>({game:'loto',numbers,extras:
 assert.equal(exactRisk.refund,27/19068840);
 assert.equal(exactRisk.zero,1-27/19068840);
 console.log('ULTRA : optimum de trois grilles et risque conjoint exact vérifiés indépendamment.');
+
+function exhaustiveFour(draws,threshold){
+ const coverage=available.map(grid=>draws.reduce((mask,draw,i)=>
+  (grid&draw).toString(2).replaceAll('0','').length>=threshold?mask|(1n<<BigInt(i)):mask,0n));
+ let best=0;
+ for(let a=0;a<coverage.length;a++){
+  for(let b=a+1;b<coverage.length;b++){
+   const pair=coverage[a]|coverage[b];
+   for(let c=b+1;c<coverage.length;c++){
+    const tripleMask=pair|coverage[c];
+    for(let d=c+1;d<coverage.length;d++){
+     const count=(tripleMask|coverage[d]).toString(2).replaceAll('0','').length;
+     if(count>best)best=count;
+    }
+   }
+  }
+ }
+ return best;
+}
+for(const ordinaryObjective of [false,true]){
+ const draws=ordinaryObjective?ordinaryDraws:allMasks(8,5);
+ const quad=reduce([1,2,3,4,5,6,7,8],4,4,11,[1],false,ordinaryObjective);
+ assert(quad.optimalCoverage);
+ assert.equal(quad.objectiveCovered,exhaustiveFour(draws,4));
+}
+const fiveSets=[...sets,[2,4,5,6,8],[3,4,5,6,7]];
+const profilesFive=new Map();
+for(const draw of allMasks(8,5)){
+ const key=fiveSets.map(group=>(draw&toMask(group)).toString(2).replaceAll('0','').length).join(',');
+ profilesFive.set(key,(profilesFive.get(key)??0)+1);
+}
+assert.deepEqual(new Map(jointHitProfiles(fiveSets,8,5).map(({hits,ways})=>[hits.join(','),ways])),profilesFive);
+testPayouts[5*3]=1500;
+const fiveRisk=exactLotRisk(fiveSets.map((numbers,i)=>({game:'euromillions',numbers,extras:[i+1,i+5]})),testPayouts,1250);
+assert.equal(fiveRisk.refund,5*45/139838160);
+assert.equal(fiveRisk.zero,(139838160-5*45)/139838160);
+console.log('ULTRA : optimum de quatre grilles et risque exact de cinq grilles vérifiés.');

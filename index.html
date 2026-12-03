@@ -224,7 +224,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <button class="btn full" id="reducedSubmit" type="submit">Calculer les grilles et leur couverture</button>
   </form>
   <div id="reducedOutput" class="status" aria-live="polite">Saisis ta sélection pour calculer sa couverture.</div>
-  <p class="note">Le calcul rapide construit un premier lot. Le recuit simulé cherche à en améliorer la couverture en échangeant des grilles. Les probabilités affichées sont calculées exactement pour le lot retenu. En mode tirage ordinaire, le calcul compte aussi les scénarios avec des boules hors de ta sélection. La couverture porte sur les numéros principaux. Jusqu’à trois grilles, l’optimum est prouvé. Au-delà, l’application indique quand elle peut prouver l’optimum.</p>
+  <p class="note">Le calcul rapide construit un premier lot. Le recuit simulé cherche à en améliorer la couverture en échangeant des grilles. Les probabilités affichées sont calculées exactement pour le lot retenu. En mode tirage ordinaire, le calcul compte aussi les scénarios avec des boules hors de ta sélection. La couverture porte sur les numéros principaux. Jusqu’à quatre grilles, l’optimum est prouvé. Au-delà, l’application indique quand elle peut prouver l’optimum.</p>
  </details>
 </div>
 </section>
@@ -699,6 +699,8 @@ function jointHitProfiles(selections,maximum,drawSize){
  return [...profiles.values()];
 }
 
+const exactRiskGridLimit=5;
+
 function exactLotRisk(grids,rankPayout,stake){
  const loto=grids[0].game==='loto';
  const maximum=loto?49:50,extraMaximum=loto?10:12,extraCount=loto?1:2;
@@ -805,7 +807,7 @@ async function simulateQuickLot(){
     ['gain_brut_centimes;tirages',...entries.map(([gain,count])=>gain+';'+count)].join('\n'),'text/csv'));
    output.append(result,exportButton);
    const expectedPerGrid=expectedRankPayout(loto,rankPayout);
-   const exact=grids.length<=3?exactLotRisk(grids,rankPayout,stake):null;
+   const exact=grids.length<=exactRiskGridLimit?exactLotRisk(grids,rankPayout,stake):null;
    const share=Number($('jackpotShare').value)/100;
    const jackpotOdds=combinationsCount(max,5)*combinationsCount(extraMax,extraCount);
    const edge=document.createElement('p');
@@ -1050,7 +1052,7 @@ function randomGrid(game){
   selectLot();
   refund.textContent=net.textContent='—';
   outcomes.textContent='';
-  if(grids.length>3){simulateQuickLot();return;}
+  if(grids.length>exactRiskGridLimit){simulateQuickLot();return;}
   try{
    const payouts=readRankPayouts(loto);
    if(!payouts.size){status.textContent='Ajoute un barème pour estimer la récupération de la mise.';return;}
@@ -1162,7 +1164,7 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true,
   for(let word=0;word<words;word++)covered[word]|=masks[best][word];
  }
  // Keep the best verified cover while exploring single-grid swaps.
- const exact=budget<=3;
+ const exact=budget<=4;
  if(budget===2&&count<upperBound){
   // The draw model treats numbers symmetrically. Exact pair coverage depends only on the overlap size.
   const pairCoverage=new Int32Array(5).fill(-1);
@@ -1186,28 +1188,51 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true,
    }
   }
  }
- if(budget===3&&count<upperBound){
-  // Permuting the non-base numbers sends any first grid to grid 0.
-  // With grid 0 fixed, one second grid per overlap suffices; exhaust all third grids.
-  const secondByOverlap=new Map();
-  for(let second=1;second<candidates.length;second++){
-   const overlap=popcount32(candidates[0]&candidates[second]);
-   if(!secondByOverlap.has(overlap))secondByOverlap.set(overlap,second);
-  }
-  const pairUnion=new Uint32Array(words);
-  for(const second of secondByOverlap.values()){
-   if(count===upperBound)break;
-   for(let word=0;word<words;word++)pairUnion[word]=masks[0][word]|masks[second][word];
-   for(let third=1;third<candidates.length&&count<upperBound;third++){
-    if(third===second)continue;
-    let tripleCount=0;
-    for(let word=0;word<words;word++)tripleCount+=popcount32(pairUnion[word]|masks[third][word])*wordWeights[word];
-    if(tripleCount>count){
-     chosen=[0,second,third];
-     count=tripleCount;
+ if((budget===3||budget===4)&&count<upperBound&&candidates.length>=budget){
+  // Within a partition cell, permuting non-base numbers preserves all chosen grids.
+  // Candidates with the same counts per cell therefore have equivalent continuations.
+  const path=[0];
+  const unions=Array.from({length:budget},()=>new Uint32Array(words));
+  unions[0].set(masks[0]);
+  function search(cells){
+   const depth=path.length;
+   const previous=unions[depth-1],union=unions[depth];
+   const complete=depth===budget-1;
+   const seen=new Set();
+   for(let index=1;index<candidates.length&&count<upperBound;index++){
+    if(path.includes(index))continue;
+    const candidate=candidates[index];
+    if(!complete){
+     const key=cells.map(cell=>popcount32(cell&candidate)).join(',');
+     if(seen.has(key))continue;
+     seen.add(key);
+    }
+    let coverage=0;
+    const mask=masks[index];
+    for(let word=0;word<words;word++){
+     const combined=previous[word]|mask[word];
+     if(!complete)union[word]=combined;
+     coverage+=popcount32(combined)*wordWeights[word];
+    }
+    if(coverage>count){
+     chosen=[...path,index];
+     count=coverage;
+    }
+    if(!complete&&count<upperBound){
+     const next=[];
+     for(const cell of cells){
+      const inGrid=cell&candidate,outside=cell&~candidate;
+      if(inGrid)next.push(inGrid);
+      if(outside)next.push(outside);
+     }
+     path.push(index);
+     search(next);
+     path.pop();
     }
    }
   }
+  const nonBase=(1<<selection.length)-1-required;
+  search([candidates[0]&nonBase,nonBase&~candidates[0]].filter(Boolean));
  }
  if(!exact&&anneal&&count<upperBound&&chosen.length&&chosen.length<candidates.length){
   const randomIndex=cryptographicSample().index;
