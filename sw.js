@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-v400-singularity';
+const CACHE='ia-loto-ultra-v400-risque-couverture';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',

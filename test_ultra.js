@@ -123,3 +123,20 @@ engine.run({
  assert.equal(result.recovered,0);
  console.log('ULTRA : simulation du lot, jackpot et distribution des gains vérifiés.');
 }).catch(error=>{console.error(error);process.exitCode=1;});
+
+const chooseSource=source.slice(source.indexOf('function combinationsCount'),source.indexOf('function maskGrids'));
+const reduceSource=source.slice(source.indexOf('function reduceGrids'),source.indexOf('function reducerBudget'));
+const reduce=vm.runInNewContext(chooseSource+reduceSource+'\nreduceGrids');
+const allMasks=(n,k)=>Array.from({length:2**n},(_,mask)=>mask).filter(mask=>mask.toString(2).replaceAll('0','').length===k);
+const toMask=grid=>grid.reduce((mask,n)=>mask|(1<<(n-1)),0);
+const ordinaryDraws=allMasks(11,5);
+const available=allMasks(8,5).filter(mask=>mask&1);
+const countCovered=(a,b)=>ordinaryDraws.filter(draw=>[a,b].some(grid=>
+ (grid&draw).toString(2).replaceAll('0','').length>=3)).length;
+let optimum=0;
+for(const a of available)for(const b of available)optimum=Math.max(optimum,countCovered(a,b));
+const ordinary=reduce([1,2,3,4,5,6,7,8],3,2,11,[1],false,true);
+assert(ordinary.optimalCoverage);
+assert.equal(ordinary.ordinaryCovered,optimum);
+assert.equal(countCovered(...ordinary.grids.map(toMask)),optimum);
+console.log('ULTRA : optimum du tirage ordinaire vérifié par énumération indépendante.');

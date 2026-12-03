@@ -82,6 +82,8 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 .ball.match-ball{outline:2px solid #29bb82;outline-offset:1px}
 .ticket-group{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:8px}
 .ticket-group h3{margin:0}.ticket-group-total{margin:6px 0;font-weight:650}
+.lot-risk{padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin:10px 0}
+.lot-risk p{margin:6px 0}
 .grid-metrics{display:block;color:var(--muted);margin:.2rem 0 .6rem}
 .frequency-heatmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;margin:10px 0}
 .frequency-heatmap span{text-align:center;border:1px solid var(--line);border-radius:4px;padding:4px}
@@ -150,8 +152,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <option value="jackpot">Jackpot · aléatoire uniforme, sans doublons</option>
   <option value="coverage">Couverture du lot</option>
   <option value="balanced">Équilibrée · parité, somme et entropie</option>
-  <option value="cold" disabled>Pondération des retards · importer un CSV FDJ</option>
-  <option value="hot" disabled>Pondération des fréquences · importer un CSV FDJ</option>
+  <option value="cold" disabled>Pondération des retards · analyser une archive FDJ</option>
+  <option value="hot" disabled>Pondération des fréquences · analyser une archive FDJ</option>
  </select>
  </div>
  <div>
@@ -196,6 +198,11 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <select id="reducedMethod"><option value="anneal">Recuit simulé</option><option value="fast">Calcul rapide</option></select>
    <label class="label" for="reducedMinimum">Nombre de bons numéros visé sur une grille</label>
    <select id="reducedMinimum" name="reducedMinimum"><option value="3">Au moins 3</option><option value="4">Au moins 4</option></select>
+   <label class="label" for="reducedObjective">Optimiser pour</label>
+   <select id="reducedObjective">
+    <option value="ordinary">Un tirage ordinaire</option>
+    <option value="selection">Les cinq boules dans ma sélection</option>
+   </select>
    <label class="label" for="reducedBudget">Nombre maximal de grilles</label>
    <select id="reducedBudget" name="reducedBudget"><option value="4">4 grilles</option><option value="6" selected>6 grilles</option><option value="8">8 grilles</option><option value="12">12 grilles</option></select>
    <label class="label" for="reducedPrice">Prix par grille, options comprises (€), facultatif</label>
@@ -207,7 +214,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <button class="btn full" id="reducedSubmit" type="submit">Calculer les grilles et leur couverture</button>
   </form>
   <div id="reducedOutput" class="status" aria-live="polite">Saisis ta sélection pour calculer sa couverture.</div>
-  <p class="note">Le calcul rapide construit un premier lot. Le recuit simulé cherche à en améliorer la couverture en échangeant des grilles. La couverture affichée est vérifiée sur toutes les combinaisons de cinq boules dans ta sélection. La couverture porte sur les numéros principaux. Jusqu’à deux grilles, le résultat est exact. Au-delà, l’application indique quand elle peut prouver l’optimum.</p>
+  <p class="note">Le calcul rapide construit un premier lot. Le recuit simulé cherche à en améliorer la couverture en échangeant des grilles. Les probabilités affichées sont calculées exactement pour le lot retenu. En mode tirage ordinaire, le calcul compte aussi les scénarios avec des boules hors de ta sélection. La couverture porte sur les numéros principaux. Jusqu’à deux grilles, le résultat est exact. Au-delà, l’application indique quand elle peut prouver l’optimum.</p>
  </details>
 </div>
 </section>
@@ -447,6 +454,7 @@ let activeGame='loto';
 let groupLot=null;
 let simulationLot=[];
 let simulationPrice=0;
+let simulationRisk=null;
 const basicGridPrice={loto:2.2,euromillions:2.5};
 function euroAmount(value){
  return new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(value);
@@ -467,7 +475,8 @@ function cryptographicSample(){
  return take;
 }
 
-function setSimulationLot(grids,price=basicGridPrice[grids[0].game]){
+function setSimulationLot(grids,price=basicGridPrice[grids[0].game],risk=null){
+ simulationRisk=risk;
  $('quickReturnRun').disabled=!grids.length;
  $('quickReturnOutput').textContent='';
  simulationLot=grids;
@@ -576,6 +585,7 @@ async function simulateQuickLot(){
  if(!grids.length)return;
  button.disabled=true;
  output.textContent='Simulation en cours…';
+ if(simulationRisk)simulationRisk.textContent='Estimation en cours. Un barème est requis pour calculer la récupération de la mise.';
  try{
   const started=performance.now();
   const loto=grids[0].game==='loto';
@@ -604,6 +614,12 @@ async function simulateQuickLot(){
   const {distribution,atLeastThree,paid,jackpots,returned,recovered,profitable}=simulation;
   output.textContent='Sur '+trials.toLocaleString('fr-FR')+' tirages virtuels : '+atLeastThree+' avec au moins 3 bons numéros sur une grille, '+
    paid+' avec au moins un lot au tirage principal, '+jackpots+' jackpot(s). Hors options et codes.';
+  const exactJackpot=document.createElement('p');
+  exactJackpot.textContent=jackpotSummary(grids[0].game,grids)+' Probabilité exacte, indépendante de la simulation.';
+  output.append(exactJackpot);
+  if(simulationRisk&&!payouts.size){
+   simulationRisk.textContent='Ajoute un barème et relance Monte-Carlo pour estimer la récupération de la mise.';
+  }
   if(payouts.size){
    const entries=[...distribution].sort(([a],[b])=>a-b);
    function percentile(fraction){
@@ -648,13 +664,22 @@ async function simulateQuickLot(){
      ' · Jackpot : '+percent.format(jackpotMass)+'.';
    }
    output.append(edge);
+   if(simulationRisk){
+    const interval=wilson95(recovered,trials).map(value=>percent.format(value)).join(' à ');
+    simulationRisk.textContent='Sous le barème utilisé, hors jackpot, codes et options · Mise récupérée : '+
+     percent.format(recovered/trials)+' (intervalle de simulation à 95 % : '+interval+
+     ') · Résultat net moyen théorique : '+euroAmount((expectedPerGrid*grids.length-stake)/100)+'.';
+   }
   }
   const timing=document.createElement('p');
   timing.className='note';
   timing.textContent='Simulation terminée en '+Math.round(performance.now()-started)+' ms sur cet appareil.';
   output.append(timing);
  }catch(error){
-  if(grids===simulationLot)output.textContent=error.message;
+  if(grids===simulationLot){
+   output.textContent=error.message;
+   if(simulationRisk)simulationRisk.textContent='Estimation indisponible. Voir le détail dans Monte-Carlo.';
+  }
  }finally{
   if(grids===simulationLot)button.disabled=false;
  }
@@ -832,13 +857,27 @@ function randomGrid(game){
   '.';
  const paid=document.createElement('p');
  paid.textContent='Au moins un lot payé au tirage principal : '+percent.format(main.paid)+
-  '. Hors codes, My Million et options. Un lot payé peut être inférieur au coût total des grilles.';
+  '. Hors codes, My Million et options.';
  const grids=lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
  odds.textContent=jackpotSummary(game,grids);
- output.replaceChildren(title,odds,list,paid,matches,coverage,
+ const riskPanel=document.createElement('div');
+ riskPanel.className='lot-risk';
+ const stakeLine=document.createElement('p');
+ stakeLine.textContent='Mise du lot : '+euroAmount(basicGridPrice[game]*grids.length)+' au tarif de base.';
+ const risk=document.createElement('p');
+ risk.setAttribute('role','status');
+ risk.textContent='Ajoute un barème et lance Monte-Carlo pour estimer la récupération de la mise.';
+ const riskLink=document.createElement('a');
+ riskLink.href='#simulation';
+ riskLink.textContent='Estimer le risque de ce lot';
+ riskLink.addEventListener('click',()=>{
+  if(simulationLot!==grids)setSimulationLot(grids,basicGridPrice[game],risk);
+ });
+ riskPanel.append(stakeLine,paid,risk,riskLink);
+ output.replaceChildren(title,odds,riskPanel,list,matches,coverage,
   gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras},index)=>({numbers,extras,...lot.metrics[index]})),
    {spreadMain,spreadExtras:spread,strategy,candidates,...(historical?{archiveCutoff:archive.cutoff}:{})}));
- setSimulationLot(grids);
+ setSimulationLot(grids,basicGridPrice[game],risk);
  globalThis.LotoGridExport?.attach(output,grids);
  attachGridSave(output,grids);
  if(loto){
@@ -862,43 +901,60 @@ function gridReceiptButton(game,method,grids,settings){
  return button;
 }
 
-function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true){
- const scenarios=[];
+function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true, ordinary=false){
+ const groups=Array.from({length:6},()=>[]);
  for(let mask=0;mask<2**selection.length;mask++){
-  if(popcount32(mask)===5)scenarios.push(mask);
+  const size=popcount32(mask);
+  if(size>=minimum&&size<=5)groups[size].push(mask);
  }
+ const scenarios=groups[5];
  const required=bases.reduce((mask,n)=>mask|(1<<selection.indexOf(n)),0);
  const candidates=scenarios.filter(mask=>(mask&required)===required);
- const words=Math.ceil(scenarios.length/32);
+ // Keep each size in its own words so all bits in a word have the same weight.
+ const targets=[],wordWeights=[];
+ let objectiveTotal=0;
+ for(let size=5;size>=(ordinary?minimum:5);size--){
+  const weight=combinationsCount(maximum-selection.length,5-size);
+  objectiveTotal+=groups[size].length*weight;
+  for(let i=0;i<groups[size].length;i+=32){
+   const word=wordWeights.length;
+   wordWeights.push(weight);
+   for(let bit=0;bit<32&&i+bit<groups[size].length;bit++){
+    targets.push({draw:groups[size][i+bit],word,flag:1<<bit});
+   }
+  }
+ }
+ const words=wordWeights.length;
  const masks=candidates.map(mask=>{
   const covered=new Uint32Array(words);
-  for(const [index,draw] of scenarios.entries()){
-   if(popcount32(mask&draw)>=minimum)covered[index>>>5]|=1<<(index&31);
+  for(const {draw,word,flag} of targets){
+   if(popcount32(mask&draw)>=minimum)covered[word]|=flag;
   }
   return covered;
  });
  const grids=candidates.map(mask=>selection.filter((_,index)=>mask&(1<<index)));
- const upperBound=Math.min(scenarios.length,masks.map(mask=>mask.reduce((sum,word)=>sum+popcount32(word),0))
+ const weightOf=mask=>mask.reduce((sum,value,word)=>sum+popcount32(value)*wordWeights[word],0);
+ const upperBound=Math.min(objectiveTotal,masks.map(weightOf)
   .sort((a,b)=>b-a).slice(0,budget).reduce((sum,n)=>sum+n,0));
  const dateCounts=grids.map(grid=>grid.filter(number=>number<=31).length);
  const covered=new Uint32Array(words);
  let chosen=[];
  let count=0;
  const baseOrder=[...bases,...selection.filter(n=>!bases.includes(n))];
- const certified=selection.length===7&&minimum===3?[[0,1,2,3,4]]:
+ const certified=ordinary?null:selection.length===7&&minimum===3?[[0,1,2,3,4]]:
   selection.length===7&&minimum===4&&bases.length<=1&&budget>=3?
    [[0,1,2,3,4],[0,1,2,5,6],[0,3,4,5,6]]:null;
  if(certified){
   const indices=certified.map(row=>candidates.indexOf(row.reduce((mask,i)=>mask|(1<<selection.indexOf(baseOrder[i])),0)));
   for(const index of indices)for(let word=0;word<words;word++)covered[word]|=masks[index][word];
-  count=covered.reduce((sum,word)=>sum+popcount32(word),0);
+  count=weightOf(covered);
   chosen=indices;
  }
- while(chosen.length<budget&&count<scenarios.length){
+ while(chosen.length<budget&&count<upperBound){
   let best=-1, gain=0;
   for(const [index,mask] of masks.entries()){
    let additional=0;
-   for(let word=0;word<words;word++)additional+=popcount32(mask[word]&~covered[word]);
+   for(let word=0;word<words;word++)additional+=popcount32(mask[word]&~covered[word])*wordWeights[word];
    if(additional>gain||(additional>0&&additional===gain&&dateCounts[index]<dateCounts[best])){
     best=index;
     gain=additional;
@@ -915,7 +971,7 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true)
   for(let first=0;first<masks.length-1&&count<upperBound;first++){
    for(let second=first+1;second<masks.length&&count<upperBound;second++){
     let pairCount=0;
-    for(let word=0;word<words;word++)pairCount+=popcount32(masks[first][word]|masks[second][word]);
+    for(let word=0;word<words;word++)pairCount+=popcount32(masks[first][word]|masks[second][word])*wordWeights[word];
     if(pairCount>count){
      chosen=[first,second];
      count=pairCount;
@@ -923,14 +979,14 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true)
    }
   }
  }
- if(!exact&&anneal&&count<scenarios.length&&chosen.length&&chosen.length<candidates.length){
+ if(!exact&&anneal&&count<upperBound&&chosen.length&&chosen.length<candidates.length){
   const randomIndex=cryptographicSample().index;
   const entropy=new Uint32Array(1);
   const seed=chosen.slice(),seedCount=count;
   const union=new Uint32Array(words);
-  for(let restart=0;restart<4&&count<scenarios.length;restart++){
+  for(let restart=0;restart<4&&count<upperBound;restart++){
    let current=(restart%2?chosen:seed).slice(),currentCount=restart%2?count:seedCount;
-   for(let step=0;step<1250&&count<scenarios.length;step++){
+   for(let step=0;step<1250&&count<upperBound;step++){
     const position=randomIndex(current.length), candidate=randomIndex(candidates.length);
     if(current.includes(candidate))continue;
     const trial=current.slice();
@@ -939,9 +995,8 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true)
     for(const index of trial){
      for(let word=0;word<words;word++)union[word]|=masks[index][word];
     }
-    let trialCount=0;
-    for(const word of union)trialCount+=popcount32(word);
-    const temperature=Math.max(.25,scenarios.length*.008*(1-step/1250));
+    const trialCount=weightOf(union);
+    const temperature=Math.max(.25,upperBound*.008*(1-step/1250));
     crypto.getRandomValues(entropy);
     if(trialCount>=currentCount||entropy[0]/2**32<Math.exp((trialCount-currentCount)/temperature)){
      current=trial;
@@ -954,18 +1009,14 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true)
    }
   }
  }
- // Complete each intersection with the selection using balls outside it.
- const outside=maximum-selection.length;
- const completions=[1];
- for(let k=1;k<=5-minimum;k++)completions[k]=completions[k-1]*(outside-k+1)/k;
- let ordinaryCovered=count;
- for(let mask=0;mask<2**selection.length;mask++){
-  const inside=popcount32(mask);
-  if(inside>=minimum&&inside<5&&chosen.some(index=>popcount32(mask&candidates[index])>=minimum)){
-   ordinaryCovered+=completions[5-inside];
-  }
+ let conditionalCovered=0,ordinaryCovered=0;
+ for(let size=minimum;size<=5;size++){
+  const matches=groups[size].filter(draw=>chosen.some(index=>popcount32(draw&candidates[index])>=minimum)).length;
+  ordinaryCovered+=matches*combinationsCount(maximum-selection.length,5-size);
+  if(size===5)conditionalCovered=matches;
  }
- return {grids:chosen.map(index=>grids[index]),covered:count,total:scenarios.length,ordinaryCovered,optimalCoverage:exact||count===upperBound,exact,certified:Boolean(certified&&count===scenarios.length)};
+ return {grids:chosen.map(index=>grids[index]),covered:conditionalCovered,total:scenarios.length,ordinaryCovered,
+  optimalCoverage:exact||count===upperBound,exact,certified:Boolean(certified&&conditionalCovered===scenarios.length)};
 }
 
 function reducerBudget(game){
@@ -1012,7 +1063,8 @@ async function showReducedGrids(event){
   if(!globalThis.crypto?.getRandomValues)throw Error('Le générateur sécurisé est indisponible.');
   const {price,budget,cap}=reducerBudget(game);
   const anneal=$('reducedMethod').value==='anneal';
-  const result=reduceGrids(numbers,minimum,budget,maximum,bases,anneal);
+  const ordinary=$('reducedObjective').value==='ordinary';
+  const result=reduceGrids(numbers,minimum,budget,maximum,bases,anneal,ordinary);
   const method=result.certified?'Matrice vérifiée':result.exact?'Recherche exhaustive':anneal?'Recuit simulé':'Calcul rapide';
   const extras=[];
   for(let i=1;i<=(loto?10:12);i++){
@@ -1046,7 +1098,8 @@ async function showReducedGrids(event){
   meter.setAttribute('aria-label','Couverture des scénarios dans ta sélection');
   summary.append(meter);
   if(cap!==null)summary.append(' Budget restant : '+euroAmount((cap-rows.length*Math.round(price*100))/100)+'.');
-  if(result.optimalCoverage)summary.append(' Couverture maximale prouvée dans ce budget pour les tirages compris dans la sélection.');
+  summary.append(ordinary?' Objectif d’optimisation : tirage ordinaire.':' Objectif d’optimisation : tirages compris dans la sélection.');
+  if(result.optimalCoverage)summary.append(' Optimum prouvé pour cet objectif et ce budget.');
   const odds=document.createElement('p');
   odds.textContent='Sur un tirage ordinaire, probabilité d’obtenir '+target+' : '+
    percent.format(result.ordinaryCovered/allDraws)+'. Ce calcul porte sur les boules principales.';
@@ -1067,9 +1120,9 @@ async function showReducedGrids(event){
   });
   const comparison=document.createElement('p');
   if(bases.length){
-   const reference=reduceGrids(numbers,minimum,rows.length,maximum,[],false);
+   const reference=reduceGrids(numbers,minimum,rows.length,maximum,[],false,ordinary);
    const currency=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
-   const cost=count=>priceText?' · '+currency.format(count*price):'';
+   const cost=count=>' · '+currency.format(count*price);
    comparison.textContent='Comparaison à une même limite de '+rows.length+' grille(s). '+
     'Avec bases : '+percent.format(result.covered/result.total)+' dans la sélection, '+
     percent.format(result.ordinaryCovered/allDraws)+' sur un tirage ordinaire'+cost(rows.length)+'. '+
@@ -1079,7 +1132,7 @@ async function showReducedGrids(event){
   }
   output.replaceChildren(summary,odds,list,download,
    gridReceiptButton(game,'Système réducteur',rows.map(({grid,extra})=>({numbers:grid,extras:extra})),
-    {selection:numbers,bases,minimum,budget,method}));
+    {selection:numbers,bases,minimum,budget,method,objective:ordinary?'ordinary':'selection'}));
   if(bases.length)output.append(comparison);
   const grids=rows.map(({grid,extra})=>({game,numbers:grid,extras:extra}));
   const jackpot=document.createElement('p');
@@ -1591,7 +1644,7 @@ async function showArchiveAudit(event,online=false){
    gaps:result.main.stats.map(item=>item.gap??result.sample.length),
    cutoff:result.sample[0].date
   });
-  for(const strategy of ['cold','hot'])$('quickStrategy').querySelector('option[value="'+strategy+'"]').disabled=false;
+  updateQuickStrategy();
   $('quickArchiveStatus').textContent='Fréquences et retards disponibles pour : '+[...quickArchives.keys()]
    .map(game=>game==='loto'?'LOTO':'EuroMillions').join(', ')+'. Archives conservées pendant cette session.';
   const pairs=Array.from({length:archive.maximum+1},()=>new Uint32Array(archive.maximum+1));
@@ -2610,6 +2663,7 @@ function setActiveGame(game){
   if(field.value!==game){field.value=game;field.dispatchEvent(new Event('change'));}
  }
  updateGroupQuote();
+ updateQuickStrategy();
 }
 document.querySelectorAll('[data-game]').forEach(button=>button.addEventListener('click',()=>{
  setActiveGame(button.dataset.game);
@@ -2617,7 +2671,13 @@ document.querySelectorAll('[data-game]').forEach(button=>button.addEventListener
 }));
 $('quickStrategy').addEventListener('change',updateQuickStrategy);
 function updateQuickStrategy(){
- const jackpot=$('quickStrategy').value==='jackpot';
+ const field=$('quickStrategy');
+ const history=quickArchives.has(activeGame);
+ for(const option of field.options){
+  if(option.value==='cold'||option.value==='hot')option.disabled=!history;
+ }
+ if(field.selectedOptions[0]?.disabled)field.value='antishare';
+ const jackpot=field.value==='jackpot';
  $('quickSearchDepth').disabled=jackpot||$('quickStrategy').value==='coverage';
  $('quickCoverMain').disabled=jackpot;
  $('quickCoverExtras').disabled=jackpot;
