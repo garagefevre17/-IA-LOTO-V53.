@@ -67,3 +67,25 @@ assert.equal(period.pending,1);
 assert.deepEqual([...dashboard.ticketDateRange('week','','',new Date('2026-12-03T08:00:00Z'))],['2026-11-30','2026-12-03']);
 assert.deepEqual([...dashboard.ticketDateRange('month','','',new Date('2026-12-03T08:00:00Z'))],['2026-12-01','2026-12-03']);
 assert.equal(dashboard.normalizeTicketReference('  abc 123 '),'ABC123');
+
+const ticketImport=vm.runInNewContext(journal+source.slice(
+ source.indexOf('function ticketBalance('),source.indexOf('function ticketGrid(')
+)+'\n({prepareTicketImport,restoreTicketBackup,prepareJournalImport,ticketTotals})');
+const input={game:'loto',date:'2026-12-02',time:'17:12',stake:1900,gain:0};
+const batch=tickets=>({format:'ia-loto-bilans-v1',tickets});
+const distinct=ticketImport.prepareTicketImport(batch([input,{...input,stake:1300}]),[]);
+assert.equal(distinct.length,2);
+assert.equal(ticketImport.prepareTicketImport(batch([input]),distinct).length,2);
+const corrected=ticketImport.prepareTicketImport(batch([{...input,gain:730}]),distinct,()=> 'replace');
+assert.equal(corrected.length,2);
+assert.equal(corrected[0].gains.total,730);
+const both=ticketImport.prepareTicketImport(batch([input]),corrected,()=> 'add');
+assert.equal(new Set(both.map(row=>row.id)).size,3);
+const restoredBackup=ticketImport.prepareJournalImport(
+ {format:'ia-loto-journaux-v3',manual:[manual],automatic:[automatic],tickets:corrected},[],[],[]
+);
+assert.equal(restoredBackup.tickets.length,2);
+assert.equal(ticketImport.ticketTotals(restoredBackup.tickets).settledNet,-2470);
+assert.throws(()=>ticketImport.restoreTicketBackup([{...corrected[0],stake:-1}],[]),/invalide/);
+assert.throws(()=>ticketImport.restoreTicketBackup(corrected,distinct),/conflit/);
+console.log('ULTRA : collisions à la même minute, correction des gains et sauvegarde des tickets vérifiées.');
