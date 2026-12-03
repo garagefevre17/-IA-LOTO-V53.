@@ -116,6 +116,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <label class="label" for="quickStrategy">Stratégie de sélection</label>
  <select id="quickStrategy" aria-describedby="quickStrategyNote">
   <option value="antishare" selected>Anti-partage · privilégier les numéros au-dessus de 31</option>
+  <option value="jackpot">Jackpot · aléatoire uniforme, sans doublons</option>
   <option value="coverage">Couverture du lot</option>
   <option value="balanced">Équilibrée · parité, somme et entropie</option>
   <option value="cold" disabled>Pondération des retards · importer un CSV FDJ</option>
@@ -382,6 +383,15 @@ function mainMatchOdds(max, grids, extraKeys, loto){
 }
 const quickArchives=new Map();
 const jackpotDenominator={loto:19068840,euromillions:139838160};
+function jackpotSummary(game,grids){
+ const key=values=>values.slice().sort((a,b)=>a-b).join(',');
+ const distinct=new Set(grids.map(({numbers,extras})=>key(numbers)+'|'+key(extras))).size;
+ const total=jackpotDenominator[game];
+ const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:4});
+ const target=game==='loto'?'5 numéros + Chance':'5 numéros + 2 étoiles';
+ return 'Jackpot ('+target+') sur un tirage · '+distinct+' / '+total.toLocaleString('fr-FR')+
+  ' ('+percent.format(distinct/total)+').';
+}
 let activeGame='loto';
 let groupLot=null;
 let simulationLot=[];
@@ -664,13 +674,13 @@ function randomGrid(game){
   output.textContent='Importe un CSV FDJ de ce jeu dans Audit FDJ pour utiliser cette stratégie.';
   return;
  }
- const spread=$('quickCoverExtras').checked;
+ const spread=strategy!=='jackpot'&&$('quickCoverExtras').checked;
  const possibleExtras=[];
  for(let first=1;first<=extraMax;first++){
   if(loto)possibleExtras.push([first]);
   else for(let second=first+1;second<=extraMax;second++)possibleExtras.push([first,second]);
  }
- const spreadMain=$('quickCoverMain').checked;
+ const spreadMain=strategy!=='jackpot'&&$('quickCoverMain').checked;
  const pastCombinations=new Set();
  if(archive)for(const key of archive.combinations)pastCombinations.add(key);
  function spreadNumbers(usage){
@@ -715,7 +725,7 @@ function randomGrid(game){
   return {lines,covered,mainGrids,extraKeys,metrics,entropy,antiShare,balance,gapScore};
  }
  let lot=buildLot();
- if(strategy!=='coverage'){
+ if(strategy!=='coverage'&&strategy!=='jackpot'){
   const score=lot=>strategy==='antishare'?lot.antiShare/100+lot.entropy/2:
    strategy==='balanced'?lot.entropy/2-lot.balance:lot.gapScore;
   for(let i=1;i<4;i++){
@@ -726,7 +736,6 @@ function randomGrid(game){
  const {covered}=lot;
  const main=mainMatchOdds(max,lot.mainGrids,lot.extraKeys,loto);
  const label=loto?'LOTO':'EuroMillions';
- const total=jackpotDenominator[game];
  const format=new Intl.NumberFormat('fr-FR');
  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:4});
  const title=document.createElement('strong');
@@ -743,7 +752,6 @@ function randomGrid(game){
   list.append(item);
  }
  const odds=document.createElement('p');
- odds.textContent='Jackpot sur un même tirage : '+count+' / '+format.format(total)+' (environ '+percent.format(count/total)+').';
  const coverage=document.createElement('p');
  const extraTotal=loto?10:66;
  const outcome=loto?'Toucher le numéro Chance':'Trouver les deux étoiles sur une grille';
@@ -757,7 +765,8 @@ function randomGrid(game){
  paid.textContent='Au moins un lot payé au tirage principal : '+percent.format(main.paid)+
   '. Hors codes, My Million et options. Un lot payé peut être inférieur au coût total des grilles.';
  const grids=lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
- output.replaceChildren(title,list,paid,matches,coverage,odds,
+ odds.textContent=jackpotSummary(game,grids);
+ output.replaceChildren(title,odds,list,paid,matches,coverage,
   gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras},index)=>({numbers,extras,...lot.metrics[index]})),
    {spreadMain,spreadExtras:spread,strategy,...(historical?{archiveCutoff:archive.cutoff}:{})}));
  setSimulationLot(grids);
@@ -979,6 +988,9 @@ async function showReducedGrids(event){
     {selection:numbers,bases,minimum,budget,method}));
   if(bases.length)output.append(comparison);
   const grids=rows.map(({grid,extra})=>({game,numbers:grid,extras:extra}));
+  const jackpot=document.createElement('p');
+  jackpot.textContent=jackpotSummary(game,grids);
+  odds.after(jackpot);
   if($('quickSimRun'))setSimulationLot(grids,price);
   globalThis.LotoGridExport?.attach(output,grids);
   attachGridSave(output,grids);
@@ -2403,8 +2415,7 @@ $('groupBudgetForm').addEventListener('submit',event=>{
    list.append(item);
   }
   const odds=document.createElement('p');
-  odds.textContent='Jackpot pour le groupe : '+grids.length+' / '+jackpotDenominator[game].toLocaleString('fr-FR')+
-   ' au même tirage. Les gains sont partagés entre les joueurs.';
+  odds.textContent=jackpotSummary(game,grids)+' Les gains sont partagés entre les joueurs.';
   setSimulationLot(grids,quote.price/100);
   groupLot={grids,price:quote.price,players:quote.players};
   output.replaceChildren(odds,list);
@@ -2428,6 +2439,16 @@ document.querySelectorAll('[data-game]').forEach(button=>button.addEventListener
  setActiveGame(button.dataset.game);
  savePreference('game',activeGame);
 }));
+$('quickStrategy').addEventListener('change',updateQuickStrategy);
+function updateQuickStrategy(){
+ const jackpot=$('quickStrategy').value==='jackpot';
+ $('quickCoverMain').disabled=jackpot;
+ $('quickCoverExtras').disabled=jackpot;
+ $('quickStrategyNote').textContent=jackpot?
+  'Chaque combinaison complète est tirée au hasard avec la même probabilité. Les doublons sont écartés dans le lot. Aucun avantage prédictif.':
+  'Le moteur évalue la couverture du lot retenu. Aucun avantage prédictif ni effet sur le partage des gains n’est démontré.';
+}
+updateQuickStrategy();
 $('generateExpress').addEventListener('click',()=>{
  try{randomGrid(activeGame);}
  catch(error){$('quickGridOutput').textContent=error.message;}
