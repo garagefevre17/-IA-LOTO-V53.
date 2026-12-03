@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-v210-import-bilans';
+const CACHE='ia-loto-ultra-v210-lien-bilans';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',

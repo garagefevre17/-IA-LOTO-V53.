@@ -2157,20 +2157,46 @@ function wireTickets(){
  form.addEventListener('change',toggles);
  $('ticketFilters').addEventListener('change',render);
  $('ticketNew').addEventListener('click',reset);
+ function importTicketPayload(payload){
+  const previous=readTickets(), next=prepareTicketImport(payload,previous);
+  const count=next.length-previous.length;
+  if(count)(window.LotoVault||localStorage).setItem(ticketKey,JSON.stringify(next));
+  render();
+  status.textContent=count?count+' ticket(s) importé(s) sur cet appareil.':'Aucun nouveau ticket dans cet import.';
+ }
  $('ticketImport').addEventListener('change',async event=>{
   const field=event.currentTarget, file=field.files[0];
   if(!file)return;
   try{
    if(file.size>100000)throw Error('Le fichier de bilans dépasse 100 Ko.');
-   const payload=JSON.parse(await file.text());
-   const previous=readTickets(), next=prepareTicketImport(payload,previous);
-   const count=next.length-previous.length;
-   if(count)(window.LotoVault||localStorage).setItem(ticketKey,JSON.stringify(next));
-   render();
-   status.textContent=count?count+' ticket(s) importé(s) sur cet appareil.':'Aucun nouveau ticket dans ce fichier.';
+   importTicketPayload(JSON.parse(await file.text()));
   }catch(error){status.textContent=error.message;}
   finally{field.value='';}
  });
+ async function importTicketLink(){
+  const fragment=location.hash;
+  const prefix='#my-grids?bilans=';
+  if(!fragment.startsWith(prefix))return;
+  if(await window.LotoVault?.ready)return;
+  if(location.hash!==fragment)return;
+  history.replaceState(null,'','#my-grids');
+  selectTab('my-grids');
+  const panel=form.closest('details.card');
+  panel.open=true;
+  try{
+   const encoded=fragment.slice(prefix.length);
+   if(encoded.length>16000)throw Error('Le lien contient trop de données.');
+   const tickets=encoded.split('~').map(line=>{
+    const [date,time,code,stake,gain,...extra]=line.split(',');
+    if(extra.length||!/^\d+$/.test(stake??'')||!/^\d+$/.test(gain??''))throw Error('Lien de bilans invalide.');
+    return {date,time,game:{L:'loto',E:'euromillions'}[code],stake:Number(stake),gain:Number(gain)};
+   });
+   importTicketPayload({format:'ia-loto-bilans-v1',tickets});
+  }catch(error){status.textContent=error.message;}
+  status.scrollIntoView({block:'center'});
+ }
+ window.addEventListener('hashchange',importTicketLink);
+ document.addEventListener('DOMContentLoaded',importTicketLink);
  form.addEventListener('submit',event=>{
   event.preventDefault();
   try{
