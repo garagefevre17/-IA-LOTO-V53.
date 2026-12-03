@@ -84,6 +84,15 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 .ticket-group h3{margin:0}.ticket-group-total{margin:6px 0;font-weight:650}
 .lot-risk{padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin:10px 0}
 .lot-risk p{margin:6px 0}
+.risk-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+.risk-metrics div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.risk-metrics dt{color:var(--muted);font-size:.82rem;line-height:1.3}
+.risk-metrics dd{margin:3px 0 0;font-size:1.12rem;font-weight:750;font-variant-numeric:tabular-nums}
+.lot-risk a{display:inline-block;padding:8px 0}
+#quickSimReference{margin:8px 0}
+#quickSimReference a{display:inline-block;padding:6px 0}
+#quickGrids details{margin-top:9px}
+@media(min-width:700px){.risk-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .grid-metrics{display:block;color:var(--muted);margin:.2rem 0 .6rem}
 .frequency-heatmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;margin:10px 0}
 .frequency-heatmap span{text-align:center;border:1px solid var(--line);border-radius:4px;padding:4px}
@@ -123,13 +132,6 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 </nav>
 <main>
 <section class="page" id="p-home">
-<div class="card">
- <h2>Derniers tirages disponibles</h2>
- <p class="note">Repère indicatif en heure de Paris : résultat attendu à partir de 20 h, archive signalée en retard à partir de 23 h si le résultat manque.</p>
- <div id="latestDraws" role="status">Chargement des archives…</div>
- <button class="btn" id="latestRefresh" type="button">Actualiser les tirages</button>
- <p class="note" id="latestRefreshStatus" role="status"></p>
-</div>
 <div class="card" id="quickGrids">
  <h2 id="expressHeading">Générateur multicritère · LOTO</h2>
  <p class="note">L’anti-partage privilégie les grilles avec moins de dates et de suites. Son effet sur le partage d’un gain reste inconnu.</p>
@@ -156,18 +158,26 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <option value="hot" disabled>Pondération des fréquences · analyser une archive FDJ</option>
  </select>
  </div>
- <div>
-  <label class="label" for="quickSearchDepth">Lots candidats à comparer</label>
-  <select id="quickSearchDepth"><option value="4">4 lots</option><option value="32">32 lots</option><option value="128">128 lots</option></select>
  </div>
- </div>
+ <details>
+ <summary>Options de répartition et de calcul</summary>
+ <label class="label" for="quickSearchDepth">Lots candidats à comparer</label>
+ <select id="quickSearchDepth"><option value="4">4 lots</option><option value="32">32 lots</option><option value="128">128 lots</option></select>
  <label><input type="checkbox" id="quickCoverMain" checked> Répartir les numéros principaux entre les grilles</label>
  <label><input type="checkbox" id="quickCoverExtras" checked> Répartir les numéros Chance et les paires d’étoiles</label>
  <p class="note" id="quickStrategyNote">Le moteur compare plusieurs lots selon le mode choisi, puis calcule la couverture du lot retenu. Aucun avantage prédictif ni effet sur le partage des gains n’est démontré.</p>
  <p class="note" id="quickArchiveStatus" role="status"></p>
+ </details>
  <button type="button" class="btn" id="generateExpress">Générer mes grilles LOTO</button>
  <div class="status" id="quickGridOutput" role="status">Lance la synthèse pour afficher les grilles et leurs scores.</div>
 </div>
+<details class="card" id="latestDrawCard">
+ <summary>Derniers tirages disponibles</summary>
+ <p class="note">Repère indicatif en heure de Paris : résultat attendu à partir de 20 h, archive signalée en retard à partir de 23 h si le résultat manque.</p>
+ <div id="latestDraws" role="status">Chargement des archives…</div>
+ <button class="btn" id="latestRefresh" type="button">Actualiser les tirages</button>
+ <p class="note" id="latestRefreshStatus" role="status"></p>
+</details>
 <details class="card">
  <summary>Installer sur l’écran d’accueil</summary>
  <p>Ouvre <a href="https://garagefevre17.github.io/-IA-LOTO-V53./">IA LOTO ULTRA</a> dans le navigateur de ton téléphone.</p>
@@ -267,16 +277,20 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <div class="card">
   <h2>Simulation Monte-Carlo</h2>
   <p class="note">Teste le dernier lot sur des tirages indépendants simulés. Le calcul se lance en arrière-plan sur les navigateurs compatibles.</p>
+  <p id="quickSimReference" class="note" role="status">Le barème sera choisi selon le jeu du lot.</p>
+  <button id="quickSimUseReference" class="btn alt" type="button" disabled>Charger le barème FDJ de référence</button>
   <details>
-   <summary>Estimer le retour sur mise avec ou sans jackpot</summary>
+   <summary>Modifier le barème ou estimer le retour théorique</summary>
+   <label for="quickSimPayouts">Gains par rang en euros</label>
+   <textarea id="quickSimPayouts" rows="4" disabled aria-describedby="quickSimPayoutHelp"></textarea>
+   <p class="note" id="quickSimPayoutHelp">Une ligne par rang, par exemple 0 1 2,20 pour le LOTO. Les rangs omis valent zéro.</p>
+   <hr>
+   <p class="note">Estimer le retour sur mise avec ou sans jackpot.</p>
    <label for="jackpotAmount">Jackpot annoncé en euros (facultatif)</label>
    <input id="jackpotAmount" type="number" inputmode="decimal" min="1" max="1000000000" step="1">
    <p class="note">Le jackpot est saisi manuellement. Sans barème, seul son apport au retour est calculé. Le partage reste une hypothèse.</p>
    <button id="quickReturnRun" class="btn alt" type="button" disabled>Calculer le retour théorique</button>
    <p id="quickReturnOutput" role="status"></p>
-   <p class="note">Renseigne les gains par rang en euros. Une ligne par rang : bons numéros, bons compléments, gain. Exemple LOTO : 0 1 2,20. Les rangs omis valent zéro dans ce scénario.</p>
-   <label for="quickSimPayouts">Barème hypothétique</label>
-   <textarea id="quickSimPayouts" rows="4"></textarea>
    <label for="jackpotShare">Fraction du jackpot reçue si gagnant (en %, hypothèse)</label>
    <input id="jackpotShare" type="number" min="0.01" max="100" step="0.01" value="100">
   </details>
@@ -475,12 +489,43 @@ function cryptographicSample(){
  return take;
 }
 
+const payoutReferences={
+ "loto": {
+  "date": "02/12/2026",
+  "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afp6",
+  "rates": "5 0 171160,60\n4 1 7342,60\n4 0 517,70\n3 1 73,80\n3 0 24,70\n2 1 13,70\n2 0 5,10\n1 1 2,20\n0 1 2,20"
+ },
+ "euromillions": {
+  "date": "01/12/2026",
+  "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6",
+  "rates": "5 1 178976,80\n5 0 17927,00\n4 2 1116,70\n4 1 100,20\n3 2 65,00\n4 0 26,60\n2 2 16,50\n3 1 9,40\n3 0 6,70\n1 2 8,30\n2 1 5,10\n2 0 3,10"
+ }
+};
+const payoutDrafts=new Map();
+
+function displayPayoutDraft(game){
+ const reference=payoutReferences[game];
+ const draft=payoutDrafts.get(game);
+ const field=$('quickSimPayouts'), note=$('quickSimReference');
+ field.disabled=false;
+ field.value=draft??reference.rates;
+ const link=document.createElement('a');
+ link.href=reference.url;
+ link.textContent='Archive FDJ';
+ note.replaceChildren(draft===undefined||draft===reference.rates?
+  'Barème FDJ du '+reference.date+' utilisé comme scénario. Les gains varient selon le tirage. ':
+  'Barème personnalisé · Référence FDJ disponible pour le '+reference.date+'. ',link);
+ $('quickSimUseReference').disabled=field.value===reference.rates;
+}
+
 function setSimulationLot(grids,price=basicGridPrice[grids[0].game],risk=null){
+ if(simulationRisk&&simulationRisk!==risk)simulationRisk.button.disabled=false;
  simulationRisk=risk;
  $('quickReturnRun').disabled=!grids.length;
  $('quickReturnOutput').textContent='';
  simulationLot=grids;
  simulationPrice=price;
+ displayPayoutDraft(grids[0].game);
  $('groupOutput').textContent='Lot disponible : '+grids.length+' grille(s).';
  const stake=$('quickSimStake');
  if(stake)stake.textContent=grids.length+' grille(s) · Mise par tirage : '+euroAmount(price*grids.length)+'.';
@@ -582,10 +627,13 @@ function runSimulationWorker(input){
 async function simulateQuickLot(){
  const button=$('quickSimRun'),output=$('quickSimOutput');
  const grids=simulationLot;
- if(!grids.length)return;
+ if(!grids.length||button.disabled)return;
  button.disabled=true;
  output.textContent='Simulation en cours…';
- if(simulationRisk)simulationRisk.textContent='Estimation en cours. Un barème est requis pour calculer la récupération de la mise.';
+ if(simulationRisk){
+  simulationRisk.status.textContent='Estimation en cours…';
+  simulationRisk.button.disabled=true;
+ }
  try{
   const started=performance.now();
   const loto=grids[0].game==='loto';
@@ -593,6 +641,8 @@ async function simulateQuickLot(){
   const masks=maskGrids(grids);
   const stake=Math.round(simulationPrice*100)*grids.length;
   const payouts=readRankPayouts(loto);
+  const reference=payoutReferences[grids[0].game];
+  const payoutLabel=$('quickSimPayouts').value===reference.rates?'Barème FDJ du '+reference.date:'Barème personnalisé';
   const trials=Number($('quickSimTrials').value);
   if(![50000,500000].includes(trials))throw Error('Choisis le nombre de tirages à simuler.');
   const rankPayout=new Float64Array(18);
@@ -618,7 +668,7 @@ async function simulateQuickLot(){
   exactJackpot.textContent=jackpotSummary(grids[0].game,grids)+' Probabilité exacte, indépendante de la simulation.';
   output.append(exactJackpot);
   if(simulationRisk&&!payouts.size){
-   simulationRisk.textContent='Ajoute un barème et relance Monte-Carlo pour estimer la récupération de la mise.';
+   simulationRisk.status.textContent='Ajoute un barème et relance l’estimation.';
   }
   if(payouts.size){
    const entries=[...distribution].sort(([a],[b])=>a-b);
@@ -631,7 +681,7 @@ async function simulateQuickLot(){
    }
    const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2});
    const result=document.createElement('p');
-   result.textContent='Barème hypothétique hors jackpot · Retour brut moyen '+euroAmount(returned/trials/100)+
+   result.textContent=payoutLabel+' · Scénario hors jackpot · Retour brut moyen '+euroAmount(returned/trials/100)+
     ' · Médiane '+percentile(.5)+' · P90 '+percentile(.9)+' · P99 '+percentile(.99)+
     ' · Mise récupérée '+percent.format(recovered/trials)+' · Bénéfice net '+percent.format(profitable/trials)+'.';
    const exportButton=document.createElement('button');
@@ -666,9 +716,9 @@ async function simulateQuickLot(){
    output.append(edge);
    if(simulationRisk){
     const interval=wilson95(recovered,trials).map(value=>percent.format(value)).join(' à ');
-    simulationRisk.textContent='Sous le barème utilisé, hors jackpot, codes et options · Mise récupérée : '+
-     percent.format(recovered/trials)+' (intervalle de simulation à 95 % : '+interval+
-     ') · Résultat net moyen théorique : '+euroAmount((expectedPerGrid*grids.length-stake)/100)+'.';
+    simulationRisk.refund.textContent=percent.format(recovered/trials);
+    simulationRisk.net.textContent=euroAmount((expectedPerGrid*grids.length-stake)/100);
+    simulationRisk.status.textContent=payoutLabel+' · Hors jackpot, codes et options. Intervalle à 95 % pour la mise récupérée : '+interval+'.';
    }
   }
   const timing=document.createElement('p');
@@ -678,10 +728,13 @@ async function simulateQuickLot(){
  }catch(error){
   if(grids===simulationLot){
    output.textContent=error.message;
-   if(simulationRisk)simulationRisk.textContent='Estimation indisponible. Voir le détail dans Monte-Carlo.';
+   if(simulationRisk)simulationRisk.status.textContent='Estimation indisponible. '+error.message;
   }
  }finally{
-  if(grids===simulationLot)button.disabled=false;
+  if(grids===simulationLot){
+   button.disabled=false;
+   if(simulationRisk)simulationRisk.button.disabled=false;
+  }
  }
 }
 
@@ -855,26 +908,49 @@ function randomGrid(game){
   ' · Au moins un bon numéro dans le lot : '+percent.format(main.one)+
   ' · Au moins deux bons numéros sur une même grille : '+percent.format(main.two)+
   '.';
- const paid=document.createElement('p');
- paid.textContent='Au moins un lot payé au tirage principal : '+percent.format(main.paid)+
-  '. Hors codes, My Million et options.';
  const grids=lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
  odds.textContent=jackpotSummary(game,grids);
- const riskPanel=document.createElement('div');
+ odds.className='note';
+ const riskPanel=document.createElement('section');
  riskPanel.className='lot-risk';
- const stakeLine=document.createElement('p');
- stakeLine.textContent='Mise du lot : '+euroAmount(basicGridPrice[game]*grids.length)+' au tarif de base.';
- const risk=document.createElement('p');
- risk.setAttribute('role','status');
- risk.textContent='Ajoute un barème et lance Monte-Carlo pour estimer la récupération de la mise.';
+ riskPanel.setAttribute('aria-label','Coût et risque du lot');
+ const metrics=document.createElement('dl');
+ metrics.className='risk-metrics';
+ function metric(label,value){
+  const cell=document.createElement('div'),term=document.createElement('dt'),data=document.createElement('dd');
+  term.textContent=label;
+  data.textContent=value;
+  cell.append(term,data);
+  metrics.append(cell);
+  return data;
+ }
+ metric('Mise au tarif de base',euroAmount(basicGridPrice[game]*grids.length));
+ metric('Au moins un lot',percent.format(main.paid));
+ const refund=metric('Mise récupérée, estimée','—');
+ const net=metric('Résultat net moyen','—');
+ const status=document.createElement('p');
+ status.className='note';
+ status.setAttribute('role','status');
+ status.textContent='Tirage principal. Le retour est estimé hors jackpot, codes et options, avec le barème du '+payoutReferences[game].date+' ou ton barème personnalisé.';
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='btn';
+ button.textContent='Estimer la récupération de ma mise';
+ const risk={refund,net,status,button};
+ const selectLot=()=>{
+  if(simulationLot!==grids)setSimulationLot(grids,basicGridPrice[game],risk);
+ };
+ button.addEventListener('click',()=>{
+  selectLot();
+  refund.textContent=net.textContent='—';
+  simulateQuickLot();
+ });
  const riskLink=document.createElement('a');
  riskLink.href='#simulation';
- riskLink.textContent='Estimer le risque de ce lot';
- riskLink.addEventListener('click',()=>{
-  if(simulationLot!==grids)setSimulationLot(grids,basicGridPrice[game],risk);
- });
- riskPanel.append(stakeLine,paid,risk,riskLink);
- output.replaceChildren(title,odds,riskPanel,list,matches,coverage,
+ riskLink.textContent='Barème et simulation détaillée';
+ riskLink.addEventListener('click',selectLot);
+ riskPanel.append(metrics,odds,button,riskLink,status);
+ output.replaceChildren(title,riskPanel,list,matches,coverage,
   gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras},index)=>({numbers,extras,...lot.metrics[index]})),
    {spreadMain,spreadExtras:spread,strategy,candidates,...(historical?{archiveCutoff:archive.cutoff}:{})}));
  setSimulationLot(grids,basicGridPrice[game],risk);
@@ -2704,6 +2780,21 @@ $('reducedForm').addEventListener('submit',showReducedGrids);
 $('reducedForm').addEventListener('input',()=>{$('reducedOutput').textContent='Recalcule la couverture après modification.';});
 $('quickSimRun').addEventListener('click',simulateQuickLot);
 $('quickReturnRun').addEventListener('click',theoreticalReturn);
+$('quickSimUseReference').addEventListener('click',()=>{
+ const game=simulationLot[0]?.game;
+ if(!game)return;
+ payoutDrafts.delete(game);
+ displayPayoutDraft(game);
+ $('quickReturnOutput').textContent='';
+});
+$('quickSimPayouts').addEventListener('input',()=>{
+ const game=simulationLot[0]?.game;
+ if(!game)return;
+ payoutDrafts.set(game,$('quickSimPayouts').value);
+ // Keep the text field and its caret intact while updating the source label.
+ $('quickSimReference').textContent='Barème personnalisé.';
+ $('quickSimUseReference').disabled=false;
+});
 for(const id of ['quickSimPayouts','jackpotShare','jackpotAmount']){
  $(id).addEventListener('input',()=>{$('quickReturnOutput').textContent='';});
 }

@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-v400-risque-couverture';
+const CACHE='ia-loto-ultra-v400-baremes-fdj';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',
