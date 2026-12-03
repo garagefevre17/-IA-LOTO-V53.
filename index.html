@@ -196,6 +196,17 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <p class="note">Les nouveaux numéros sont affichés après leur publication et leur collecte. Le statut de l’archive est indicatif, en heure de Paris.</p>
   <a href="https://www.fdj.fr/jeux-de-tirage/resultats">Consulter les résultats directement sur la FDJ</a>
  </div>
+ <div class="card">
+  <h2>Retrouver un tirage</h2>
+  <form id="drawLookup">
+   <div class="quick-fields">
+    <div><label for="drawLookupGame">Jeu</label><select id="drawLookupGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select></div>
+    <div><label for="drawLookupDate">Date du tirage</label><input id="drawLookupDate" type="date" required></div>
+   </div>
+   <button class="btn" type="submit">Rechercher le tirage</button>
+  </form>
+  <div id="drawLookupResult" class="status" role="status"></div>
+ </div>
 </section>
 <section class="page" id="p-reducer" hidden><div class="card">
  <details open>
@@ -2935,6 +2946,45 @@ document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener(
  selectTab(button.dataset.tab);
  window.scrollTo(0,0);
 }));
+const lookupGame=$('drawLookupGame'),lookupDate=$('drawLookupDate'),lookupResult=$('drawLookupResult');
+function updateLookupRange(reset=false){
+ const dates=[...(resultMaps[lookupGame.value]?.keys()??[])].sort();
+ if(!dates.length){
+  lookupDate.removeAttribute('min');
+  lookupDate.removeAttribute('max');
+  if(reset)lookupDate.value='';
+  return;
+ }
+ lookupDate.min=dates[0];
+ lookupDate.max=dates.at(-1);
+ if(reset||!lookupDate.value)lookupDate.value=dates.at(-1);
+}
+lookupGame.addEventListener('change',()=>{
+ lookupResult.replaceChildren();
+ updateLookupRange(true);
+});
+lookupDate.addEventListener('input',()=>lookupResult.replaceChildren());
+$('drawLookup').addEventListener('submit',event=>{
+ event.preventDefault();
+ const game=lookupGame.value,date=lookupDate.value;
+ const draw=resultMaps[game]?.get(date);
+ lookupResult.replaceChildren();
+ if(!draw){
+  lookupResult.textContent=resultMaps[game]?.size?'Aucun tirage dans l’archive à cette date.':
+   'Archive indisponible. Essaie d’actualiser les tirages.';
+  return;
+ }
+ const heading=document.createElement('strong');
+ heading.textContent=(game==='loto'?'LOTO':'EuroMillions')+' · '+date.split('-').reverse().join('/');
+ lookupResult.append(heading);
+ renderBalls(lookupResult,game,draw.nums,draw.extras);
+ const source=document.createElement('small');
+ source.className='note';
+ source.textContent='Source : archive FDJ du site.';
+ lookupResult.append(source);
+});
+window.addEventListener('loto-results-updated',()=>updateLookupRange());
+
 window.addEventListener('hashchange',()=>selectTab(location.hash.slice(1)));
 $('resultsShortcut').addEventListener('click',()=>requestAnimationFrame(()=>window.scrollTo(0,0)));
 selectTab(location.hash.slice(1));
