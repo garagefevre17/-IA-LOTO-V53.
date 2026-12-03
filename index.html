@@ -214,7 +214,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
     <option value="selection">Les cinq boules dans ma sélection</option>
    </select>
    <label class="label" for="reducedBudget">Nombre maximal de grilles</label>
-   <select id="reducedBudget" name="reducedBudget"><option value="4">4 grilles</option><option value="6" selected>6 grilles</option><option value="8">8 grilles</option><option value="12">12 grilles</option></select>
+   <select id="reducedBudget" name="reducedBudget"><option value="1">1 grille</option><option value="2">2 grilles</option><option value="3">3 grilles</option><option value="4">4 grilles</option><option value="6" selected>6 grilles</option><option value="8">8 grilles</option><option value="12">12 grilles</option></select>
    <label class="label" for="reducedPrice">Prix par grille, options comprises (€), facultatif</label>
    <input id="reducedPrice" name="reducedPrice" type="number" inputmode="decimal" min="0.01" max="10000" step="0.01">
    <label class="label" for="reducedEuroCap">Budget maximal en euros (facultatif)</label>
@@ -224,7 +224,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <button class="btn full" id="reducedSubmit" type="submit">Calculer les grilles et leur couverture</button>
   </form>
   <div id="reducedOutput" class="status" aria-live="polite">Saisis ta sélection pour calculer sa couverture.</div>
-  <p class="note">Le calcul rapide construit un premier lot. Le recuit simulé cherche à en améliorer la couverture en échangeant des grilles. Les probabilités affichées sont calculées exactement pour le lot retenu. En mode tirage ordinaire, le calcul compte aussi les scénarios avec des boules hors de ta sélection. La couverture porte sur les numéros principaux. Jusqu’à deux grilles, le résultat est exact. Au-delà, l’application indique quand elle peut prouver l’optimum.</p>
+  <p class="note">Le calcul rapide construit un premier lot. Le recuit simulé cherche à en améliorer la couverture en échangeant des grilles. Les probabilités affichées sont calculées exactement pour le lot retenu. En mode tirage ordinaire, le calcul compte aussi les scénarios avec des boules hors de ta sélection. La couverture porte sur les numéros principaux. Jusqu’à trois grilles, l’optimum est prouvé. Au-delà, l’application indique quand elle peut prouver l’optimum.</p>
  </details>
 </div>
 </section>
@@ -655,19 +655,68 @@ function runSimulationWorker(input){
  });
 }
 
-function rankRisk(loto,rankPayout,stake){
+function expectedRankPayout(loto,rankPayout){
  const maximum=loto?49:50,extraMaximum=loto?10:12,extraCount=loto?1:2;
- let expected=0,refund=0,zero=0;
+ let expected=0;
  for(let main=0;main<=5;main++){
   for(let extra=0;extra<=extraCount;extra++){
    const mass=hypergeometric(maximum,5,5,main)*hypergeometric(extraMaximum,extraCount,extraCount,extra);
    const gain=rankPayout[main*3+extra];
    expected+=mass*gain;
-   if(gain>=stake)refund+=mass;
-   if(gain===0)zero+=mass;
   }
  }
- return {expected,refund,zero};
+ return expected;
+}
+
+function jointHitProfiles(selections,maximum,drawSize){
+ const membership=new Uint8Array(1<<selections.length);
+ for(let number=1;number<=maximum;number++){
+  let pattern=0;
+  for(let i=0;i<selections.length;i++)if(selections[i].includes(number))pattern|=1<<i;
+  membership[pattern]++;
+ }
+ const groups=[...membership.entries()].filter(([,size])=>size>0);
+ const profiles=new Map(),hits=selections.map(()=>0);
+ function visit(group,remaining,ways){
+  if(group===groups.length){
+   if(!remaining){
+    const key=hits.join(',');
+    const entry=profiles.get(key);
+    if(entry)entry.ways+=ways;
+    else profiles.set(key,{hits:hits.slice(),ways});
+   }
+   return;
+  }
+  const [pattern,size]=groups[group];
+  for(let take=0;take<=Math.min(size,remaining);take++){
+   visit(group+1,remaining-take,ways*combinationsCount(size,take));
+   for(let i=0;i<hits.length;i++)if(pattern&(1<<i))hits[i]++;
+  }
+  const added=Math.min(size,remaining)+1;
+  for(let i=0;i<hits.length;i++)if(pattern&(1<<i))hits[i]-=added;
+ }
+ visit(0,drawSize,1);
+ return [...profiles.values()];
+}
+
+function exactLotRisk(grids,rankPayout,stake){
+ const loto=grids[0].game==='loto';
+ const maximum=loto?49:50,extraMaximum=loto?10:12,extraCount=loto?1:2;
+ const mainProfiles=jointHitProfiles(grids.map(grid=>grid.numbers),maximum,5);
+ const extraProfiles=jointHitProfiles(grids.map(grid=>grid.extras),extraMaximum,extraCount);
+ const total=combinationsCount(maximum,5)*combinationsCount(extraMaximum,extraCount);
+ let refund=0,zero=0,weightedGain=0;
+ for(const main of mainProfiles){
+  for(const extra of extraProfiles){
+   let gain=0;
+   for(let i=0;i<grids.length;i++)gain+=rankPayout[main.hits[i]*3+extra.hits[i]];
+   const ways=main.ways*extra.ways;
+   if(gain>=stake)refund+=ways;
+   if(gain===0)zero+=ways;
+   weightedGain+=gain*ways;
+  }
+ }
+ return {refund:refund/total,zero:zero/total,net:weightedGain/total-stake};
 }
 
 function payoutVector(payouts){
@@ -755,7 +804,8 @@ async function simulateQuickLot(){
    exportButton.addEventListener('click',()=>exportFile('distribution-gains.csv',
     ['gain_brut_centimes;tirages',...entries.map(([gain,count])=>gain+';'+count)].join('\n'),'text/csv'));
    output.append(result,exportButton);
-   const {expected:expectedPerGrid,refund:exactRefund,zero:exactNoPayout}=rankRisk(loto,rankPayout,stake);
+   const expectedPerGrid=expectedRankPayout(loto,rankPayout);
+   const exact=grids.length<=3?exactLotRisk(grids,rankPayout,stake):null;
    const share=Number($('jackpotShare').value)/100;
    const jackpotOdds=combinationsCount(max,5)*combinationsCount(extraMax,extraCount);
    const edge=document.createElement('p');
@@ -764,20 +814,15 @@ async function simulateQuickLot(){
    edge.textContent='Espérance brute hors jackpot : '+euroAmount(expectedPerGrid*grids.length/100)+
     ' par tirage. Jackpot annoncé au seuil de rentabilité : '+threshold+
     ' avec le barème et la fraction saisis. Ce calcul suppose les règles ordinaires et des gains fixes par rang.';
-   if(grids.length===1){
-    const jackpotMass=1/jackpotOdds;
-    edge.textContent+=' Remboursement exact hors jackpot : '+percent.format(exactRefund)+
-     ' · Jackpot : '+percent.format(jackpotMass)+'.';
-   }
+   if(exact)edge.textContent+=' Remboursement exact hors jackpot : '+percent.format(exact.refund)+'.';
    output.append(edge);
    if(simulationRisk){
     const interval=wilson95(recovered,trials).map(value=>percent.format(value)).join(' à ');
-    const exact=grids.length===1;
-    renderLotRisk(simulationRisk,{
-     refund:exact?exactRefund:recovered/trials,
-     zero:exact?exactNoPayout:(distribution.get(0)??0)/trials,
+    renderLotRisk(simulationRisk,exact??{
+     refund:recovered/trials,
+     zero:(distribution.get(0)??0)/trials,
      net:expectedPerGrid*grids.length-stake
-    },payoutLabel,exact?'Probabilités exactes pour une grille.':
+    },payoutLabel,exact?'Probabilités exactes pour le lot, calculées sur toutes les issues.':
      'Estimation. Intervalle à 95 % pour la mise récupérée : '+interval+'.');
    }
   }
@@ -986,7 +1031,7 @@ function randomGrid(game){
  }
  metric('Mise au tarif de base',euroAmount(basicGridPrice[game]*grids.length));
  metric('Au moins un lot',percent.format(main.paid));
- const refund=metric('Mise récupérée, estimée','—');
+ const refund=metric('Mise récupérée','—');
  const net=metric('Résultat net moyen','—');
  const status=document.createElement('p');
  status.className='note';
@@ -1005,13 +1050,13 @@ function randomGrid(game){
   selectLot();
   refund.textContent=net.textContent='—';
   outcomes.textContent='';
-  if(grids.length>1){simulateQuickLot();return;}
+  if(grids.length>3){simulateQuickLot();return;}
   try{
    const payouts=readRankPayouts(loto);
    if(!payouts.size){status.textContent='Ajoute un barème pour estimer la récupération de la mise.';return;}
-   const stake=Math.round(basicGridPrice[game]*100);
-   const exact=rankRisk(loto,payoutVector(payouts),stake);
-   renderLotRisk(risk,{...exact,net:exact.expected-stake},payoutSourceLabel(game),'Probabilités exactes pour une grille.');
+   const stake=Math.round(basicGridPrice[game]*100)*grids.length;
+   renderLotRisk(risk,exactLotRisk(grids,payoutVector(payouts),stake),payoutSourceLabel(game),
+    'Probabilités exactes pour le lot, calculées sur toutes les issues.');
   }catch(error){status.textContent=error.message;}
  });
  const riskLink=document.createElement('a');
@@ -1117,7 +1162,7 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true,
   for(let word=0;word<words;word++)covered[word]|=masks[best][word];
  }
  // Keep the best verified cover while exploring single-grid swaps.
- const exact=budget<=2;
+ const exact=budget<=3;
  if(budget===2&&count<upperBound){
   // The draw model treats numbers symmetrically. Exact pair coverage depends only on the overlap size.
   const pairCoverage=new Int32Array(5).fill(-1);
@@ -1137,6 +1182,29 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true,
     if(pairCount>count){
      chosen=[first,second];
      count=pairCount;
+    }
+   }
+  }
+ }
+ if(budget===3&&count<upperBound){
+  // Permuting the non-base numbers sends any first grid to grid 0.
+  // With grid 0 fixed, one second grid per overlap suffices; exhaust all third grids.
+  const secondByOverlap=new Map();
+  for(let second=1;second<candidates.length;second++){
+   const overlap=popcount32(candidates[0]&candidates[second]);
+   if(!secondByOverlap.has(overlap))secondByOverlap.set(overlap,second);
+  }
+  const pairUnion=new Uint32Array(words);
+  for(const second of secondByOverlap.values()){
+   if(count===upperBound)break;
+   for(let word=0;word<words;word++)pairUnion[word]=masks[0][word]|masks[second][word];
+   for(let third=1;third<candidates.length&&count<upperBound;third++){
+    if(third===second)continue;
+    let tripleCount=0;
+    for(let word=0;word<words;word++)tripleCount+=popcount32(pairUnion[word]|masks[third][word])*wordWeights[word];
+    if(tripleCount>count){
+     chosen=[0,second,third];
+     count=tripleCount;
     }
    }
   }

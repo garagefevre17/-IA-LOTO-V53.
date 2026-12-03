@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-v400-suivi-risque';
+const CACHE='ia-loto-ultra-v400-calcul-exact-trois';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/baremes.json',

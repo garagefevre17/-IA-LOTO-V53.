@@ -140,3 +140,36 @@ assert(ordinary.optimalCoverage);
 assert.equal(ordinary.ordinaryCovered,optimum);
 assert.equal(countCovered(...ordinary.grids.map(toMask)),optimum);
 console.log('ULTRA : optimum du tirage ordinaire vérifié par énumération indépendante.');
+
+const matchesThree=new Map(available.map(mask=>[mask,ordinaryDraws.map(draw=>
+ (mask&draw).toString(2).replaceAll('0','').length>=3)]));
+let bestThree=0;
+for(let a=0;a<available.length;a++){
+ for(let b=a+1;b<available.length;b++){
+  for(let c=b+1;c<available.length;c++){
+   const [first,second,third]=[a,b,c].map(i=>matchesThree.get(available[i]));
+   const count=first.reduce((sum,value,i)=>sum+Number(value||second[i]||third[i]),0);
+   bestThree=Math.max(bestThree,count);
+  }
+ }
+}
+const triple=reduce([1,2,3,4,5,6,7,8],3,3,11,[1],false,true);
+assert(triple.optimalCoverage);
+assert.equal(triple.ordinaryCovered,bestThree);
+assert.equal(triple.grids.length,3);
+
+const exactRiskCode=source.slice(source.indexOf('function jointHitProfiles'),source.indexOf('function payoutVector'));
+const {jointHitProfiles,exactLotRisk}=vm.runInNewContext(chooseSource+exactRiskCode+'\n({jointHitProfiles,exactLotRisk})');
+const sets=[[1,2,3,4,5],[1,2,3,6,7],[1,4,5,7,8]];
+const expectedProfiles=new Map();
+for(const draw of allMasks(8,5)){
+ const key=sets.map(group=>(draw&toMask(group)).toString(2).replaceAll('0','').length).join(',');
+ expectedProfiles.set(key,(expectedProfiles.get(key)??0)+1);
+}
+assert.deepEqual(new Map(jointHitProfiles(sets,8,5).map(({hits,ways})=>[hits.join(','),ways])),expectedProfiles);
+const testPayouts=new Float64Array(18);
+testPayouts[5*3]=900;
+const exactRisk=exactLotRisk(sets.map((numbers,i)=>({game:'loto',numbers,extras:[i+1]})),testPayouts,660);
+assert.equal(exactRisk.refund,27/19068840);
+assert.equal(exactRisk.zero,1-27/19068840);
+console.log('ULTRA : optimum de trois grilles et risque conjoint exact vérifiés indépendamment.');
