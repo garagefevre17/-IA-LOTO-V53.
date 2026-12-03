@@ -32,3 +32,38 @@ assert.equal(prepareJournalImport([manual],restored.manual,[]).manual.length,1);
 assert.throws(()=>prepareJournalImport({...backup,automatic:[{...automatic,extras:[5,5]}]},[manual],[automatic]),/distinctes/);
 assert.throws(()=>prepareJournalImport({...backup,manual:[{...manual,target:'2026-02-31'}]},[],[]),/Date de tirage invalide/);
 console.log('ULTRA : fraîcheur, compatibilité JSON, double restauration et validation des deux journaux vérifiées.');
+
+const {groupTicketBalances}=vm.runInNewContext(source.slice(
+ source.indexOf('function ticketBalance('),source.indexOf('function ticketGrid(')
+)+'\n({groupTicketBalances})');
+const groups=groupTicketBalances([
+ {date:'2026-11-30',game:'loto',stake:4700,gains:{main:null}},
+ {date:'2026-12-01',game:'euromillions',stake:3150,gains:{main:0}},
+ {date:'2026-12-02',game:'loto',stake:1900,gains:{main:220,seven:400}},
+ {date:'2026-12-02',game:'loto',stake:1900,gains:{main:730}},
+ {date:'2026-12-02',game:'euromillions',stake:250,gains:{main:null}}
+]);
+assert.equal(groups.length,4);
+assert.equal(groups[0].game,'euromillions');
+assert.equal(groups[1].confirmed-groups[1].stake,-2450);
+assert.equal(groups[1].tickets.length,2);
+assert.equal(groups[2].pending,0);
+assert.equal(groups[2].confirmed-groups[2].stake,-3150);
+assert.equal(groups[3].pending,1);
+
+const dashboard=vm.runInNewContext(parisClock+source.slice(
+ source.indexOf('function ticketBalance('),source.indexOf('function ticketGrid(')
+)+'\n({ticketTotals,ticketDateRange,normalizeTicketReference})');
+const period=dashboard.ticketTotals([
+ {stake:7000,gains:{total:1860,main:1200}},
+ {stake:3150,gains:{total:0,main:null}},
+ {stake:3800,gains:{main:950,seven:400}},
+ {stake:250,gains:{main:null,code:0}}
+]);
+assert.equal(period.stake,14200);
+assert.equal(period.confirmed,3210);
+assert.equal(period.settledNet,-10740);
+assert.equal(period.pending,1);
+assert.deepEqual([...dashboard.ticketDateRange('week','','',new Date('2026-12-03T08:00:00Z'))],['2026-11-30','2026-12-03']);
+assert.deepEqual([...dashboard.ticketDateRange('month','','',new Date('2026-12-03T08:00:00Z'))],['2026-12-01','2026-12-03']);
+assert.equal(dashboard.normalizeTicketReference('  abc 123 '),'ABC123');

@@ -61,6 +61,8 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 .ball{display:inline-grid;place-items:center;min-width:1.85rem;height:1.85rem;border-radius:50%;background:var(--control);border:1px solid var(--line);font-size:.86rem;font-weight:700}
 .ball.special-loto{color:white;background:#a51d43}.ball.special-euro{color:#282000;background:#f4c542}
 .ball.base-ball{border:2px solid #269d70}
+.ticket-group{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:8px}
+.ticket-group h3{margin:0}.ticket-group-total{margin:6px 0;font-weight:650}
 .grid-metrics{display:block;color:var(--muted);margin:.2rem 0 .6rem}
 .frequency-heatmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;margin:10px 0}
 .frequency-heatmap span{text-align:center;border:1px solid var(--line);border-radius:4px;padding:4px}
@@ -231,13 +233,18 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 <section class="page" id="p-my-grids" hidden>
 <details class="card">
  <summary>Bilan par ticket</summary>
- <p class="note">Saisis une grille par ligne : cinq numéros suivis du numéro Chance ou des deux étoiles. Recopie les gains confirmés par la FDJ. Laisse vide quand le montant est en attente et saisis 0 € si aucun gain n’a été confirmé.</p>
+ <p class="note">Recopie la mise et le gain total depuis l’historique FDJ. Saisis 0 si aucun gain n’est confirmé. Un gain laissé vide reste en attente.</p>
  <form id="ticketForm">
-  <label for="ticketName">Nom du ticket</label><input type="text" id="ticketName" maxlength="80" placeholder="Par exemple Ticket de 25 €" required>
   <label for="ticketGame">Jeu</label><select id="ticketGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
   <label for="ticketDate">Date du tirage</label><input id="ticketDate" type="date" required>
-  <label for="ticketGrids">Grilles jouées</label><textarea id="ticketGrids" rows="4" placeholder="8 15 17 37 49 + 8" required></textarea>
   <label for="ticketStake">Mise totale, options comprises (€)</label><input type="text" id="ticketStake" inputmode="decimal" required>
+  <label for="ticketTotalGain">Gain total confirmé (€)</label><input type="text" id="ticketTotalGain" inputmode="decimal">
+  <label for="ticketReference">Référence FDJ (facultative)</label><input type="text" id="ticketReference" maxlength="80" autocomplete="off">
+  <details id="ticketDetails">
+   <summary>Ajouter les grilles et le détail des gains</summary>
+   <p class="note">Une grille par ligne, suivie du numéro Chance ou des deux étoiles. Si tu saisis le gain total, c’est lui que le bilan utilise.</p>
+   <label for="ticketName">Nom du ticket</label><input type="text" id="ticketName" maxlength="80" placeholder="Par exemple Ticket de 25 €">
+   <label for="ticketGrids">Grilles jouées</label><textarea id="ticketGrids" rows="4" placeholder="8 15 17 37 49 + 8"></textarea>
   <label for="ticketMainGain">Gain du tirage principal (€)</label><input type="text" id="ticketMainGain" inputmode="decimal">
   <div id="ticketLotoOptions">
    <label><input id="ticketSecondPlayed" type="checkbox"> Option 2ᵉ tirage pour toutes ces grilles</label>
@@ -254,10 +261,23 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <div id="ticketStarOptions" hidden><label for="ticketStarGain">Gain Étoile+ confirmé (€)</label><input type="text" id="ticketStarGain" inputmode="decimal"></div>
   </div>
   <label for="ticketMainDraw">Résultat principal si l’archive est en attente</label><input type="text" id="ticketMainDraw" placeholder="15 17 22 26 39 + 9">
+  </details>
   <button class="btn" type="submit">Enregistrer le bilan</button>
   <button class="btn alt" id="ticketNew" type="button">Nouveau ticket</button>
  </form>
  <p id="ticketStatus" role="status"></p>
+ <fieldset id="ticketFilters">
+  <legend>Filtrer le bilan</legend>
+  <label for="ticketPeriod">Période</label>
+  <select id="ticketPeriod"><option value="all">Toutes les dates</option><option value="week">Cette semaine</option><option value="month">Ce mois-ci</option><option value="custom">Dates personnalisées</option></select>
+  <div id="ticketCustomDates" hidden>
+   <label for="ticketFrom">Du</label><input id="ticketFrom" type="date">
+   <label for="ticketTo">Au</label><input id="ticketTo" type="date">
+  </div>
+  <label for="ticketFilterGame">Jeu</label>
+  <select id="ticketFilterGame"><option value="">Tous les jeux</option><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
+ </fieldset>
+ <p id="ticketPeriodTotal" role="status"></p>
  <div id="ticketList"></div>
 </details>
 <div class="card">
@@ -1903,6 +1923,53 @@ function ticketBalance(stake,gains){
  return {confirmed,net:gains.includes(null)?null:confirmed-stake};
 }
 
+function ticketFinancial(ticket){
+ const {total,...details}=ticket.gains;
+ return ticketBalance(ticket.stake,total==null?Object.values(details):[total]);
+}
+
+function ticketTotals(tickets){
+ let stake=0,confirmed=0,pending=0,settledNet=0;
+ for(const ticket of tickets){
+  const balance=ticketFinancial(ticket);
+  stake+=ticket.stake;
+  confirmed+=balance.confirmed;
+  if(balance.net===null)pending++;
+  else settledNet+=balance.net;
+ }
+ return {stake,confirmed,pending,settledNet};
+}
+
+function ticketDateRange(period,from,to,now=new Date()){
+ if(period==='custom')return [from,to];
+ if(period==='all')return ['',''];
+ const {year,month,day}=parisParts(now);
+ const today=year+'-'+month+'-'+day;
+ if(period==='month')return [year+'-'+month+'-01',today];
+ const monday=new Date(today+'T12:00:00Z');
+ monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+ return [monday.toISOString().slice(0,10),today];
+}
+
+function normalizeTicketReference(value){
+ return (value??'').trim().replace(/\s+/g,'').toUpperCase();
+}
+
+function groupTicketBalances(tickets){
+ const groups=new Map();
+ for(const ticket of tickets){
+  const key=ticket.date+'|'+ticket.game;
+  if(!groups.has(key))groups.set(key,{date:ticket.date,game:ticket.game,tickets:[],stake:0,confirmed:0,pending:0});
+  const group=groups.get(key);
+  const balance=ticketFinancial(ticket);
+  group.tickets.push(ticket);
+  group.stake+=ticket.stake;
+  group.confirmed+=balance.confirmed;
+  group.pending+=Number(balance.net===null);
+ }
+ return [...groups.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.game.localeCompare(b.game));
+}
+
 function ticketGrid(game,text){
  const values=text.trim().replace(/\s*\+\s*/g,' ').split(/[\s;]+/).map(value=>/^\d{1,2}$/.test(value)?Number(value):NaN);
  return validateManualGrid({game,numbers:values.slice(0,5),extras:values.slice(5)});
@@ -1935,15 +2002,16 @@ function wireTickets(){
  function reset(){
   editing=null;
   form.reset();
+  $('ticketDetails').open=false;
   toggles();
   status.textContent='';
  }
  function edit(ticket){
   editing=ticket.id;
-  const {main,code,second,seven,star}=ticket.gains;
+  const {main,code,second,seven,star,total}=ticket.gains;
   const amount=number=>number==null?'':(number/100).toFixed(2);
   const fields={ticketName:ticket.name,ticketGame:ticket.game,ticketDate:ticket.date,
-   ticketStake:amount(ticket.stake),ticketMainGain:amount(main),ticketCodeGain:amount(code),
+   ticketStake:amount(ticket.stake),ticketTotalGain:amount(total),ticketReference:ticket.reference??'',ticketMainGain:amount(main),ticketCodeGain:amount(code),
    ticketSecondGain:amount(second),ticketSevenGain:amount(seven),ticketStarGain:amount(star),
    ticketMainDraw:ticket.mainDraw?[...ticket.mainDraw.numbers,'+',...ticket.mainDraw.extras].join(' '):'',
    ticketSecondDraw:ticket.secondDraw?.join(' ')??'',
@@ -1953,58 +2021,91 @@ function wireTickets(){
    $(id).checked=gain!==undefined;
   }
   toggles();
-  $('ticketName').focus();
+  $('ticketDetails').open=Boolean(ticket.grids.length||main!=null||code!=null||second!==undefined||seven!==undefined||star!==undefined||ticket.mainDraw);
+  $('ticketDate').focus();
  }
  function render(){
   try{
-   const tickets=readTickets();
+   const period=value('ticketPeriod'),game=value('ticketFilterGame');
+   $('ticketCustomDates').hidden=period!=='custom';
+   const [from,to]=ticketDateRange(period,value('ticketFrom'),value('ticketTo'));
+   const total=$('ticketPeriodTotal');
    list.replaceChildren();
-   for(const ticket of tickets){
-    const loto=ticket.game==='loto',gains=ticket.gains;
-    const card=document.createElement('article');
-    const heading=document.createElement('h3');
-    heading.textContent=ticket.name+' · '+(loto?'LOTO':'EuroMillions')+' · '+ticket.date;
-    const summary=document.createElement('p');
-    const {confirmed,net}=ticketBalance(ticket.stake,Object.values(gains));
-    summary.textContent='Mise '+euroAmount(ticket.stake/100)+' · Gains confirmés '+euroAmount(confirmed/100)+
-     (net===null?' · Bilan en attente':' · Solde '+euroAmount(net/100)+(net<0?' · Perte':net>0?' · Bénéfice':' · Mise récupérée'));
-    const amounts=document.createElement('ul');
-    const labels={main:'Tirage principal',code:loto?'Code LOTO':'My Million',second:'2ᵉ tirage',seven:'Numéro7',star:'Étoile+'};
-    for(const [type,gain] of Object.entries(gains)){
-     const item=document.createElement('li');
-     item.textContent=labels[type]+' · '+(gain===null?'En attente':euroAmount(gain/100));
-     amounts.append(item);
-    }
-    const official=resultMaps[ticket.game]?.get(ticket.date);
-    const main=official?{numbers:official.nums,extras:official.extras}:ticket.mainDraw;
-    const second=secondArchive?.get(ticket.date)??ticket.secondDraw;
-    const matches=document.createElement('details');
+   if(from&&to&&from>to){total.textContent='La date de début doit précéder la date de fin.';return;}
+   const tickets=readTickets().filter(ticket=>(!game||ticket.game===game)&&
+    (!from||ticket.date>=from)&&(!to||ticket.date<=to));
+   const {stake,confirmed,pending,settledNet}=ticketTotals(tickets);
+   total.textContent=tickets.length+' ticket(s) · Mises '+euroAmount(stake/100)+' · Gains confirmés '+euroAmount(confirmed/100)+
+    (pending?' · '+pending+' en attente · Solde des tickets clôturés '+euroAmount(settledNet/100):
+     ' · Solde net '+euroAmount(settledNet/100));
+   for(const group of groupTicketBalances(tickets)){
+    const section=document.createElement('section');
+    section.className='ticket-group';
+    const title=document.createElement('h3');
+    title.textContent=group.date.split('-').reverse().join('/')+' · '+(group.game==='loto'?'LOTO':'EuroMillions');
+    const total=document.createElement('p');
+    total.className='ticket-group-total';
+    total.textContent=group.tickets.length+' ticket(s) · Mise '+euroAmount(group.stake/100)+
+     ' · Gains confirmés '+euroAmount(group.confirmed/100)+
+     (group.pending?' · Solde en attente ('+group.pending+' ticket(s))':
+      ' · Solde '+euroAmount((group.confirmed-group.stake)/100));
+    section.append(title,total);
+    const details=document.createElement('details');
     const caption=document.createElement('summary');
-    caption.textContent='Correspondances des '+ticket.grids.length+' grille(s)';
-    matches.append(caption);
-    const source=document.createElement('p');
-    source.textContent='Principal : '+(official?'archive FDJ du site':main?'résultat saisi':'résultat en attente')+
-     (gains.second!==undefined?' · 2ᵉ tirage : '+(secondArchive?.has(ticket.date)?'archive FDJ du site':second?'résultat saisi':'résultat en attente'):'')+'.';
-    matches.append(source);
-    const rows=document.createElement('ol');
-    for(const grid of ticket.grids){
-     const item=document.createElement('li');
-     renderBalls(item,grid.game,grid.numbers,grid.extras);
-     if(main)item.append('Principal : '+intersections(grid.numbers,main.numbers)+' bon(s) numéro(s), '+
-      intersections(grid.extras,main.extras)+' complément(s). ');
-     if(gains.second!==undefined&&second)item.append('2ᵉ tirage : '+intersections(grid.numbers,second)+' bon(s) numéro(s).');
-     rows.append(item);
+    caption.textContent='Voir les tickets de ce tirage';
+    details.append(caption);
+    for(const ticket of group.tickets){
+     const loto=ticket.game==='loto',gains=ticket.gains;
+     const card=document.createElement('article');
+     const heading=document.createElement('h4');
+     heading.textContent=ticket.name;
+     const summary=document.createElement('p');
+     const {confirmed,net}=ticketFinancial(ticket);
+     summary.textContent='Mise '+euroAmount(ticket.stake/100)+' · Gains confirmés '+euroAmount(confirmed/100)+
+      (net===null?' · Bilan en attente':' · Solde '+euroAmount(net/100)+(net<0?' · Perte':net>0?' · Bénéfice':' · Mise récupérée'));
+     const amounts=document.createElement('ul');
+     const labels={total:'Gain total FDJ',main:'Tirage principal',code:loto?'Code LOTO':'My Million',second:'2ᵉ tirage',seven:'Numéro7',star:'Étoile+'};
+     for(const [type,gain] of Object.entries(gains)){
+      if(type!=='total'&&gain===null&&gains.total!=null)continue;
+      const item=document.createElement('li');
+      item.textContent=labels[type]+' · '+(gain===null?'En attente':euroAmount(gain/100));
+      amounts.append(item);
+     }
+     const official=resultMaps[ticket.game]?.get(ticket.date);
+     const main=official?{numbers:official.nums,extras:official.extras}:ticket.mainDraw;
+     const second=secondArchive?.get(ticket.date)??ticket.secondDraw;
+     const matches=document.createElement('details');
+     const caption=document.createElement('summary');
+     caption.textContent='Correspondances des '+ticket.grids.length+' grille(s)';
+     matches.append(caption);
+     const source=document.createElement('p');
+     source.textContent='Principal : '+(official?'archive FDJ du site':main?'résultat saisi':'résultat en attente')+
+      (gains.second!==undefined?' · 2ᵉ tirage : '+(secondArchive?.has(ticket.date)?'archive FDJ du site':second?'résultat saisi':'résultat en attente'):'')+'.';
+     matches.append(source);
+     const rows=document.createElement('ol');
+     for(const grid of ticket.grids){
+      const item=document.createElement('li');
+      renderBalls(item,grid.game,grid.numbers,grid.extras);
+      if(main)item.append('Principal : '+intersections(grid.numbers,main.numbers)+' bon(s) numéro(s), '+
+       intersections(grid.extras,main.extras)+' complément(s). ');
+      if(gains.second!==undefined&&second)item.append('2ᵉ tirage : '+intersections(grid.numbers,second)+' bon(s) numéro(s).');
+      rows.append(item);
+     }
+     matches.append(rows);
+     const button=document.createElement('button');
+     button.type='button';
+     button.className='btn alt';
+     button.textContent='Modifier le ticket';
+     button.addEventListener('click',()=>edit(ticket));
+     card.append(heading,summary,amounts);
+     if(ticket.grids.length)card.append(matches);
+     card.append(button);
+     details.append(card);
     }
-    matches.append(rows);
-    const button=document.createElement('button');
-    button.type='button';
-    button.className='btn alt';
-    button.textContent='Modifier le ticket';
-    button.addEventListener('click',()=>edit(ticket));
-    card.append(heading,summary,amounts,matches,button);
-    list.append(card);
+    section.append(details);
+    list.append(section);
    }
-   if(!tickets.length)list.textContent='Aucun ticket enregistré.';
+   if(!tickets.length)list.textContent='Aucun ticket sur cette période pour le jeu choisi.';
   }catch(error){status.textContent=error.message;}
  }
  function refreshSecond(){
@@ -2030,14 +2131,17 @@ function wireTickets(){
    }).catch(()=>{}).finally(()=>{clearTimeout(timer);waiting=null;});
  }
  form.addEventListener('change',toggles);
+ $('ticketFilters').addEventListener('change',render);
  $('ticketNew').addEventListener('click',reset);
  form.addEventListener('submit',event=>{
   event.preventDefault();
   try{
-   const name=value('ticketName'),game=value('ticketGame'),date=value('ticketDate'),loto=game==='loto';
-   if(!name||!drawDate(date,game))throw Error('Indique le nom du ticket et une date de tirage ordinaire de ce jeu.');
+   const game=value('ticketGame'),date=value('ticketDate'),loto=game==='loto';
+   const name=value('ticketName')||'Ticket '+(loto?'LOTO':'EuroMillions');
+   const reference=normalizeTicketReference(value('ticketReference'));
+   if(!drawDate(date,game))throw Error('Indique une date de tirage ordinaire de ce jeu.');
    const lines=value('ticketGrids').split(/\r?\n/).filter(line=>line.trim());
-   if(!lines.length||lines.length>100)throw Error('Saisis entre 1 et 100 grilles.');
+   if(lines.length>100)throw Error('Saisis 100 grilles au maximum.');
    const grids=lines.map((line,index)=>{
     try{return ticketGrid(game,line);}
     catch(error){throw Error('Grille '+(index+1)+' : '+error.message);}
@@ -2045,6 +2149,8 @@ function wireTickets(){
    const stake=ticketCents(value('ticketStake'));
    if(!stake)throw Error('La mise totale doit être supérieure à zéro.');
    const gains={main:ticketCents(value('ticketMainGain')),code:ticketCents(value('ticketCodeGain'))};
+   const total=ticketCents(value('ticketTotalGain'));
+   if(total!==null)gains.total=total;
    const secondPlayed=loto&&$('ticketSecondPlayed').checked;
    if(secondPlayed)gains.second=ticketCents(value('ticketSecondGain'));
    if(loto&&$('ticketSevenPlayed').checked)gains.seven=ticketCents(value('ticketSevenGain'));
@@ -2052,8 +2158,11 @@ function wireTickets(){
    const mainDraw=value('ticketMainDraw')?ticketGrid(game,value('ticketMainDraw')):null;
    const secondDraw=secondPlayed&&value('ticketSecondDraw')?ticketSecondNumbers(value('ticketSecondDraw')):null;
    const tickets=readTickets();
+   if(reference&&tickets.some(row=>row.id!==editing&&normalizeTicketReference(row.reference)===reference)){
+    throw Error('Cette référence FDJ est déjà enregistrée. Modifie le ticket existant.');
+   }
    if(!editing&&tickets.length>=200)throw Error('Limite de 200 tickets enregistrés.');
-   const ticket={id:editing??crypto.randomUUID(),name,game,date,stake,gains,grids,mainDraw,secondDraw};
+   const ticket={id:editing??crypto.randomUUID(),name,game,date,stake,gains,grids,mainDraw,secondDraw,...(reference?{reference}:{})};
    const next=editing?tickets.map(row=>row.id===editing?ticket:row):[ticket,...tickets];
    (window.LotoVault||localStorage).setItem(ticketKey,JSON.stringify(next));
    reset();
