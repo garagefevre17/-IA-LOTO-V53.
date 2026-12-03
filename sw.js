@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-v400-objectif-remboursement';
+const CACHE='ia-loto-ultra-v400-resultats-fdj';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/baremes.json',

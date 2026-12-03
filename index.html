@@ -124,6 +124,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 </header>
 <nav aria-label="Navigation principale">
  <button type="button" data-tab="home" aria-current="page">Générateur</button>
+ <button type="button" data-tab="results">Résultats FDJ</button>
  <button type="button" data-tab="reducer">Réducteur</button>
  <button type="button" data-tab="group">Jeu en groupe</button>
  <button type="button" data-tab="my-grids">Mes grilles et comparaison (<span id="journalCount">0</span>)</button>
@@ -172,13 +173,10 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <button type="button" class="btn" id="generateExpress">Générer mes grilles LOTO</button>
  <div class="status" id="quickGridOutput" role="status">Lance la synthèse pour afficher les grilles et leurs scores.</div>
 </div>
-<details class="card" id="latestDrawCard">
- <summary>Derniers tirages disponibles</summary>
- <p class="note">Repère indicatif en heure de Paris : résultat attendu à partir de 20 h, archive signalée en retard à partir de 23 h si le résultat manque.</p>
- <div id="latestDraws" role="status">Chargement des archives…</div>
- <button class="btn" id="latestRefresh" type="button">Actualiser les tirages</button>
- <p class="note" id="latestRefreshStatus" role="status"></p>
-</details>
+<div class="card">
+ <a href="#results" id="resultsShortcut">Voir les derniers résultats FDJ</a>
+ <p class="note" id="resultsDates"></p>
+</div>
 <details class="card">
  <summary>Installer sur l’écran d’accueil</summary>
  <p>Ouvre <a href="https://garagefevre17.github.io/-IA-LOTO-V53./">IA LOTO ULTRA</a> dans le navigateur de ton téléphone.</p>
@@ -188,6 +186,16 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  </ul>
  <p class="note">Lance ensuite l’application depuis son icône.</p>
 </details>
+</section>
+<section class="page" id="p-results" hidden>
+ <div class="card" id="latestDrawCard">
+  <h2>Derniers tirages disponibles</h2>
+  <div id="latestDraws" role="status">Chargement des archives…</div>
+  <button class="btn" id="latestRefresh" type="button">Actualiser les tirages</button>
+  <p class="note" id="latestRefreshStatus" role="status"></p>
+  <p class="note">Les nouveaux numéros sont affichés après leur publication et leur collecte. Le statut de l’archive est indicatif, en heure de Paris.</p>
+  <a href="https://www.fdj.fr/jeux-de-tirage/resultats">Consulter les résultats directement sur la FDJ</a>
+ </div>
 </section>
 <section class="page" id="p-reducer" hidden><div class="card">
  <details open>
@@ -2346,11 +2354,21 @@ async function showArchiveAudit(event,online=false){
    const results=await Promise.allSettled(Object.entries(games).map(([game,config])=>fetchResults(game,config)));
    const latest=$('latestDraws');
    latest.replaceChildren();
+   const dates=[];
    for(const [index,[game,config]] of Object.entries(games).entries()){
     const map=resultMaps[game];
     const date=map&&[...map.keys()].reduce((last,day)=>day>last?day:last,'');
     const line=document.createElement('div');
-    line.textContent=config.label+(date?' · '+date.split('-').reverse().join('/'):' · archive indisponible');
+    const heading=document.createElement('h3');
+    heading.textContent=config.label+' · ';
+    if(date){
+     const time=document.createElement('time');
+     time.dateTime=date;
+     time.textContent=date.split('-').reverse().join('/');
+     heading.append(time);
+     dates.push(config.label+' '+time.textContent);
+    }else heading.append('Archive indisponible');
+    line.append(heading);
     if(date){
      const result=map.get(date);
      renderBalls(line,game,result.nums,result.extras);
@@ -2369,6 +2387,7 @@ async function showArchiveAudit(event,online=false){
     line.append(freshness);
     latest.append(line);
    }
+   $('resultsDates').textContent=dates.join(' · ');
    const failed=results.filter(result=>result.status==='rejected').length;
    const cached=results.filter(result=>result.value?.cached).length;
    const added=results.some(result=>result.value?.added);
@@ -2917,6 +2936,7 @@ document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener(
  window.scrollTo(0,0);
 }));
 window.addEventListener('hashchange',()=>selectTab(location.hash.slice(1)));
+$('resultsShortcut').addEventListener('click',()=>requestAnimationFrame(()=>window.scrollTo(0,0)));
 selectTab(location.hash.slice(1));
 function readPreference(key){
  try{return localStorage.getItem('ia_loto_ultra_'+key);}
