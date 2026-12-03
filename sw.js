@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-v210-risque-audit';
+const CACHE='ia-loto-ultra-v210-score-anti-partage';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',

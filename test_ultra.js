@@ -89,3 +89,12 @@ assert.equal(ticketImport.ticketTotals(restoredBackup.tickets).settledNet,-2470)
 assert.throws(()=>ticketImport.restoreTicketBackup([{...corrected[0],stake:-1}],[]),/invalide/);
 assert.throws(()=>ticketImport.restoreTicketBackup(corrected,distinct),/conflit/);
 console.log('ULTRA : collisions à la même minute, correction des gains et sauvegarde des tickets vérifiées.');
+
+const gridMetrics=vm.runInNewContext(
+ source.slice(source.indexOf('function gridMetrics'),source.indexOf('function renderBalls'))+'\ngridMetrics'
+);
+assert.equal(gridMetrics([1,9,25,33,41],49).antiShare,37); // LOTO diagonal
+assert.equal(gridMetrics([16,22,28,34,40],50).antiShare,20); // EuroMillions diagonal and progression
+assert.equal(gridMetrics([33,36,39,43,47],49).antiShare,100); // High sum without a penalized pattern
+assert.equal(gridMetrics([1,2,3,4,5],50).antiShare,0); // Several overlapping patterns
+console.log('ULTRA : score anti-partage vérifié pour les deux jeux.');

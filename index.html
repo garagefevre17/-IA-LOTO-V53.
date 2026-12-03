@@ -661,23 +661,18 @@ function gridMetrics(grid,max){
   const p=count/(grid.length-1);
   return sum-p*Math.log2(p);
  },0);
- const dates=grid.filter(n=>n<=31).length;
- const row=n=>Math.floor((n-1)/5),col=n=>(n-1)%5;
- // Five columns are a model of a paper grid. Layouts and players' choices can vary.
- const longestLine=Math.max(...[row,col,n=>row(n)+col(n),n=>row(n)-col(n)].map(axis=>{
-  const groups=new Map();
-  for(const n of grid)groups.set(axis(n),(groups.get(axis(n))??0)+1);
-  return Math.max(...groups.values());
- }));
- const multiples=grid.filter(n=>n%5===0).length;
- const progression=counts.size===1?20:grid.some((_,skip)=>{
-  const [a,b,c,d]=grid.filter((_,index)=>index!==skip);
-  return b-a===c-b&&c-b===d-c;
- })?10:0;
- const antiShare=Math.max(0,100-10*dates-progression-
-  10*Math.max(0,longestLine-3)-4*multiples);
+ const loto=max===49;
+ const columns=loto?7:5;
+ const row=n=>Math.floor((n-1)/columns),col=n=>(n-1)%columns;
+ const aligned=[row,col,n=>row(n)+col(n),n=>row(n)-col(n)]
+  .some(axis=>grid.every(n=>axis(n)===axis(grid[0])));
+ const sum=grid.reduce((total,n)=>total+n,0);
+ const datesAndMultiples=grid.reduce((penalty,n)=>penalty+(n<=12?8:n<=31?4:0)+
+  (n%5===0?3:0),0);
+ const antiShare=Math.max(0,100-datesAndMultiples-35*Number(counts.size===1)-
+  10*Number(counts.has(1))-30*Number(aligned)-10*Number(sum<(loto?115:120)));
  const evens=grid.filter(n=>n%2===0).length;
- const sumDistance=Math.abs(grid.reduce((sum,n)=>sum+n,0)-5*(max+1)/2);
+ const sumDistance=Math.abs(sum-5*(max+1)/2);
  return {entropy,antiShare,balance:Math.abs(evens-2.5)+sumDistance/max};
 }
 
@@ -781,7 +776,7 @@ function randomGrid(game){
  }
  let lot=buildLot();
  if(strategy!=='coverage'&&strategy!=='jackpot'){
-  const score=lot=>strategy==='antishare'?lot.antiShare/100+lot.entropy/2:
+  const score=lot=>strategy==='antishare'?lot.antiShare:
    strategy==='balanced'?lot.entropy/2-lot.balance:lot.gapScore;
   for(let i=1;i<4;i++){
    const candidate=buildLot();
@@ -2607,7 +2602,7 @@ function updateQuickStrategy(){
  $('quickCoverExtras').disabled=jackpot;
  $('quickStrategyNote').textContent=jackpot?
   'Chaque combinaison complète est tirée au hasard avec la même probabilité. Les doublons sont écartés dans le lot. Aucun avantage prédictif.':
-  'Le score anti-partage pénalise les dates, les alignements sur une grille de cinq colonnes, les multiples de 5 et les suites régulières. La popularité réelle et l’effet sur le partage sont inconnus.';
+  'Le score indicatif pénalise les dates, les sommes basses, les multiples de 5, les numéros consécutifs et les suites régulières. Il détecte aussi cinq numéros alignés sur un modèle de bulletin à sept colonnes au LOTO ou cinq à EuroMillions, diagonales comprises. La popularité réelle et l’effet sur le partage sont inconnus.';
 }
 updateQuickStrategy();
 $('generateExpress').addEventListener('click',()=>{
