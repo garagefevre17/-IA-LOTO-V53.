@@ -265,6 +265,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <button class="btn" type="submit">Enregistrer le bilan</button>
   <button class="btn alt" id="ticketNew" type="button">Nouveau ticket</button>
  </form>
+ <label for="ticketImport">Importer un fichier de bilans (JSON)</label>
+ <input id="ticketImport" type="file" accept=".json,application/json">
  <p id="ticketStatus" role="status"></p>
  <fieldset id="ticketFilters">
   <legend>Filtrer le bilan</legend>
@@ -1970,6 +1972,28 @@ function groupTicketBalances(tickets){
  return [...groups.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.game.localeCompare(b.game));
 }
 
+function prepareTicketImport(payload,existing){
+ if(payload?.format!=='ia-loto-bilans-v1'||!Array.isArray(payload.tickets)||
+    !payload.tickets.length||payload.tickets.length>200)throw Error('Fichier de bilans invalide.');
+ const next=[...existing], ids=new Set(existing.map(ticket=>ticket.id));
+ for(const row of payload.tickets){
+  if(!row||!['loto','euromillions'].includes(row.game)||!drawDate(row.date,row.game)||
+     typeof row.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(row.time)||
+     !Number.isSafeInteger(row.stake)||row.stake<=0||row.stake>99999999999||
+     (row.gain!==null&&(!Number.isSafeInteger(row.gain)||row.gain<0||row.gain>99999999999))){
+   throw Error('Date, heure, jeu ou montant invalide dans le fichier de bilans.');
+  }
+  const id='import-historique:'+row.game+':'+row.date+':'+row.time;
+  if(ids.has(id))continue;
+  ids.add(id);
+  const name='Ticket '+(row.game==='loto'?'LOTO':'EuroMillions')+' · '+row.time;
+  next.push({id,name,game:row.game,date:row.date,stake:row.stake,
+   gains:{main:null,code:null,total:row.gain},grids:[],mainDraw:null,secondDraw:null});
+ }
+ if(next.length>200)throw Error('Limite de 200 tickets enregistrés.');
+ return next;
+}
+
 function ticketGrid(game,text){
  const values=text.trim().replace(/\s*\+\s*/g,' ').split(/[\s;]+/).map(value=>/^\d{1,2}$/.test(value)?Number(value):NaN);
  return validateManualGrid({game,numbers:values.slice(0,5),extras:values.slice(5)});
@@ -2133,6 +2157,20 @@ function wireTickets(){
  form.addEventListener('change',toggles);
  $('ticketFilters').addEventListener('change',render);
  $('ticketNew').addEventListener('click',reset);
+ $('ticketImport').addEventListener('change',async event=>{
+  const field=event.currentTarget, file=field.files[0];
+  if(!file)return;
+  try{
+   if(file.size>100000)throw Error('Le fichier de bilans dépasse 100 Ko.');
+   const payload=JSON.parse(await file.text());
+   const previous=readTickets(), next=prepareTicketImport(payload,previous);
+   const count=next.length-previous.length;
+   if(count)(window.LotoVault||localStorage).setItem(ticketKey,JSON.stringify(next));
+   render();
+   status.textContent=count?count+' ticket(s) importé(s) sur cet appareil.':'Aucun nouveau ticket dans ce fichier.';
+  }catch(error){status.textContent=error.message;}
+  finally{field.value='';}
+ });
  form.addEventListener('submit',event=>{
   event.preventDefault();
   try{
