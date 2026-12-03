@@ -210,3 +210,16 @@ const fiveRisk=exactLotRisk(fiveSets.map((numbers,i)=>({game:'euromillions',numb
 assert.equal(fiveRisk.refund,5*45/139838160);
 assert.equal(fiveRisk.zero,(139838160-5*45)/139838160);
 console.log('ULTRA : optimum de quatre grilles et risque exact de cinq grilles vérifiés.');
+
+const jackpotCode=source.slice(source.indexOf('const jackpotDenominator'),source.indexOf('let activeGame='));
+const jackpotSummary=vm.runInNewContext(chooseSource+jackpotCode+'\njackpotSummary');
+const ticketGrids=Array.from({length:5},(_,i)=>({numbers:[1,2,3,4,5],extras:[i+1]}));
+const simplifySpaces=text=>text.replace(/[\u00a0\u202f]/g,' ');
+assert.match(simplifySpaces(jackpotSummary('loto',[...ticketGrids,{numbers:[5,4,3,2,1],extras:[1]}])),
+ /1 chance sur 3 813 768.*5 combinaisons complètes distinctes ÷ 19 068 840.*C\(49, 5\) × 10/);
+const euroGrids=ticketGrids.map(({numbers,extras})=>({numbers,extras:[...extras,6]}));
+assert.match(simplifySpaces(jackpotSummary('euromillions',[...euroGrids,{numbers:[1,2,3,4,5],extras:[6,1]}])),
+ /1 chance sur 27 967 632.*5 combinaisons complètes distinctes ÷ 139 838 160.*C\(50, 5\) × C\(12, 2\)/);
+const nineGrids=Array.from({length:9},(_,i)=>({numbers:[1,2,3,4,5],extras:[i+1,12]}));
+assert.match(jackpotSummary('euromillions',nineGrids),/Environ 1 chance/);
+console.log('ULTRA : formule du jackpot et décompte des combinaisons distinctes vérifiés.');

@@ -457,15 +457,23 @@ function mainMatchOdds(max, grids, extraKeys, loto){
   paid:(withPair*extraOutcomes+winningExtraOutcomes)/(total*extraOutcomes)};
 }
 const quickArchives=new Map();
-const jackpotDenominator={loto:19068840,euromillions:139838160};
+const jackpotDenominator={
+ loto:combinationsCount(49,5)*10,
+ euromillions:combinationsCount(50,5)*combinationsCount(12,2)
+};
 function jackpotSummary(game,grids){
  const key=values=>values.slice().sort((a,b)=>a-b).join(',');
  const distinct=new Set(grids.map(({numbers,extras})=>key(numbers)+'|'+key(extras))).size;
  const total=jackpotDenominator[game];
  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:4});
  const target=game==='loto'?'5 numéros + Chance':'5 numéros + 2 étoiles';
- return 'Jackpot ('+target+') sur un tirage · '+distinct+' / '+total.toLocaleString('fr-FR')+
-  ' ('+percent.format(distinct/total)+').';
+ const title='Jackpot ('+target+') sur un tirage';
+ if(!distinct)return title+' · Aucune combinaison complète.';
+ const oneIn='1 chance sur '+Math.round(total/distinct).toLocaleString('fr-FR');
+ const formula=game==='loto'?'C(49, 5) × 10':'C(50, 5) × C(12, 2)';
+ return title+' · '+(total%distinct?'Environ ':'')+oneIn+' ('+percent.format(distinct/total)+'). '+
+  'Calcul : '+distinct+' combinaison'+(distinct===1?' complète distincte':'s complètes distinctes')+
+  ' ÷ '+total.toLocaleString('fr-FR')+' issues possibles ('+formula+').';
 }
 let activeGame='loto';
 let groupLot=null;
