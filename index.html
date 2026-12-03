@@ -397,6 +397,12 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <button class="btn alt" type="button" id="manualGridClear">Vider les grilles sauvegardées</button>
 </div>
 
+<div class="card">
+ <h2>Test du générateur avant tirage</h2>
+ <p class="note">Enregistre un lot depuis le générateur. Le test compare ses résultats à ceux d’un lot uniforme de même taille sur le même tirage. Un seul test par jeu et par date. L’horodatage est local et le bilan est descriptif.</p>
+ <div id="prospectiveResults" role="status">Aucun test enregistré.</div>
+</div>
+
 <details class="card">
  <summary>Suivi automatique des grilles</summary>
  <p><label><input id="autoGridEnabled" type="checkbox"> Générer une grille aléatoire pour le prochain tirage de chaque jeu</label></p>
@@ -1133,6 +1139,7 @@ function randomGrid(game){
  }
  globalThis.LotoGridExport?.attach(output,grids);
  attachGridSave(output,grids);
+ attachProspective(output,grids,$('quickStrategy').selectedOptions[0].textContent);
  if(loto){
   const secondOdds=document.createElement('p');
   secondOdds.textContent='Option 2nd tirage : '+percent.format(main.two)+
@@ -1140,6 +1147,115 @@ function randomGrid(game){
   output.append(secondOdds);
  }
 }
+const prospectiveKey='ia_loto_test_generateur_v1';
+function readProspective(){
+ const rows=JSON.parse(localStorage.getItem(prospectiveKey)??'[]');
+ if(!Array.isArray(rows))throw Error('Journal de comparaison illisible.');
+ return rows;
+}
+
+function recordProspective(grids,method){
+ const game=grids[0].game,loto=game==='loto';
+ const now=new Date(),date=nextDrawDate(game,now);
+ const rows=readProspective();
+ if(resultMaps[game]?.has(date))throw Error('Ce résultat est déjà disponible.');
+ if(rows.some(row=>row.game===game&&row.date===date))throw Error('Un test est déjà enregistré pour ce jeu et ce tirage.');
+ const take=cryptographicSample();
+ const sample=(limit,count)=>take(Array.from({length:limit},(_,i)=>i+1),count).sort((a,b)=>a-b);
+ const baseline=[],used=new Set();
+ while(baseline.length<grids.length){
+  const numbers=sample(loto?49:50,5),extras=sample(loto?10:12,loto?1:2);
+  const key=numbers.join(',')+'|'+extras.join(',');
+  if(used.has(key))continue;
+  used.add(key);
+  baseline.push({numbers,extras});
+ }
+ rows.push({game,date,createdAt:now.toISOString(),method,grids,baseline});
+ (window.LotoVault||localStorage).setItem(prospectiveKey,JSON.stringify(rows));
+ renderProspective();
+ return date;
+}
+
+function prospectiveScore(grids,draw){
+ const score={main:0,extras:0,three:0,jackpots:0};
+ for(const grid of grids){
+  const main=intersections(grid.numbers,draw.nums),extras=intersections(grid.extras,draw.extras);
+  score.main+=main;
+  score.extras+=extras;
+  score.three+=Number(main>=3);
+  score.jackpots+=Number(main===5&&extras===draw.extras.length);
+ }
+ return score;
+}
+
+function renderProspective(){
+ const output=$('prospectiveResults');
+ try{
+  const rows=readProspective();
+  if(!rows.length){output.textContent='Aucun test enregistré.';return;}
+  const groups=new Map(),list=document.createElement('ul');
+  let pending=0;
+  const formatScore=score=>score.main+' bons numéros, '+score.extras+' bons compléments, '+
+   score.three+' grille(s) avec au moins 3 bons numéros, '+score.jackpots+' jackpot(s)';
+  for(const row of rows.slice().reverse()){
+   const game=row.game==='loto'?'LOTO':'EuroMillions';
+   const date=row.date.split('-').reverse().join('/');
+   const item=document.createElement('li');
+   const draw=resultMaps[row.game]?.get(row.date);
+   item.textContent=game+' · '+date+' · '+row.method+' · '+row.grids.length+' grille(s) par lot.';
+   if(!draw){pending++;item.append(' Résultat en attente.');}
+   else{
+    const generated=prospectiveScore(row.grids,draw),baseline=prospectiveScore(row.baseline,draw);
+    const key=game+' · '+row.method;
+    let group=groups.get(key);
+    if(!group){
+     group={count:0,grids:0,generated:{main:0,extras:0,three:0,jackpots:0},baseline:{main:0,extras:0,three:0,jackpots:0}};
+     groups.set(key,group);
+    }
+    group.count++;
+    group.grids+=row.grids.length;
+    for(const metric of Object.keys(generated)){group.generated[metric]+=generated[metric];group.baseline[metric]+=baseline[metric];}
+    item.append(' Générateur : '+formatScore(generated)+'. Aléatoire : '+formatScore(baseline)+'.');
+   }
+   list.append(item);
+  }
+  const summary=document.createElement('p');
+  summary.textContent=(rows.length-pending)+' tirage(s) comparé(s) · '+pending+' en attente.';
+  const totals=document.createElement('ul');
+  for(const [label,group] of groups){
+   const item=document.createElement('li');
+   item.textContent=label+' · '+group.count+' tirage(s), '+group.grids+' grille(s) par méthode. Générateur : '+
+    formatScore(group.generated)+'. Aléatoire : '+formatScore(group.baseline)+'.';
+   totals.append(item);
+  }
+  const details=document.createElement('details'),caption=document.createElement('summary');
+  caption.textContent='Détail par tirage';
+  details.append(caption,list);
+  output.replaceChildren(summary,totals,details);
+ }catch(error){output.textContent=error.message;}
+}
+
+function attachProspective(output,grids,method){
+ const button=document.createElement('button'),status=document.createElement('p');
+ button.type='button';
+ button.className='btn alt';
+ button.textContent='Enregistrer ce lot pour le test avant tirage';
+ status.setAttribute('role','status');
+ button.addEventListener('click',async()=>{
+  button.disabled=true;
+  try{
+   const write=()=>recordProspective(grids,method);
+   const date=await (navigator.locks?.request?navigator.locks.request(prospectiveKey,write):write());
+   status.textContent='Test enregistré pour le '+date.split('-').reverse().join('/')+'.';
+   const link=document.createElement('a');
+   link.href='#my-grids';
+   link.textContent='Voir le suivi';
+   status.append(' ',link);
+  }catch(error){status.textContent=error.message;button.disabled=false;}
+ });
+ output.append(button,status);
+}
+
 function gridReceiptButton(game,method,grids,settings){
  const generatedAt=new Date().toISOString();
  const receipt={schema:'IA_LOTO_GRID_RECEIPT_V1',game,method,generated_at_local_clock:generatedAt,settings,grids};
@@ -2162,7 +2278,7 @@ async function showArchiveAudit(event,online=false){
  const keys=[
   'ia_loto_expert_v1_draws','ia_loto_expert_v1_log','ia_loto_journal_v4',
   'ia_loto_v17_journal_v1','ia_loto_v18_additions_v1','ia_loto_v18_prospective_v1',
-  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1','ia_loto_manual_grids_v1','ia_loto_ticket_balance_v1'
+  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1','ia_loto_manual_grids_v1','ia_loto_ticket_balance_v1',prospectiveKey
  ];
  let database;
  const modified=new Set();
@@ -3136,6 +3252,9 @@ $('archiveCsvForm').addEventListener('submit',showArchiveAudit);
 $('archiveOnlineRun').addEventListener('click',event=>showArchiveAudit(event,true));
 wireManualGrids();
 wireTickets();
+renderProspective();
+window.addEventListener('loto-results-updated',renderProspective);
+window.addEventListener('storage',event=>{if(event.key===prospectiveKey)renderProspective();});
 if('serviceWorker' in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.register('./sw.js').catch(console.warn);
 }
