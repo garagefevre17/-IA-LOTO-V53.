@@ -94,7 +94,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <h2>Derniers tirages disponibles</h2>
  <p class="note">Repère indicatif en heure de Paris : résultat attendu à partir de 20 h, archive signalée en retard à partir de 23 h si le résultat manque.</p>
  <div id="latestDraws" role="status">Chargement des archives…</div>
- <button class="btn alt" id="latestRefresh" type="button">Actualiser les tirages</button>
+ <button class="btn" id="latestRefresh" type="button">Actualiser les tirages</button>
+ <p class="note" id="latestRefreshStatus" role="status"></p>
 </div>
 <div class="card" id="quickGrids">
  <h2 id="expressHeading">Générateur multicritère · LOTO</h2>
@@ -1754,21 +1755,24 @@ async function showArchiveAudit(event){
    for(const date of map.keys())if(date>today)map.delete(date);
    if(!map.size)throw Error('Aucun tirage disponible');
    const previous=resultMaps[game];
+   const added=Boolean(previous&&[...map.keys()].some(date=>!previous.has(date)));
    if(previous)for(const [date,row] of previous)if(!map.has(date))map.set(date,row);
    resultMaps[game]=map;
    const cached=response.headers.get('X-IA-Loto-Cache')==='offline';
    if(!cached)lastOnline[game]=new Date();
-   return {cached};
+   return {cached,added};
   }finally{clearTimeout(timer);}
  }
 
  async function refresh(){
   if(running)return;
   running=true;
-  $('latestRefresh').disabled=true;
+  const refreshButton=$('latestRefresh'), feedback=$('latestRefreshStatus');
+  refreshButton.disabled=true;
+  refreshButton.textContent='Actualisation…';
+  feedback.textContent='Vérification des archives LOTO et EuroMillions…';
   try{
    if(await window.LotoVault?.ready)return;
-   if(enabled.checked)await recordUpcoming();
    const results=await Promise.allSettled(Object.entries(games).map(([game,config])=>fetchResults(game,config)));
    const latest=$('latestDraws');
    latest.replaceChildren();
@@ -1794,6 +1798,15 @@ async function showArchiveAudit(event){
     line.append(freshness);
     latest.append(line);
    }
+   const failed=results.filter(result=>result.status==='rejected').length;
+   const cached=results.filter(result=>result.value?.cached).length;
+   const added=results.some(result=>result.value?.added);
+   const completed=failed===results.length?'Archives indisponibles.':failed?'Actualisation partielle.':
+    cached?'Copie hors ligne utilisée.':added?'Nouveaux résultats chargés.':'Vérification terminée. Aucun nouveau tirage à afficher.';
+   feedback.textContent=completed+' Vérifié à '+new Intl.DateTimeFormat('fr-FR',{
+    timeStyle:'medium',timeZone:'Europe/Paris'
+   }).format(new Date())+' (Paris).';
+   if(enabled.checked)await recordUpcoming();
    window.dispatchEvent(new Event('loto-results-updated'));
    render();
    if(!$('manualGridList').dataset.manualCheck){
@@ -1803,8 +1816,14 @@ async function showArchiveAudit(event){
    status.textContent=results.some(result=>result.status==='rejected')?
     'Certaines archives sont indisponibles. Les grilles restent enregistrées.':
     'Comparaison effectuée avec les résultats disponibles dans les archives du site.';
-  }catch(error){status.textContent='Suivi indisponible. '+error.message;}
-  finally{running=false;$('latestRefresh').disabled=false;}
+  }catch(error){
+   status.textContent='Suivi indisponible. '+error.message;
+   if(feedback.textContent.startsWith('Vérification des archives'))feedback.textContent='Actualisation interrompue.';
+  }finally{
+   running=false;
+   refreshButton.disabled=false;
+   refreshButton.textContent='Actualiser les tirages';
+  }
  }
  try{enabled.checked=localStorage.getItem(enabledKey)==='1';}catch{}
  enabled.addEventListener('change',()=>{

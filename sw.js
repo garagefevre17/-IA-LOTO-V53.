@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-v210-tickets';
+const CACHE='ia-loto-ultra-v210-refresh';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/loto.json',
