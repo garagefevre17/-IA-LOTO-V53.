@@ -1,0 +1,12 @@
+{
+  "euromillions": {
+    "date": "2026-12-01",
+    "rates": "5 1 178976,80\n5 0 17927,00\n4 2 1116,70\n4 1 100,20\n3 2 65,00\n4 0 26,60\n2 2 16,50\n3 1 9,40\n3 0 6,70\n1 2 8,30\n2 1 5,10\n2 0 3,10",
+    "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+  },
+  "loto": {
+    "date": "2026-12-02",
+    "rates": "5 0 171160,60\n4 1 7342,60\n4 0 517,70\n3 1 73,80\n3 0 24,70\n2 1 13,70\n2 0 5,10\n1 1 2,20\n0 1 2,20",
+    "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afp6"
+  }
+}

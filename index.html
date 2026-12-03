@@ -321,16 +321,19 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <div id="ticketLotoOptions">
    <label><input id="ticketSecondPlayed" type="checkbox"> Option 2ᵉ tirage pour toutes ces grilles</label>
    <div id="ticketSecondOptions" hidden>
+    <label for="ticketSecondStake">Mise de l’option (€), facultatif</label><input id="ticketSecondStake" type="text" inputmode="decimal">
     <label for="ticketSecondGain">Gain du 2ᵉ tirage (€)</label><input type="text" id="ticketSecondGain" inputmode="decimal">
     <label for="ticketSecondDraw">Numéros du 2ᵉ tirage si l’archive est en attente</label><input type="text" id="ticketSecondDraw" placeholder="2 22 25 30 46">
    </div>
    <label><input id="ticketSevenPlayed" type="checkbox"> Numéro7 joué</label>
-   <div id="ticketSevenOptions" hidden><label for="ticketSevenGain">Gain Numéro7 confirmé (€)</label><input type="text" id="ticketSevenGain" inputmode="decimal"></div>
+   <div id="ticketSevenOptions" hidden><label for="ticketSevenStake">Mise de l’option (€), facultatif</label><input id="ticketSevenStake" type="text" inputmode="decimal">
+    <label for="ticketSevenGain">Gain Numéro7 confirmé (€)</label><input type="text" id="ticketSevenGain" inputmode="decimal"></div>
   </div>
   <label for="ticketCodeGain" id="ticketCodeLabel">Gain Code LOTO confirmé (€)</label><input type="text" id="ticketCodeGain" inputmode="decimal">
   <div id="ticketEuroOptions" hidden>
    <label><input id="ticketStarPlayed" type="checkbox"> Option Étoile+ jouée</label>
-   <div id="ticketStarOptions" hidden><label for="ticketStarGain">Gain Étoile+ confirmé (€)</label><input type="text" id="ticketStarGain" inputmode="decimal"></div>
+   <div id="ticketStarOptions" hidden><label for="ticketStarStake">Mise de l’option (€), facultatif</label><input id="ticketStarStake" type="text" inputmode="decimal">
+    <label for="ticketStarGain">Gain Étoile+ confirmé (€)</label><input type="text" id="ticketStarGain" inputmode="decimal"></div>
   </div>
   <label for="ticketMainDraw">Résultat principal si l’archive est en attente</label><input type="text" id="ticketMainDraw" placeholder="15 17 22 26 39 + 9">
   </details>
@@ -502,6 +505,31 @@ const payoutReferences={
  }
 };
 const payoutDrafts=new Map();
+let payoutRefresh,payoutChecked=0;
+function refreshPayoutReferences(){
+ if(payoutRefresh&&Date.now()-payoutChecked<60000)return payoutRefresh;
+ payoutChecked=Date.now();
+ payoutRefresh=(async()=>{
+  try{
+   const response=await (window.fetchLotoArchive||((path,options)=>fetch('./'+path,options)))(
+    'automatisation/donnees/baremes.json',{signal:AbortSignal.timeout(4500)});
+   if(!response.ok)return;
+   const data=await response.json();
+   for(const game of Object.keys(payoutReferences)){
+    const row=data?.[game];
+    if(!row||!drawDate(row.date,game)||row.date>new Date().toISOString().slice(0,10)||
+       row.date<=payoutReferences[game].date.split('/').reverse().join('-')||
+       !/^https:\/\/(?:www\.)?sto\.api\.fdj\.fr\//.test(row.url)||typeof row.rates!=='string')continue;
+    let ranks;
+   try{ranks=parseRankPayouts(row.rates,game==='loto');}catch{continue;}
+    if(ranks.size!==(game==='loto'?9:12))continue;
+    payoutReferences[game]={date:row.date.split('-').reverse().join('/'),url:row.url,rates:row.rates};
+    if(simulationLot[0]?.game===game&&!payoutDrafts.has(game))displayPayoutDraft(game);
+   }
+  }catch{}
+ })();
+ return payoutRefresh;
+}
 
 function displayPayoutDraft(game){
  const reference=payoutReferences[game];
@@ -564,8 +592,11 @@ function maskGrids(grids){
 }
 
 function readRankPayouts(loto){
+ return parseRankPayouts($('quickSimPayouts')?.value??'',loto);
+}
+function parseRankPayouts(text,loto){
  const payouts=new Map();
- for(const line of ($('quickSimPayouts')?.value??'').split(/\r?\n/).filter(line=>line.trim())){
+ for(const line of text.split(/\r?\n/).filter(line=>line.trim())){
   const match=/^\s*([0-5])\s+([0-2])\s+(\d{1,8}(?:[.,]\d{1,2})?)\s*$/.exec(line);
   if(!match||Number(match[2])>(loto?1:2))throw Error('Barème invalide. Exemple : 2 0 4,40.');
   const [,main,extra,amount]=match;
@@ -624,6 +655,44 @@ function runSimulationWorker(input){
  });
 }
 
+function rankRisk(loto,rankPayout,stake){
+ const maximum=loto?49:50,extraMaximum=loto?10:12,extraCount=loto?1:2;
+ let expected=0,refund=0,zero=0;
+ for(let main=0;main<=5;main++){
+  for(let extra=0;extra<=extraCount;extra++){
+   const mass=hypergeometric(maximum,5,5,main)*hypergeometric(extraMaximum,extraCount,extraCount,extra);
+   const gain=rankPayout[main*3+extra];
+   expected+=mass*gain;
+   if(gain>=stake)refund+=mass;
+   if(gain===0)zero+=mass;
+  }
+ }
+ return {expected,refund,zero};
+}
+
+function payoutVector(payouts){
+ const vector=new Float64Array(18);
+ for(const [key,cents] of payouts){
+  const [main,extra]=key.split(':').map(Number);
+  vector[main*3+extra]=cents;
+ }
+ return vector;
+}
+
+function payoutSourceLabel(game){
+ const reference=payoutReferences[game];
+ return $('quickSimPayouts').value===reference.rates?'Barème FDJ du '+reference.date:'Barème personnalisé';
+}
+
+function renderLotRisk(risk,{refund,zero,net},label,method){
+ const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2});
+ risk.refund.textContent=percent.format(refund);
+ risk.net.textContent=euroAmount(net/100);
+ risk.outcomes.textContent='Aucun gain '+percent.format(zero)+' · Gain inférieur à la mise '+
+  percent.format(Math.max(0,1-zero-refund))+' · Mise récupérée ou dépassée '+percent.format(refund)+'.';
+ risk.status.textContent=label+' · Hors jackpot, codes et options. '+method;
+}
+
 async function simulateQuickLot(){
  const button=$('quickSimRun'),output=$('quickSimOutput');
  const grids=simulationLot;
@@ -641,15 +710,10 @@ async function simulateQuickLot(){
   const masks=maskGrids(grids);
   const stake=Math.round(simulationPrice*100)*grids.length;
   const payouts=readRankPayouts(loto);
-  const reference=payoutReferences[grids[0].game];
-  const payoutLabel=$('quickSimPayouts').value===reference.rates?'Barème FDJ du '+reference.date:'Barème personnalisé';
+  const payoutLabel=payoutSourceLabel(grids[0].game);
   const trials=Number($('quickSimTrials').value);
   if(![50000,500000].includes(trials))throw Error('Choisis le nombre de tirages à simuler.');
-  const rankPayout=new Float64Array(18);
-  for(const [key,cents] of payouts){
-   const [main,extra]=key.split(':').map(Number);
-   rankPayout[main*3+extra]=cents;
-  }
+  const rankPayout=payoutVector(payouts);
   const input={loto,masks,stake,trials,rankPayout,withPayouts:Boolean(payouts.size)};
   let simulation;
   try{simulation=await runSimulationWorker(input);}
@@ -691,15 +755,7 @@ async function simulateQuickLot(){
    exportButton.addEventListener('click',()=>exportFile('distribution-gains.csv',
     ['gain_brut_centimes;tirages',...entries.map(([gain,count])=>gain+';'+count)].join('\n'),'text/csv'));
    output.append(result,exportButton);
-   let expectedPerGrid=0,exactRefund=0;
-   for(let main=0;main<=5;main++){
-    for(let extra=0;extra<=extraCount;extra++){
-     const mass=hypergeometric(max,5,5,main)*hypergeometric(extraMax,extraCount,extraCount,extra);
-     const gain=rankPayout[main*3+extra];
-     expectedPerGrid+=mass*gain;
-     if(gain>=stake)exactRefund+=mass;
-    }
-   }
+   const {expected:expectedPerGrid,refund:exactRefund,zero:exactNoPayout}=rankRisk(loto,rankPayout,stake);
    const share=Number($('jackpotShare').value)/100;
    const jackpotOdds=combinationsCount(max,5)*combinationsCount(extraMax,extraCount);
    const edge=document.createElement('p');
@@ -716,9 +772,13 @@ async function simulateQuickLot(){
    output.append(edge);
    if(simulationRisk){
     const interval=wilson95(recovered,trials).map(value=>percent.format(value)).join(' à ');
-    simulationRisk.refund.textContent=percent.format(recovered/trials);
-    simulationRisk.net.textContent=euroAmount((expectedPerGrid*grids.length-stake)/100);
-    simulationRisk.status.textContent=payoutLabel+' · Hors jackpot, codes et options. Intervalle à 95 % pour la mise récupérée : '+interval+'.';
+    const exact=grids.length===1;
+    renderLotRisk(simulationRisk,{
+     refund:exact?exactRefund:recovered/trials,
+     zero:exact?exactNoPayout:(distribution.get(0)??0)/trials,
+     net:expectedPerGrid*grids.length-stake
+    },payoutLabel,exact?'Probabilités exactes pour une grille.':
+     'Estimation. Intervalle à 95 % pour la mise récupérée : '+interval+'.');
    }
   }
   const timing=document.createElement('p');
@@ -936,20 +996,29 @@ function randomGrid(game){
  button.type='button';
  button.className='btn';
  button.textContent='Estimer la récupération de ma mise';
- const risk={refund,net,status,button};
+ const outcomes=document.createElement('p');
+ const risk={refund,net,status,button,outcomes};
  const selectLot=()=>{
   if(simulationLot!==grids)setSimulationLot(grids,basicGridPrice[game],risk);
  };
  button.addEventListener('click',()=>{
   selectLot();
   refund.textContent=net.textContent='—';
-  simulateQuickLot();
+  outcomes.textContent='';
+  if(grids.length>1){simulateQuickLot();return;}
+  try{
+   const payouts=readRankPayouts(loto);
+   if(!payouts.size){status.textContent='Ajoute un barème pour estimer la récupération de la mise.';return;}
+   const stake=Math.round(basicGridPrice[game]*100);
+   const exact=rankRisk(loto,payoutVector(payouts),stake);
+   renderLotRisk(risk,{...exact,net:exact.expected-stake},payoutSourceLabel(game),'Probabilités exactes pour une grille.');
+  }catch(error){status.textContent=error.message;}
  });
  const riskLink=document.createElement('a');
  riskLink.href='#simulation';
  riskLink.textContent='Barème et simulation détaillée';
  riskLink.addEventListener('click',selectLot);
- riskPanel.append(metrics,odds,button,riskLink,status);
+ riskPanel.append(metrics,outcomes,odds,button,riskLink,status);
  output.replaceChildren(title,riskPanel,list,matches,coverage,
   gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras},index)=>({numbers,extras,...lot.metrics[index]})),
    {spreadMain,spreadExtras:spread,strategy,candidates,...(historical?{archiveCutoff:archive.cutoff}:{})}));
@@ -1009,8 +1078,14 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true,
   return covered;
  });
  const grids=candidates.map(mask=>selection.filter((_,index)=>mask&(1<<index)));
- const weightOf=mask=>mask.reduce((sum,value,word)=>sum+popcount32(value)*wordWeights[word],0);
- const upperBound=Math.min(objectiveTotal,masks.map(weightOf)
+ function weightOf(mask){
+  let sum=0;
+  for(let word=0;word<words;word++)sum+=popcount32(mask[word])*wordWeights[word];
+  return sum;
+ }
+ const reachable=new Uint32Array(words);
+ for(const mask of masks)for(let word=0;word<words;word++)reachable[word]|=mask[word];
+ const upperBound=Math.min(objectiveTotal,weightOf(reachable),masks.map(weightOf)
   .sort((a,b)=>b-a).slice(0,budget).reduce((sum,n)=>sum+n,0));
  const dateCounts=grids.map(grid=>grid.filter(number=>number<=31).length);
  const covered=new Uint32Array(words);
@@ -1044,10 +1119,21 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true,
  // Keep the best verified cover while exploring single-grid swaps.
  const exact=budget<=2;
  if(budget===2&&count<upperBound){
-  for(let first=0;first<masks.length-1&&count<upperBound;first++){
-   for(let second=first+1;second<masks.length&&count<upperBound;second++){
-    let pairCount=0;
-    for(let word=0;word<words;word++)pairCount+=popcount32(masks[first][word]|masks[second][word])*wordWeights[word];
+  // The draw model treats numbers symmetrically. Exact pair coverage depends only on the overlap size.
+  const pairCoverage=new Int32Array(5).fill(-1);
+  let remainingOverlaps=5-Math.max(bases.length,10-selection.length);
+  for(let first=0;first<masks.length-1&&count<upperBound&&remainingOverlaps;first++){
+   for(let second=first+1;second<masks.length&&count<upperBound&&remainingOverlaps;second++){
+    const overlap=popcount32(candidates[first]&candidates[second]);
+    let pairCount=pairCoverage[overlap];
+    if(pairCount<0){
+     pairCount=0;
+     for(let word=0;word<words;word++){
+      pairCount+=popcount32(masks[first][word]|masks[second][word])*wordWeights[word];
+     }
+     pairCoverage[overlap]=pairCount;
+     remainingOverlaps--;
+    }
     if(pairCount>count){
      chosen=[first,second];
      count=pairCount;
@@ -1065,20 +1151,20 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true,
    for(let step=0;step<1250&&count<upperBound;step++){
     const position=randomIndex(current.length), candidate=randomIndex(candidates.length);
     if(current.includes(candidate))continue;
-    const trial=current.slice();
-    trial[position]=candidate;
-    union.fill(0);
-    for(const index of trial){
-     for(let word=0;word<words;word++)union[word]|=masks[index][word];
+    union.set(masks[candidate]);
+    for(let i=0;i<current.length;i++){
+     if(i===position)continue;
+     const mask=masks[current[i]];
+     for(let word=0;word<words;word++)union[word]|=mask[word];
     }
     const trialCount=weightOf(union);
     const temperature=Math.max(.25,upperBound*.008*(1-step/1250));
     crypto.getRandomValues(entropy);
     if(trialCount>=currentCount||entropy[0]/2**32<Math.exp((trialCount-currentCount)/temperature)){
-     current=trial;
+     current[position]=candidate;
      currentCount=trialCount;
      if(trialCount>count){
-      chosen=trial;
+      chosen=current.slice();
       count=trialCount;
      }
     }
@@ -1092,7 +1178,7 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true,
   if(size===5)conditionalCovered=matches;
  }
  return {grids:chosen.map(index=>grids[index]),covered:conditionalCovered,total:scenarios.length,ordinaryCovered,
-  optimalCoverage:exact||count===upperBound,exact,certified:Boolean(certified&&conditionalCovered===scenarios.length)};
+  objectiveBound:exact?count:upperBound,objectiveCovered:count,optimalCoverage:exact||count===upperBound,exact,certified:Boolean(certified&&conditionalCovered===scenarios.length)};
 }
 
 function reducerBudget(game){
@@ -1176,6 +1262,11 @@ async function showReducedGrids(event){
   if(cap!==null)summary.append(' Budget restant : '+euroAmount((cap-rows.length*Math.round(price*100))/100)+'.');
   summary.append(ordinary?' Objectif d’optimisation : tirage ordinaire.':' Objectif d’optimisation : tirages compris dans la sélection.');
   if(result.optimalCoverage)summary.append(' Optimum prouvé pour cet objectif et ce budget.');
+  else{
+   const denominator=ordinary?allDraws:result.total;
+   summary.append(' Couverture trouvée : '+percent.format(result.objectiveCovered/denominator)+
+    ' · Borne maximale : '+percent.format(result.objectiveBound/denominator)+'.');
+  }
   const odds=document.createElement('p');
   odds.textContent='Sur un tirage ordinaire, probabilité d’obtenir '+target+' : '+
    percent.format(result.ordinaryCovered/allDraws)+'. Ce calcul porte sur les boules principales.';
@@ -2299,6 +2390,21 @@ function validTicketAmount(amount){
  return Number.isSafeInteger(amount)&&amount>=0&&amount<=99999999999;
 }
 
+function ticketOptionStakeTotal(optionStakes){
+ return Object.values(optionStakes??{}).reduce((sum,value)=>sum+value,0);
+}
+
+function validateTicketOptionStakes(ticket){
+ if(ticket.optionStakes===undefined)return;
+ const stakes=ticket.optionStakes;
+ const keys=ticket.game==='loto'?['second','seven']:['star'];
+ if(!stakes||typeof stakes!=='object'||Array.isArray(stakes)||
+    Object.entries(stakes).some(([key,value])=>!keys.includes(key)||!Object.hasOwn(ticket.gains,key)||!validTicketAmount(value))||
+    ticketOptionStakeTotal(stakes)>=ticket.stake){
+  throw Error('Les mises des options doivent être valides et inférieures à la mise totale.');
+ }
+}
+
 function restoreTicketBackup(incoming,existing){
  if(!Array.isArray(incoming)||incoming.length>200)throw Error('Journal de tickets invalide.');
  const next=new Map(existing.map(ticket=>[ticket.id,ticket]));
@@ -2317,6 +2423,7 @@ function restoreTicketBackup(incoming,existing){
      Object.entries(gains).some(([key,value])=>!allowed.includes(key)||(value!==null&&!validTicketAmount(value)))){
    throw Error('Gains invalides dans la sauvegarde.');
   }
+  validateTicketOptionStakes(ticket);
   const validate=grid=>{
    if(grid?.game!==ticket.game)throw Error('Jeu incompatible dans la sauvegarde.');
    return validateManualGrid(grid);
@@ -2361,7 +2468,9 @@ function prepareTicketImport(payload,existing,resolveConflict=()=> 'ignore'){
    const choice=resolveConflict(matching,row,Boolean(reference));
    if(choice==='replace'&&matching.length===1){
     const original=matching[0];
-    next[next.indexOf(original)]={...original,stake:row.stake,gains:{...original.gains,total:row.gain}};
+    const updated={...original,stake:row.stake,gains:{...original.gains,total:row.gain}};
+    if(ticketOptionStakeTotal(updated.optionStakes)>=updated.stake)delete updated.optionStakes;
+    next[next.indexOf(original)]=updated;
     continue;
    }
    if(choice!=='add'||reference)continue;
@@ -2420,6 +2529,8 @@ function wireTickets(){
   const fields={ticketName:ticket.name,ticketGame:ticket.game,ticketDate:ticket.date,
    ticketStake:amount(ticket.stake),ticketTotalGain:amount(total),ticketReference:ticket.reference??'',ticketMainGain:amount(main),ticketCodeGain:amount(code),
    ticketSecondGain:amount(second),ticketSevenGain:amount(seven),ticketStarGain:amount(star),
+   ticketSecondStake:amount(ticket.optionStakes?.second),ticketSevenStake:amount(ticket.optionStakes?.seven),
+   ticketStarStake:amount(ticket.optionStakes?.star),
    ticketMainDraw:ticket.mainDraw?[...ticket.mainDraw.numbers,'+',...ticket.mainDraw.extras].join(' '):'',
    ticketSecondDraw:ticket.secondDraw?.join(' ')??'',
    ticketGrids:ticket.grids.map(grid=>[...grid.numbers,'+',...grid.extras].join(' ')).join('\n')};
@@ -2472,10 +2583,17 @@ function wireTickets(){
       (net===null?' · Bilan en attente':' · Solde '+euroAmount(net/100)+(net<0?' · Perte':net>0?' · Bénéfice':' · Mise récupérée'));
      const amounts=document.createElement('ul');
      const labels={total:'Gain total FDJ',main:'Tirage principal',code:loto?'Code LOTO':'My Million',second:'2ᵉ tirage',seven:'Numéro7',star:'Étoile+'};
+     const options=Object.keys(gains).filter(key=>['second','seven','star'].includes(key));
+     const stakes=ticket.optionStakes??{};
+     const baseStake=options.every(key=>Object.hasOwn(stakes,key))?
+      ticket.stake-ticketOptionStakeTotal(stakes):null;
      for(const [type,gain] of Object.entries(gains)){
-      if(type!=='total'&&gain===null&&gains.total!=null)continue;
+      const cost=type==='main'?baseStake:stakes[type];
+      if(type!=='total'&&gain===null&&gains.total!=null&&cost==null)continue;
       const item=document.createElement('li');
-      item.textContent=labels[type]+' · '+(gain===null?'En attente':euroAmount(gain/100));
+      item.textContent=labels[type]+' · '+(gain===null?'Gain en attente':'Gain '+euroAmount(gain/100));
+      if(cost!=null)item.append(' · Mise '+euroAmount(cost/100)+
+       (gain===null?'':' · Solde '+euroAmount((gain-cost)/100)));
       amounts.append(item);
      }
      const official=resultMaps[ticket.game]?.get(ticket.date);
@@ -2617,6 +2735,12 @@ function wireTickets(){
    if(secondPlayed)gains.second=ticketCents(value('ticketSecondGain'));
    if(loto&&$('ticketSevenPlayed').checked)gains.seven=ticketCents(value('ticketSevenGain'));
    if(!loto&&$('ticketStarPlayed').checked)gains.star=ticketCents(value('ticketStarGain'));
+   const optionStakes={};
+   for(const [key,id] of [['second','ticketSecondStake'],['seven','ticketSevenStake'],['star','ticketStarStake']]){
+    if(!Object.hasOwn(gains,key))continue;
+    const cost=ticketCents(value(id));
+    if(cost!==null)optionStakes[key]=cost;
+   }
    const mainDraw=value('ticketMainDraw')?ticketGrid(game,value('ticketMainDraw')):null;
    const secondDraw=secondPlayed&&value('ticketSecondDraw')?ticketSecondNumbers(value('ticketSecondDraw')):null;
    const tickets=readTickets();
@@ -2625,6 +2749,8 @@ function wireTickets(){
    }
    if(!editing&&tickets.length>=200)throw Error('Limite de 200 tickets enregistrés.');
    const ticket={id:editing??crypto.randomUUID(),name,game,date,stake,gains,grids,mainDraw,secondDraw,...(reference?{reference}:{})};
+   if(Object.keys(optionStakes).length)ticket.optionStakes=optionStakes;
+   validateTicketOptionStakes(ticket);
    const next=editing?tickets.map(row=>row.id===editing?ticket:row):[ticket,...tickets];
    (window.LotoVault||localStorage).setItem(ticketKey,JSON.stringify(next));
    reset();
@@ -2768,6 +2894,8 @@ $('generateExpress').addEventListener('click',()=>{
 });
 wireReducerMatrix();
 setActiveGame(readPreference('game')==='euromillions'?'euromillions':'loto');
+refreshPayoutReferences();
+window.addEventListener('loto-results-updated',refreshPayoutReferences);
 $('reducedRandom').addEventListener('click',()=>{
  try{
   const max=$('reducedGame').value==='loto'?49:50;

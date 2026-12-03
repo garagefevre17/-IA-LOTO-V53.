@@ -1,6 +1,7 @@
-const CACHE='ia-loto-ultra-v400-baremes-fdj';
+const CACHE='ia-loto-ultra-v400-suivi-risque';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
+ './automatisation/donnees/baremes.json',
  './automatisation/donnees/loto.json',
  './automatisation/donnees/loto-second-tirage.json',
  './automatisation/donnees/euromillions.json'

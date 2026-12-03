@@ -132,7 +132,29 @@ def normalize_date(s):
     raise ValueError('Date invalide ' + s)
 
 
-def parse_csv(content, game):
+# FDJ rank order, excluding the jackpot. Rank 9 of LOTO pays both 1+Chance and 0+Chance.
+PAYOUT_RANKS = {
+    'loto': [(5, 0), (4, 1), (4, 0), (3, 1), (3, 0), (2, 1), (2, 0), (1, 1), (0, 1)],
+    'euromillions': [(5, 1), (5, 0), (4, 2), (4, 1), (3, 2), (4, 0),
+                     (2, 2), (3, 1), (3, 0), (1, 2), (2, 1), (2, 0)],
+}
+
+
+def payout_rates(raw, mapping, game):
+    suffix = '' if game == 'loto' else '_euro_millions'
+    rates = []
+    for rank, (main, extra) in enumerate(PAYOUT_RANKS[game], start=2):
+        rank = min(rank, 9) if game == 'loto' else rank
+        column = mapping.get(f'rapport_du_rang{rank}{suffix}')
+        amount = (raw.get(column) or '').strip()
+        if not re.fullmatch(r'[0-9]{1,8}(?:[.,][0-9]{1,2})?', amount):
+            return None
+        rates.append(f'{main} {extra} {amount.replace(".", ",")}')
+    return '\n'.join(rates)
+
+
+
+def parse_csv(content, game, *, payouts=None):
     decoded = None
     for enc in ('utf-8-sig', 'cp1252', 'latin-1'):
         try:
@@ -202,10 +224,16 @@ def parse_csv(content, game):
         if dt not in seen:
             results.append(entry)
         seen[dt] = entry
+        if payouts is not None and not second:
+            rates = payout_rates(raw, mapping, game)
+            if rates and (dt not in payouts or payouts[dt] == rates):
+                payouts[dt] = rates
+            elif rates:
+                payouts[dt] = None
     return results
 
 
-def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True):
+def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True, payout_reference=None):
     """Collect official archive links, without assuming link ordering.
 
     Only archives that can be parsed under the current game's rules are used.
@@ -219,6 +247,7 @@ def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True):
     if len(urls) > 10:
         raise ValueError('Liste FDJ inattendue : trop de liens ZIP')
     rows, archives, rejected = {}, [], []
+    references = {}
     today = as_of or (now or datetime.now(PARIS)).astimezone(PARIS).date()
     if isinstance(today, datetime):
         now = today
@@ -235,6 +264,7 @@ def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True):
             rejected.append({'url': url, 'reason': 'réponse non ZIP'})
             continue
         parsed = []
+        payouts = {} if payout_reference is not None else None
         try:
             with zipfile.ZipFile(io.BytesIO(payload)) as z:
                 names = [i for i in z.infolist() if i.filename.lower().endswith('.csv') and not i.is_dir()]
@@ -245,7 +275,7 @@ def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True):
                         raise ValueError('CSV trop volumineux')
                     if '..' in Path(inf.filename).parts or inf.filename.startswith('/'):
                         raise ValueError('Chemin ZIP interdit')
-                    parsed.extend(parse_csv(z.read(inf), game))
+                    parsed.extend(parse_csv(z.read(inf), game, payouts=payouts))
         except (ValueError, zipfile.BadZipFile, RuntimeError) as exc:
             rejected.append({'url':url, 'reason':str(exc)[:160]})
             continue
@@ -257,6 +287,13 @@ def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True):
             if old is not None and old != item:
                 raise ValueError('Dates FDJ contradictoires : ' + item['date'])
             rows[item['date']] = item
+            if payouts is not None and item['date'] in payouts:
+                dt = item['date']
+                rate = payouts[dt]
+                if not rate or (dt in references and (not references[dt] or references[dt]['rates'] != rate)):
+                    references[dt] = None
+                else:
+                    references[dt] = {'date': dt, 'url': url, 'rates': rate}
         archives.append({'url':url, 'zip_sha256':hashlib.sha256(payload).hexdigest(),
                          'parsed_rows':len(parsed)})
     data = sorted(rows.values(), key=lambda r:r['date'])
@@ -270,6 +307,8 @@ def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True):
     except ValueError as exc:
         raise ValueError('Archives FDJ insuffisantes ou périmées : ' + str(exc) +
                          '; archives rejetées : ' + str(rejected[:3])) from exc
+    if payout_reference is not None and references.get(data[-1]['date']):
+        payout_reference.update(references[data[-1]['date']])
     return data, archives
 
 
@@ -302,21 +341,30 @@ def collect_results(now=None):
     now = (now or datetime.now(PARIS)).astimezone(PARIS)
     latest_day = now.date() - timedelta(days=int(now.hour < 21))
     report = {'checked_at_utc': stamp(), 'games': {}}
+    payout_path = DATA_DIR / 'baremes.json'
+    known_payouts = json.loads(payout_path.read_text(encoding='utf-8')) if payout_path.exists() else {}
+    new_payouts = dict(known_payouts)
     for game in (*CONFIG, 'loto-second-tirage'):
         calendar = 'loto' if game == 'loto-second-tirage' else game
         expected = expected_dates(calendar, latest_day - timedelta(days=7), latest_day)[-1]
         try:
-            rows, sources = fetch_history(game, as_of=now.date(), now=now, require_forecast_window=False)
+            reference = {}
+            rows, sources = fetch_history(game, as_of=now.date(), now=now, require_forecast_window=False,
+                                          payout_reference=None if game == 'loto-second-tirage' else reference)
             rows = [row for row in rows if result_available(row['date'], now.date(), now)]
             if not rows:
                 raise ValueError('Aucun résultat FDJ disponible.')
             save_history(game, rows, sources)
+            if reference and reference['date'] > known_payouts.get(game, {}).get('date', ''):
+                new_payouts[game] = reference
             last = rows[-1]['date']
             state = {'latest_verified': last,
                      'status': 'current' if last >= expected else 'waiting'}
         except (OSError, ValueError, RuntimeError) as error:
             state = {'status': 'unavailable', 'reason': str(error)}
         report['games'][game] = {'expected': expected, **state}
+    if new_payouts != known_payouts:
+        write_json(payout_path, new_payouts)
     write_json(DATA_DIR.parent / 'collecte.json', report)
     return report
 
