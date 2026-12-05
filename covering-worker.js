@@ -18,9 +18,28 @@ function combinations(size,count,visit){
  extend(0,0,0);
 }
 
-function intersectionAtLeast(mask,minimum){
- for(let i=1;i<minimum;i++)mask&=mask-1;
- return mask!==0;
+// A covered scenario consists of a subset of the grid and at most two other numbers.
+function visitCovered(mask,size,minimum,firstSize,lastSize,visit){
+ const outside=[];
+ for(let i=0;i<size;i++){
+  const bit=1<<i;
+  if(!(mask&bit))outside.push(bit);
+ }
+ for(let inside=mask;inside;inside=(inside-1)&mask){
+  let count=0;
+  for(let bits=inside;bits;bits&=bits-1)count++;
+  if(count<minimum||count>lastSize)continue;
+  if(count>=firstSize)visit(inside);
+  if(count+1>=firstSize&&count+1<=lastSize){
+   for(const bit of outside)visit(inside|bit);
+  }
+  if(count+2>=firstSize&&count+2<=lastSize){
+   for(let i=0;i<outside.length-1;i++){
+    const pairStart=inside|outside[i];
+    for(let j=i+1;j<outside.length;j++)visit(pairStart|outside[j]);
+   }
+  }
+ }
 }
 
 function coveringDesign({numbers,minimum,budget,maximum,bases,ordinary,drawSize=5,filters,sampleSize,seed}){
@@ -47,14 +66,14 @@ function coveringDesign({numbers,minimum,budget,maximum,bases,ordinary,drawSize=
  });
  const total=choose(size,drawSize);
  const scenarioCount=choose(size,5)+Array.from({length:5-minimum},(_,i)=>choose(size,minimum+i)).reduce((a,b)=>a+b,0);
- const scenarios=new Uint32Array(scenarioCount);
+ const scenarioIndex=new Map();
  const weights=new Uint16Array(scenarioCount);
  let offset=0,conditionalStart=0;
  for(let count=5;count>=minimum;count--){
   if(count===drawSize)conditionalStart=offset;
   const weight=choose(maximum-size,5-count);
   combinations(size,count,mask=>{
-   scenarios[offset]=mask;
+   scenarioIndex.set(mask,offset);
    weights[offset++]=weight;
   });
  }
@@ -66,12 +85,12 @@ function coveringDesign({numbers,minimum,budget,maximum,bases,ordinary,drawSize=
  const gains=new Uint32Array(candidates.length);
  const hits=candidates.map((mask,candidate)=>{
   const matches=[];
-  for(let i=0;i<objectiveLimit;i++){
-   if(!intersectionAtLeast(mask&scenarios[objectiveStart+i],minimum))continue;
+  visitCovered(mask,size,minimum,ordinary?minimum:drawSize,ordinary?5:drawSize,draw=>{
+   const i=scenarioIndex.get(draw)-objectiveStart;
    matches.push(i);
    membershipCounts[i+1]++;
    gains[candidate]+=objectiveWeights[i];
-  }
+  });
   return Uint32Array.from(matches);
  });
  // Inverted incidence index: each newly covered scenario updates its candidates once.
@@ -100,11 +119,20 @@ function coveringDesign({numbers,minimum,budget,maximum,bases,ordinary,drawSize=
    for(let j=membershipCounts[hit];j<membershipCounts[hit+1];j++)gains[memberIndex[j]]-=weight;
   }
  }
- let covered=0,ordinaryCovered=0;
- for(let i=0;i<scenarioCount;i++){
-  if(selected.some(mask=>intersectionAtLeast(mask&scenarios[i],minimum))){
-   ordinaryCovered+=weights[i];
-   if(i>=conditionalStart&&i<conditionalEnd)covered++;
+ let covered=0,ordinaryCovered=objectiveCovered;
+ if(ordinary){
+  for(let i=conditionalStart;i<conditionalEnd;i++)covered+=Number(available[i]===0);
+ }else{
+  covered=objectiveCovered;
+  ordinaryCovered=0;
+  const seen=new Uint8Array(scenarioCount);
+  for(const mask of selected){
+   visitCovered(mask,size,minimum,minimum,5,draw=>{
+    const i=scenarioIndex.get(draw);
+    if(seen[i])return;
+    seen[i]=1;
+    ordinaryCovered+=weights[i];
+   });
   }
  }
  // The coverage of one block is symmetric across every admissible five-number grid.

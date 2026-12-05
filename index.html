@@ -506,10 +506,17 @@ function mainMatchOdds(max, grids, extraKeys, loto){
  }
  const adjacency=Array.from({length:max+1},()=>new Uint8Array(max+1));
  const covered=new Set();
+ const pairLow=new Uint32Array(max+1),pairHigh=new Uint32Array(max+1);
  for(const grid of grids){
   for(let i=0;i<grid.length;i++){
-   covered.add(grid[i]);
-   for(let j=i+1;j<grid.length;j++)adjacency[grid[i]][grid[j]]=1;
+   const first=grid[i];
+   covered.add(first);
+   for(let j=i+1;j<grid.length;j++){
+    const second=grid[j];
+    adjacency[first][second]=1;
+    if(second<=32)pairLow[first]|=1<<(second-1);
+    else pairHigh[first]|=1<<(second-33);
+   }
   }
  }
  const total=max*(max-1)*(max-2)*(max-3)*(max-4)/120;
@@ -528,6 +535,15 @@ function mainMatchOdds(max, grids, extraKeys, loto){
     const rowC=adjacency[c];
     for(let d=c+1;d<max;d++){
      if(rowA[d]||rowB[d]||rowC[d])continue;
+     if(loto){
+      // Count all admissible last numbers at once in the two 32-bit words.
+      const blockedLow=pairLow[a]|pairLow[b]|pairLow[c]|pairLow[d];
+      const blockedHigh=pairHigh[a]|pairHigh[b]|pairHigh[c]|pairHigh[d];
+      const lowSuffix=d<32?0xffffffff<<d:0;
+      const highSuffix=((1<<(max-32))-1)&(0xffffffff<<Math.max(0,d-32));
+      withoutPair+=popcount32(lowSuffix&~blockedLow)+popcount32(highSuffix&~blockedHigh);
+      continue;
+     }
      const rowD=adjacency[d];
      const firstFour=extraMasks[a]|extraMasks[b]|extraMasks[c]|extraMasks[d];
      for(let e=d+1;e<=max;e++){

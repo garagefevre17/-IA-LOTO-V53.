@@ -294,3 +294,19 @@ console.log('ULTRA : calendrier du protocole, référence uniforme et exclusion 
  assert.equal(gridMetrics([33,36,39,43,47],49,[33,47]).antiShare,73);
  console.log('Couverture combinatoire : 30 numéros, filtres, bases, objectif conditionnel et recomptage indépendant vérifiés.');
 }
+
+{
+ const odds=vm.runInNewContext(
+  source.slice(source.indexOf('function mainMatchOdds'),source.indexOf('const quickArchives='))+
+  source.slice(source.indexOf('function popcount32'),source.indexOf('\n}',source.indexOf('function popcount32'))+2)+
+  '\nmainMatchOdds'
+ );
+ const choose=(n,k)=>Array.from({length:k},(_,i)=>(n-i)/(i+1)).reduce((product,value)=>product*value,1);
+ const result=odds(49,[[1,31,32,33,49]],['6'],true);
+ const trialCount=choose(49,5);
+ const twoOrMore=1-(choose(44,5)+5*choose(44,4))/trialCount;
+ assert.equal(result.covered,5);
+ assert(Math.abs(result.one-(1-choose(44,5)/trialCount))<1e-12);
+ assert(Math.abs(result.two-twoOrMore)<1e-12);
+ assert(Math.abs(result.paid-(twoOrMore+(1-twoOrMore)/10))<1e-12);
+}
