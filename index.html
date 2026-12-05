@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#04070f">
 <link rel="apple-touch-icon" href="./icons/ia-loto-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>IA LOTO ULTRA V400 · Singularity</title>
+<title>OptiGrille · Analyse et maîtrise du risque</title>
 <style>
 :root{color-scheme:dark;--bg:#04070f;--panel:#0d1322;--control:#172033;--line:#2c3b55;--ink:#f8fafc;--muted:#abbad0;--blue:#9ac5ff;--brand:linear-gradient(90deg,#67d3ff,#6ee7b7,#c4b5fd)}
 *{box-sizing:border-box}
@@ -113,7 +113,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 </head>
 <body>
 <header>
- <h1>IA LOTO ULTRA <span>V400 · Singularity</span></h1>
+ <h1>OptiGrille <span>Analyse et maîtrise du risque</span></h1>
  <div class="header-controls">
   <div class="game-switch" role="group" aria-label="Jeu">
    <button type="button" data-game="loto" aria-pressed="true">LOTO</button>
@@ -179,7 +179,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 </div>
 <details class="card">
  <summary>Installer sur l’écran d’accueil</summary>
- <p>Ouvre <a href="https://garagefevre17.github.io/-IA-LOTO-V53./">IA LOTO ULTRA</a> dans le navigateur de ton téléphone.</p>
+ <p>Ouvre <a href="https://garagefevre17.github.io/-IA-LOTO-V53./">OptiGrille</a> dans le navigateur de ton téléphone.</p>
  <ul>
   <li><strong>iPhone ou iPad, dans Safari</strong> — touche <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong>. Active <strong>Ouvrir comme app web</strong> si l’option apparaît, puis touche <strong>Ajouter</strong>.</li>
   <li><strong>Android, dans Chrome</strong> — ouvre le menu <strong>⋮</strong>, choisis <strong>Installer l’application</strong> ou <strong>Ajouter à l’écran d’accueil</strong>, puis confirme.</li>
@@ -309,10 +309,13 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <label for="jackpotAmount">Jackpot annoncé en euros (facultatif)</label>
    <input id="jackpotAmount" type="number" inputmode="decimal" min="1" max="1000000000" step="1">
    <p class="note">Le jackpot est saisi manuellement. Sans barème, seul son apport au retour est calculé. Le partage reste une hypothèse.</p>
-   <button id="quickReturnRun" class="btn alt" type="button" disabled>Calculer le retour théorique</button>
-   <p id="quickReturnOutput" role="status"></p>
    <label for="jackpotShare">Fraction du jackpot reçue si gagnant (en %, hypothèse)</label>
    <input id="jackpotShare" type="number" min="0.01" max="100" step="0.01" value="100">
+   <label for="jackpotCoWinners">Nombre moyen d’autres grilles gagnantes si ta grille gagne (facultatif)</label>
+   <input id="jackpotCoWinners" type="number" min="0" max="10000" step="any" inputmode="decimal" aria-describedby="jackpotCoWinnersHelp">
+   <p class="note" id="jackpotCoWinnersHelp">Si tu renseignes cette moyenne, le modèle de Poisson calcule la part moyenne reçue et remplace la fraction manuelle. Cette moyenne est une hypothèse, à tester avec plusieurs valeurs.</p>
+   <button id="quickReturnRun" class="btn alt" type="button" disabled>Calculer le retour et le seuil du jackpot</button>
+   <p id="quickReturnOutput" role="status"></p>
   </details>
   <p id="quickSimStake" class="note"></p>
   <label for="quickSimTrials">Nombre de tirages à simuler</label>
@@ -325,6 +328,13 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 <section class="page" id="p-my-grids" hidden>
 <details class="card">
  <summary>Bilan par ticket</summary>
+ <form id="lossLimitForm">
+  <label for="lossLimit">Plafond de perte nette mensuelle (€)</label>
+  <input id="lossLimit" type="number" min="0.01" max="1000000" step="0.01" required>
+  <p class="note">Le plafond est verrouillé jusqu’au mois suivant (heure de Paris). Il repose sur les tickets clôturés saisis dans ce navigateur et bloque la génération quand il est atteint. Ce réglage local n’agit pas sur les mises FDJ.</p>
+  <button type="submit" class="btn alt">Verrouiller ce plafond pour le mois</button>
+ </form>
+ <p id="lossLimitStatus" role="status"></p>
  <p class="note">Recopie la mise et le gain total depuis l’historique FDJ. Saisis 0 si aucun gain n’est confirmé. Un gain laissé vide reste en attente.</p>
  <form id="ticketForm">
   <label for="ticketGame">Jeu</label><select id="ticketGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
@@ -680,35 +690,47 @@ function parseRankPayouts(text,loto){
  return payouts;
 }
 
+function jackpotShareAssumption(){
+ const input=$('jackpotCoWinners');
+ if(input.value!==''||input.validity.badInput){
+  const mean=input.valueAsNumber;
+  if(!Number.isFinite(mean)||mean<0||mean>10000)throw Error('Saisis une moyenne entre 0 et 10 000.');
+  return mean===0?1:-Math.expm1(-mean)/mean;
+ }
+ const share=Number($('jackpotShare').value)/100;
+ if(!(share>=0.0001&&share<=1))throw Error('Saisis une part comprise entre 0,01 % et 100 %.');
+ return share;
+}
+
 function theoreticalReturn(){
  const output=$('quickReturnOutput');
  try{
   const {game}=simulationLot[0];
   const loto=game==='loto';
-  const extraCount=loto?1:2;
   const payouts=readRankPayouts(loto);
-  const amountText=$('jackpotAmount').value.trim();
-  const amount=Number(amountText);
-  const share=Number($('jackpotShare').value)/100;
-  if(amountText&&(!Number.isInteger(amount)||amount<1||amount>1_000_000_000||!(share>0&&share<=1))){
-   throw Error('Saisis un jackpot entre 1 € et 1 milliard d’euros et une part comprise entre 0,01 % et 100 %.');
+  const input=$('jackpotAmount');
+  const hasJackpot=input.value!=='';
+  const amount=hasJackpot?input.valueAsNumber:0;
+  if(input.validity.badInput||(hasJackpot&&(!Number.isInteger(amount)||amount<1||amount>1_000_000_000))){
+   throw Error('Saisis un jackpot entre 1 € et 1 milliard d’euros.');
   }
-  if(!amountText&&!payouts.size)throw Error('Saisis un jackpot ou un barème de gains.');
-  const stake=Math.round(simulationPrice*100)/100*simulationLot.length;
-  const jackpot=amountText?amount*share*simulationLot.length/jackpotDenominator[game]:0;
-  let other=0;
-  for(const [rank,cents] of payouts){
-   const [main,extra]=rank.split(':').map(Number);
-   other+=cents/100*hypergeometric(loto?49:50,5,5,main)*
-    hypergeometric(loto?10:12,extraCount,extraCount,extra)*simulationLot.length;
-  }
+  if(!hasJackpot&&!payouts.size)throw Error('Saisis un jackpot ou un barème de gains.');
+  const share=jackpotShareAssumption();
+  const price=Math.round(simulationPrice*100)/100;
+  const count=simulationLot.length;
+  const perEuro=share/jackpotDenominator[game];
+  const other=expectedRankPayout(loto,payoutVector(payouts))/100;
   const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:4});
-  const parts=[];
-  if(amountText)parts.push('Apport moyen du jackpot : '+euroAmount(jackpot)+' ('+percent.format(jackpot/stake)+' de la mise)');
-  if(payouts.size)parts.push((amountText?'Retour brut du scénario : ':'Retour brut hors jackpot : ')+
-   percent.format((other+(amountText?jackpot:0))/stake)+' · Gain net moyen : '+euroAmount(other+(amountText?jackpot:0)-stake));
-  output.textContent=parts.join(' · ')+'. Mise du lot : '+euroAmount(stake)+
-   '. Estimation par tirage, hors options et codes. Le montant réellement partagé dépend des gagnants.';
+  const parts=['Part moyenne par grille gagnante '+percent.format(share)];
+  if(hasJackpot)parts.push('Apport moyen du jackpot '+euroAmount(amount*perEuro*count));
+  if(payouts.size){
+   const net=(other+amount*perEuro-price)*count;
+   const threshold=Math.max(0,(price-other)/perEuro);
+   parts.push('Net moyen du lot '+euroAmount(net),
+    'Seuil de rentabilité modélisé '+euroAmount(threshold));
+  }
+  output.textContent=parts.join(' · ')+'. Mise du lot '+euroAmount(price*count)+
+   '. Estimation par tirage, hors options et codes, selon le barème et le partage saisis. Un net moyen positif ne garantit aucun bénéfice sur un tirage.';
  }catch(error){output.textContent=error.message;}
 }
 
@@ -879,14 +901,15 @@ async function simulateQuickLot(){
    output.append(result,exportButton);
    const expectedPerGrid=expectedRankPayout(loto,rankPayout);
    const exact=grids.length<=exactRiskGridLimit?exactLotRisk(grids,rankPayout,stake):null;
-   const share=Number($('jackpotShare').value)/100;
+   let share;
+   try{share=jackpotShareAssumption();}catch{}
    const jackpotOdds=combinationsCount(max,5)*combinationsCount(extraMax,extraCount);
    const edge=document.createElement('p');
    const threshold=share>0&&share<=1?
     euroAmount(Math.max(0,stake/grids.length-expectedPerGrid)*jackpotOdds/share/100):'fraction du jackpot invalide';
    edge.textContent='Espérance brute hors jackpot : '+euroAmount(expectedPerGrid*grids.length/100)+
     ' par tirage. Jackpot annoncé au seuil de rentabilité : '+threshold+
-    ' avec le barème et la fraction saisis. Ce calcul suppose les règles ordinaires et des gains fixes par rang.';
+    ' avec le barème et l’hypothèse de partage saisis. Ce calcul suppose les règles ordinaires et des gains fixes par rang.';
    if(exact)edge.textContent+=' Remboursement exact hors jackpot : '+percent.format(exact.refund)+'.';
    output.append(edge);
    if(simulationRisk){
@@ -1438,24 +1461,26 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true,
  const required=bases.reduce((mask,n)=>mask|(1<<selection.indexOf(n)),0);
  const candidates=scenarios.filter(mask=>(mask&required)===required);
  // Keep each size in its own words so all bits in a word have the same weight.
- const targets=[],wordWeights=[];
+ const targetWords=[],wordWeights=[];
  let objectiveTotal=0;
  for(let size=5;size>=(ordinary?minimum:5);size--){
   const weight=combinationsCount(maximum-selection.length,5-size);
   objectiveTotal+=groups[size].length*weight;
   for(let i=0;i<groups[size].length;i+=32){
-   const word=wordWeights.length;
    wordWeights.push(weight);
-   for(let bit=0;bit<32&&i+bit<groups[size].length;bit++){
-    targets.push({draw:groups[size][i+bit],word,flag:1<<bit});
-   }
+   targetWords.push(groups[size].slice(i,i+32));
   }
  }
  const words=wordWeights.length;
  const masks=candidates.map(mask=>{
   const covered=new Uint32Array(words);
-  for(const {draw,word,flag} of targets){
-   if(popcount32(mask&draw)>=minimum)covered[word]|=flag;
+  for(let word=0;word<words;word++){
+   const draws=targetWords[word];
+   let bits=0;
+   for(let bit=0;bit<draws.length;bit++){
+    if(popcount32(mask&draws[bit])>=minimum)bits|=1<<bit;
+   }
+   covered[word]=bits;
   }
   return covered;
  });
@@ -1587,14 +1612,15 @@ function reduceGrids(selection, minimum, budget, maximum, bases=[], anneal=true,
     }
     const trialCount=weightOf(union);
     const temperature=Math.max(.25,upperBound*.008*(1-step/1250));
-    crypto.getRandomValues(entropy);
-    if(trialCount>=currentCount||entropy[0]/2**32<Math.exp((trialCount-currentCount)/temperature)){
-     current[position]=candidate;
-     currentCount=trialCount;
-     if(trialCount>count){
-      chosen=current.slice();
-      count=trialCount;
-     }
+    if(trialCount<currentCount){
+     crypto.getRandomValues(entropy);
+     if(entropy[0]/2**32>=Math.exp((trialCount-currentCount)/temperature))continue;
+    }
+    current[position]=candidate;
+    currentCount=trialCount;
+    if(trialCount>count){
+     chosen=current.slice();
+     count=trialCount;
     }
    }
   }
@@ -1631,6 +1657,7 @@ async function showReducedGrids(event){
  event.preventDefault();
  const output=$('reducedOutput');
  try{
+  guardMonthlyLossLimit();
   const game=$('reducedGame').value;
   if(game!=='loto'&&game!=='euromillions')throw Error('Choisis un jeu valide.');
   const loto=game==='loto';
@@ -2681,14 +2708,16 @@ async function showArchiveAudit(event,online=false){
    feedback.textContent=completed+' Vérifié à '+new Intl.DateTimeFormat('fr-FR',{
     timeStyle:'medium',timeZone:'Europe/Paris'
    }).format(new Date())+' (Paris).';
-   if(enabled.checked)await recordUpcoming();
+   const generationBlocked=enabled.checked&&monthlyLossLimit().blocked;
+   if(enabled.checked&&!generationBlocked)await recordUpcoming();
    window.dispatchEvent(new Event('loto-results-updated'));
    render();
    if(!$('manualGridList').dataset.manualCheck){
     try{renderManualGrids(readManualGrids());}
     catch(error){$('manualGridStatus').textContent=error.message;}
    }
-   status.textContent=results.some(result=>result.status==='rejected')?
+   status.textContent=generationBlocked?'Génération automatique suspendue par le plafond mensuel.':
+    results.some(result=>result.status==='rejected')?
     'Certaines archives sont indisponibles. Les grilles restent enregistrées.':
     'Comparaison effectuée avec les résultats disponibles dans les archives du site.';
   }catch(error){
@@ -2758,8 +2787,24 @@ $('groupForm').addEventListener('submit',event=>{
   const button=document.createElement('button');
   button.type='button';
   button.className='btn alt';
-  button.textContent='Récapitulatif nominatif / PDF';
-  button.addEventListener('click',()=>LotoGridExport.preview('Récapitulatif du jeu en groupe',render,true));
+  button.textContent='Préparer l’accord de groupe / PDF';
+  button.addEventListener('click',()=>LotoGridExport.preview('Accord de jeu en groupe',panel=>{
+   function paragraph(text){
+    const line=document.createElement('p');
+    line.textContent=text;
+    panel.append(line);
+   }
+   const created=new Intl.DateTimeFormat('fr-FR',{
+    dateStyle:'long',timeStyle:'long',timeZone:'Europe/Paris'
+   }).format(new Date());
+   paragraph('Document préparé le '+created+' (heure de Paris, horloge de l’appareil). Modèle à compléter et à signer par les participants.');
+   render(panel);
+   paragraph('Les signataires conviennent de partager les gains provenant des grilles listées, à proportion des mises détaillées ci-dessus.');
+   paragraph('Personne chargée de la validation des tickets et de la remise des gains ____________________');
+   paragraph('Références des tickets et options incluses dans l’accord ____________________');
+   paragraph('Fait à ____________________ le ____________________');
+   for(const name of names)paragraph(name+' · Signature ____________________');
+  },true));
   output.append(button);
  }catch(error){output.textContent=error.message;}
 });
@@ -2940,6 +2985,56 @@ function readTickets(){
  return rows;
 }
 
+function monthlyLossLimit(now=new Date()){
+ const {year,month,day}=parisParts(now);
+ const period=year+'-'+month;
+ const key='optigrille-loss-limit-'+period;
+ const setting=JSON.parse(localStorage.getItem(key)??'null');
+ if(!setting)return {key,period};
+ const {settledNet}=ticketTotals(readTickets().filter(ticket=>
+  ticket.date.startsWith(period+'-')&&ticket.date<=period+'-'+day));
+ const loss=Math.max(0,-settledNet);
+ if(!setting.blocked&&loss>=setting.limit){
+  setting.blocked=true;
+  localStorage.setItem(key,JSON.stringify(setting));
+ }
+ return {key,period,loss,...setting};
+}
+
+function guardMonthlyLossLimit(){
+ if(monthlyLossLimit().blocked){
+  throw Error('Plafond de perte atteint. Le générateur est bloqué jusqu’au mois suivant.');
+ }
+}
+
+function showMonthlyLossLimit(){
+ const form=$('lossLimitForm'),status=$('lossLimitStatus');
+ try{
+  const {limit,period,loss,blocked}=monthlyLossLimit();
+  form.hidden=limit!==undefined;
+  status.textContent=limit===undefined?'Aucun plafond actif pour ce mois.':
+   'Plafond '+euroAmount(limit/100)+' · Mois '+period+' · Perte nette clôturée '+euroAmount(loss/100)+
+   (blocked?' · Génération bloquée jusqu’au mois suivant.':'.');
+ }catch(error){status.textContent=error.message;}
+}
+
+$('lossLimitForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ try{
+  const {key,limit}=monthlyLossLimit();
+  if(limit===undefined){
+   const cents=ticketCents($('lossLimit').value);
+   if(!(cents>=1&&cents<=100000000))throw Error('Saisis un plafond entre 0,01 € et 1 000 000 €.');
+   localStorage.setItem(key,JSON.stringify({limit:cents,blocked:false}));
+  }
+  showMonthlyLossLimit();
+ }catch(error){$('lossLimitStatus').textContent=error.message;}
+});
+window.addEventListener('storage',showMonthlyLossLimit);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)showMonthlyLossLimit();
+});
+
 function euroTicketAssessment(ticket,draw,report){
  if(ticket.game!=='euromillions'||!draw||!report||!ticket.grids.length)return null;
  const starPlayed=Object.hasOwn(ticket.gains,'star');
@@ -2999,6 +3094,7 @@ function wireTickets(){
   $('ticketDate').focus();
  }
  function render(){
+  showMonthlyLossLimit();
   try{
    const period=value('ticketPeriod'),game=value('ticketFilterGame');
    $('ticketCustomDates').hidden=period!=='custom';
@@ -3349,6 +3445,7 @@ $('groupBudgetForm').addEventListener('submit',event=>{
  event.preventDefault();
  const output=$('groupBatch');
  try{
+  guardMonthlyLossLimit();
   const quote=groupQuote();
   if(!quote?.count)throw Error('Le budget ne permet aucune grille.');
   const game=activeGame,loto=game==='loto';
@@ -3414,7 +3511,7 @@ function updateQuickStrategy(){
 }
 updateQuickStrategy();
 $('generateExpress').addEventListener('click',()=>{
- try{randomGrid(activeGame);}
+ try{guardMonthlyLossLimit();randomGrid(activeGame);}
  catch(error){$('quickGridOutput').textContent=error.message;}
 });
 wireReducerMatrix();
@@ -3423,6 +3520,7 @@ refreshPayoutReferences();
 window.addEventListener('loto-results-updated',refreshPayoutReferences);
 $('reducedRandom').addEventListener('click',()=>{
  try{
+  guardMonthlyLossLimit();
   const max=$('reducedGame').value==='loto'?49:50;
   $('reducedNumbers').value=cryptographicSample()(Array.from({length:max},(_,i)=>i+1),10).sort((a,b)=>a-b).join(' ');
   $('reducedBases').value='';
@@ -3448,7 +3546,7 @@ $('quickSimPayouts').addEventListener('input',()=>{
  $('quickSimReference').textContent='Barème personnalisé.';
  $('quickSimUseReference').disabled=false;
 });
-for(const id of ['quickSimPayouts','jackpotShare','jackpotAmount']){
+for(const id of ['quickSimPayouts','jackpotShare','jackpotAmount','jackpotCoWinners']){
  $(id).addEventListener('input',()=>{$('quickReturnOutput').textContent='';});
 }
 $('archiveCsvForm').addEventListener('submit',showArchiveAudit);
