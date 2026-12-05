@@ -241,3 +241,25 @@ assert.equal(assessment({...ticketDecember,gains:{...ticketDecember.gains,code:0
 assert.equal(assessment({...ticketDecember,gains:{...ticketDecember.gains,total:900}},drawDecember,reportDecember).total,900);
 assert.equal(assessment({...ticketDecember,stake:1050,gains:{...ticketDecember.gains,code:0}},drawDecember,reportDecember).total,null);
 console.log('ULTRA : gains EuroMillions, Étoile+, total FDJ prioritaire et ticket incomplet vérifiés.');
+
+const protocolCode=source.slice(source.indexOf('const fixedProtocolKey='),source.indexOf('async function refreshFixedProtocol'));
+const {fixedProtocolDates,fixedProtocolChance,fixedProtocolReport}=vm.runInNewContext(chooseSource+protocolCode+
+ '\n({fixedProtocolDates,fixedProtocolChance,fixedProtocolReport})',{
+ drawDays:{euromillions:[2,5]},jackpotDenominator:{euromillions:139838160},
+ intersections:(a,b)=>a.filter(number=>b.includes(number)).length
+});
+const scheduled=fixedProtocolDates('2026-12-08');
+assert.equal(scheduled.length,30);
+assert.equal(scheduled[1],'2026-12-11');
+assert.equal(scheduled.at(-1),'2027-03-19');
+const uniform=fixedProtocolChance();
+assert(uniform>0.014&&uniform<0.015);
+const fixedRun={dates:scheduled,controls:scheduled.map(()=>('1'+'0'.repeat(999))),
+ entries:{[scheduled[0]]:{grids:[{numbers:[1,2,3,4,5]}]},[scheduled[1]]:{grids:[{numbers:[6,7,8,9,10]}]}}};
+const fixedReport=fixedProtocolReport(fixedRun,new Map([[scheduled[0],{nums:[1,2,3,11,12]}]]));
+assert.equal(fixedReport.compared,1);
+assert.equal(fixedReport.successes,1);
+assert.equal(fixedReport.counts[0],1);
+assert.equal(fixedReport.counts[1],0);
+assert.equal(fixedReport.rows[1].success,null);
+console.log('ULTRA : calendrier du protocole, référence uniforme et exclusion des résultats en attente vérifiés.');

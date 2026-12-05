@@ -403,6 +403,13 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <div id="prospectiveResults" role="status">Aucun test enregistré.</div>
 </div>
 
+<div class="card">
+ <h2>Protocole EuroMillions sur 30 tirages</h2>
+ <p class="note">Trois grilles par tirage, avec 15 numéros principaux distincts. Succès si une même grille a au moins trois bons numéros. Le calendrier et les 1 000 séries témoins sont fixés au départ. Le suivi enregistre un lot à l’avance quand l’application est ouverte. Horodatage local, sans mise.</p>
+ <button id="protocolStart" class="btn alt" type="button">Démarrer le protocole de 30 tirages</button>
+ <div id="protocolProgress" role="status"></div>
+</div>
+
 <details class="card">
  <summary>Suivi automatique des grilles</summary>
  <p><label><input id="autoGridEnabled" type="checkbox"> Générer une grille aléatoire pour le prochain tirage de chaque jeu</label></p>
@@ -1284,6 +1291,127 @@ function attachProspective(output,grids,method){
   }catch(error){status.textContent=error.message;button.disabled=false;}
  });
  output.append(button,status);
+}
+
+const fixedProtocolKey='ia_loto_protocole_30_v1';
+const fixedProtocolDraws=30,fixedProtocolControls=1000;
+
+function fixedProtocolDates(first){
+ const result=[],day=new Date(first+'T12:00:00Z');
+ while(result.length<fixedProtocolDraws){
+  if(drawDays.euromillions.includes(day.getUTCDay()))result.push(day.toISOString().slice(0,10));
+  day.setUTCDate(day.getUTCDate()+1);
+ }
+ return result;
+}
+
+function fixedProtocolChance(){
+ // For any fixed result, count all simple grids that match at least three main numbers.
+ const successful=(combinationsCount(5,3)*combinationsCount(45,2)+5*45+1)*66;
+ const total=jackpotDenominator.euromillions;
+ return 1-(1-successful/total)*(1-successful/(total-1))*(1-successful/(total-2));
+}
+
+function createFixedProtocol(now){
+ const dates=fixedProtocolDates(nextDrawDate('euromillions',now));
+ // The binary outcomes of uniform lots have this same probability for every possible result.
+ const threshold=fixedProtocolChance();
+ const values=new Uint32Array(fixedProtocolControls*2);
+ const controls=dates.map(()=>{
+  crypto.getRandomValues(values);
+  return Array.from({length:fixedProtocolControls},(_,i)=>
+   (values[2*i]*2**21+(values[2*i+1]>>>11))/2**53<threshold?'1':'0').join('');
+ });
+ return {dates,controls,entries:{},createdAt:now.toISOString()};
+}
+
+function readFixedProtocol(){
+ return JSON.parse(localStorage.getItem(fixedProtocolKey)??'null');
+}
+
+function recordFixedProtocol(run,now){
+ const date=nextDrawDate('euromillions',now);
+ if(!run.dates.includes(date)||run.entries[date]||resultMaps.euromillions?.has(date))return false;
+ const take=cryptographicSample();
+ const numbers=take(Array.from({length:50},(_,i)=>i+1),15);
+ const grids=Array.from({length:3},(_,i)=>({
+  numbers:numbers.slice(i*5,i*5+5).sort((a,b)=>a-b),
+  extras:take(Array.from({length:12},(_,j)=>j+1),2).sort((a,b)=>a-b)
+ }));
+ run.entries[date]={createdAt:now.toISOString(),grids};
+ return true;
+}
+
+function fixedProtocolReport(run,results){
+ const counts=new Uint8Array(fixedProtocolControls);
+ const rows=run.dates.map((date,index)=>{
+  const entry=run.entries[date],draw=results?.get(date);
+  if(!entry||!draw)return {date,entry:Boolean(entry),success:null};
+  for(let i=0;i<counts.length;i++)counts[i]+=Number(run.controls[index][i]==='1');
+  return {date,entry:true,success:entry.grids.some(grid=>intersections(grid.numbers,draw.nums)>=3)};
+ });
+ const compared=rows.filter(row=>row.success!==null).length;
+ const successes=rows.filter(row=>row.success===true).length;
+ return {rows,compared,successes,counts};
+}
+
+async function refreshFixedProtocol(start=false){
+ const button=$('protocolStart'),output=$('protocolProgress');
+ const action=()=>{
+  const now=new Date();
+  let run=readFixedProtocol(),changed=false;
+  if(!run&&start){run=createFixedProtocol(now);changed=true;}
+  if(run&&recordFixedProtocol(run,now))changed=true;
+  if(changed)(window.LotoVault||localStorage).setItem(fixedProtocolKey,JSON.stringify(run));
+  return run;
+ };
+ try{
+  const run=await (navigator.locks?.request?navigator.locks.request(fixedProtocolKey,action):action());
+  if(!run){if(!start)button.disabled=false;return;}
+  button.hidden=true;
+  const report=fixedProtocolReport(run,resultMaps.euromillions);
+  const last=run.dates.at(-1),first=run.dates[0];
+  const formatDate=date=>date.split('-').reverse().join('/');
+  const summary=document.createElement('p');
+  const recorded=report.rows.filter(row=>row.entry).length;
+  summary.textContent='Du '+formatDate(first)+' au '+formatDate(last)+' · '+recorded+' lot(s) enregistré(s) sur '+fixedProtocolDraws+'.';
+  output.replaceChildren(summary);
+  const ended=expectedDraw('euromillions')>=last&&resultMaps.euromillions?.has(last);
+  if(!ended||report.compared<recorded){
+   output.append('Bilan final après la publication du dernier résultat et la collecte des résultats des lots enregistrés.');
+   return;
+  }
+  const missed=fixedProtocolDraws-recorded;
+  const detail=document.createElement('details'),caption=document.createElement('summary'),list=document.createElement('ul');
+  caption.textContent='Bilan final par tirage';
+  for(const row of report.rows){
+   const item=document.createElement('li');
+   item.textContent=formatDate(row.date)+' · '+(row.success===null?'Aucun lot enregistré':row.success?'Au moins trois bons numéros':'Critère non atteint');
+   list.append(item);
+  }
+  detail.append(caption,list);
+  if(report.compared){
+   const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2});
+   const interval=wilson95(report.successes,report.compared).map(value=>percent.format(value)).join(' à ');
+   const ordered=report.counts.slice().sort();
+   const upperTail=report.counts.filter(count=>count>=report.successes).length;
+   const line=document.createElement('p');
+   line.textContent=report.successes+' succès sur '+report.compared+' tirage(s) évalué(s) ('+missed+' manqué(s)). '+
+    'Taux observé '+percent.format(report.successes/report.compared)+' · intervalle à 95 % '+interval+
+    '. Les 1 000 séries témoins ont une plage centrale à 95 % de '+ordered[25]+' à '+ordered[974]+
+    ' succès. '+upperTail+' séries sur 1 000 atteignent ou dépassent le résultat observé.';
+   output.append(line);
+  }else output.append('Aucun lot évalué pour cette période.');
+  const download=document.createElement('button');
+  download.type='button';
+  download.className='btn alt';
+  download.textContent='Exporter le bilan du protocole';
+  download.addEventListener('click',()=>exportFile('protocole-euromillions-'+first+'.json',
+   JSON.stringify({protocole:'EuroMillions, 30 tirages, trois grilles disjointes, au moins trois bons numéros sur une grille',
+    run,results:report.rows,successes:report.successes,compared:report.compared,controls:[...report.counts]},null,2),'application/json'));
+  output.append(detail,download);
+
+ }catch(error){output.textContent='Suivi indisponible. '+error.message;}
 }
 
 function gridReceiptButton(game,method,grids,settings){
@@ -2308,7 +2436,7 @@ async function showArchiveAudit(event,online=false){
  const keys=[
   'ia_loto_expert_v1_draws','ia_loto_expert_v1_log','ia_loto_journal_v4',
   'ia_loto_v17_journal_v1','ia_loto_v18_additions_v1','ia_loto_v18_prospective_v1',
-  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1','ia_loto_manual_grids_v1','ia_loto_ticket_balance_v1',prospectiveKey
+  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1','ia_loto_manual_grids_v1','ia_loto_ticket_balance_v1',prospectiveKey,fixedProtocolKey
  ];
  let database;
  const modified=new Set();
@@ -3328,6 +3456,8 @@ $('archiveOnlineRun').addEventListener('click',event=>showArchiveAudit(event,tru
 wireManualGrids();
 wireTickets();
 renderProspective();
+$('protocolStart').addEventListener('click',()=>refreshFixedProtocol(true));
+window.addEventListener('loto-results-updated',()=>refreshFixedProtocol());
 window.addEventListener('loto-results-updated',renderProspective);
 window.addEventListener('storage',event=>{if(event.key===prospectiveKey)renderProspective();});
 if('serviceWorker' in navigator&&location.protocol==='https:'){
