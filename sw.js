@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-optigrille-3';
+const CACHE='ia-loto-ultra-optigrille-4';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/baremes.json',

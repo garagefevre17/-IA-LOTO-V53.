@@ -261,6 +261,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
      <label>Longueur maximale d’une suite <input id="reducedRun" type="number" min="1" max="5" step="1" placeholder="5"></label>
     </div>
     <label><input id="reducedMixed" type="checkbox"> Au moins un numéro pair et un impair</label>
+    <button class="btn alt" type="button" id="reducedFilterPreset">Appliquer le filtre 75–175 avec parité mixte</button>
    </details>
    <label class="label" for="reducedPrice">Prix par grille, options comprises (€), facultatif</label>
    <input id="reducedPrice" name="reducedPrice" type="number" inputmode="decimal" min="0.01" max="10000" step="0.01">
@@ -333,6 +334,9 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
     <summary>Modifier l’hypothèse de partage</summary>
     <label for="quickJackpotShare">Part moyenne du jackpot que tu recevrais si ta grille gagne (%)</label>
     <input id="quickJackpotShare" type="number" min="0.01" max="100" step="0.01" value="100" required>
+    <label for="quickJackpotCoWinners">Estimation du nombre moyen d’autres grilles gagnantes (facultatif)</label>
+    <input id="quickJackpotCoWinners" type="number" min="0" max="10000" step="any" inputmode="decimal">
+    <p class="note">Si tu saisis une estimation, elle remplace le pourcentage ci-dessus avec le modèle de Poisson. Le score d’impopularité ne sert pas à estimer ce nombre.</p>
    </details>
    <button class="btn" type="submit">Recalculer le seuil</button>
   </form>
@@ -735,14 +739,14 @@ function parseRankPayouts(text,loto){
  return payouts;
 }
 
-function jackpotShareAssumption(){
- const input=$('jackpotCoWinners');
+function jackpotShareAssumption(coWinnersId='jackpotCoWinners',shareId='jackpotShare'){
+ const input=$(coWinnersId);
  if(input.value!==''||input.validity.badInput){
   const mean=input.valueAsNumber;
   if(!Number.isFinite(mean)||mean<0||mean>10000)throw Error('Saisis une moyenne entre 0 et 10 000.');
   return mean===0?1:-Math.expm1(-mean)/mean;
  }
- const share=Number($('jackpotShare').value)/100;
+ const share=Number($(shareId).value)/100;
  if(!(share>=0.0001&&share<=1))throw Error('Saisis une part comprise entre 0,01 % et 100 %.');
  return share;
 }
@@ -791,7 +795,7 @@ function calculateQuickJackpot(){
   output.textContent='Vérifie le montant et la part du jackpot.';
   return;
  }
- const share=$('quickJackpotShare').valueAsNumber/100;
+ const share=jackpotShareAssumption('quickJackpotCoWinners','quickJackpotShare');
  const offer=liveJackpotFor(game);
  const entered=$('quickJackpotAmount').valueAsNumber;
  const amount=Number.isFinite(entered)?entered:offer?.amount;
@@ -809,7 +813,8 @@ function calculateQuickJackpot(){
   const net=other+amount*perEuro-price;
   const estimate=document.createElement('strong');
   estimate.className=net<0?'negative-ev':net>0?'positive-ev':'';
-  estimate.textContent=' Résultat net moyen par grille '+euroAmount(net)+
+  const roi=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:1,signDisplay:'exceptZero'});
+  estimate.textContent=' Résultat net moyen par grille '+euroAmount(net)+' · Rendement estimé '+roi.format(net/price)+
    (net<0?' · Sous le seuil':net>0?' · Au-dessus du seuil':' · Au seuil')+'.';
   output.append(estimate);
  }
@@ -1079,12 +1084,23 @@ function gridMetrics(grid,max,previous=[]){
  const cells=new Set(grid);
  const cross=grid.some(n=>col(n)>0&&col(n)<columns-1&&
   [n-1,n+1,n-columns,n+columns].every(neighbor=>cells.has(neighbor)));
+ const dates=grid.filter(n=>n<=31).length;
+ const months=grid.filter(n=>n<=12).length;
+ const lucky7=grid.filter(n=>n%10===7).length;
+ const lucky3=grid.filter(n=>n%10===3).length;
+ const multiples=grid.filter(n=>n%5===0).length;
+ const overlap=grid.filter(n=>previous.includes(n)).length;
+ const adjacent=counts.get(1)??0;
  const behavior=grid.reduce((penalty,n)=>penalty+(n<=12?8:n<=31?4:0)+
   (n%10===0?5:n%5===0?3:0)+([3,7].includes(n%10)?3:0)+
   (col(n)===middle?2:0)+(previous.includes(n)?3:0),0);
- const antiShare=Math.max(0,100-behavior-35*Number(counts.size===1)-
-  10*Number(counts.has(1))-30*Number(aligned)-10*Number(sum<(loto?115:120))-
-  15*Number(cross)-8*Number(grid.filter(edge).length>=4));
+ const clustering=(dates===5?18:dates===4?8:0)+12*Number(months>=3)+
+  Math.max(0,lucky7-1)*10+Math.max(0,lucky3-1)*6+15*Number(multiples>=3)+
+  (overlap>=3?16:overlap===2?4:0);
+ const compressed=new Set(grid.map(row)).size<=2||new Set(grid.map(col)).size<=2;
+ const antiShare=Math.max(0,100-behavior-clustering-40*Number(counts.size===1)-
+  (adjacent>=2?15*adjacent:10*adjacent)-(aligned?30:compressed?20:0)-
+  10*Number(sum<(loto?115:120))-15*Number(cross)-8*Number(grid.filter(edge).length>=4));
  const evens=grid.filter(n=>n%2===0).length;
  const sumDistance=Math.abs(sum-5*(max+1)/2);
  return {entropy,antiShare,balance:Math.abs(evens-2.5)+sumDistance/max};
@@ -2946,15 +2962,16 @@ $('groupForm').addEventListener('submit',event=>{
   const total=(groupLot?.price??Math.round(simulationPrice*100))*grids.length;
   if(total<names.length)throw Error('Le coût total doit permettre au moins un centime par personne.');
   const base=Math.floor(total/names.length);
+  const shares=names.map((name,index)=>({name,stakeCents:base+Number(index<total%names.length)}));
+  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:4});
   const label=loto?'LOTO':'EuroMillions';
   function render(container){
    const summary=document.createElement('p');
    summary.textContent=label+' · '+date+' · '+grids.length+' grille(s) · Mise du groupe '+euroAmount(total/100)+'.';
    const participants=document.createElement('ul');
-   for(const [index,name] of names.entries()){
-    const cents=base+Number(index<total%names.length);
+   for(const {name,stakeCents:cents} of shares){
     const item=document.createElement('li');
-    item.textContent=name+' · '+euroAmount(cents/100)+' · Part des gains : '+cents+'/'+total+'.';
+    item.textContent=name+' · '+euroAmount(cents/100)+' · Part des gains '+cents+'/'+total+' ('+percent.format(cents/total)+').';
     participants.append(item);
    }
    const lines=document.createElement('ol');
@@ -2974,10 +2991,9 @@ $('groupForm').addEventListener('submit',event=>{
   button.addEventListener('click',async()=>{
    button.disabled=true;
    const now=new Date();
-   const payload=JSON.stringify({format:'optigrille-accord-v1',preparedAt:now.toISOString(),drawDate:date,
-    game:grids[0].game,mandatary,participants:names.map((name,index)=>({
-     name,stakeCents:base+Number(index<total%names.length)
-    })),grids:grids.map(({numbers,extras})=>({numbers,extras}))});
+   const payload=JSON.stringify({format:'optigrille-accord-v2',preparedAt:now.toISOString(),drawDate:date,
+    game:grids[0].game,mandatary,totalStakeCents:total,participants:shares,
+    grids:grids.map(({numbers,extras})=>({numbers,extras}))});
    try{
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
     const hash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
@@ -3721,7 +3737,7 @@ function updateQuickStrategy(){
  $('quickStrategyNote').textContent=jackpot?
   'Chaque combinaison complète est tirée au hasard avec la même probabilité. Les doublons sont écartés dans le lot. Aucun avantage prédictif.':refund?
   'Compare jusqu’à 13 lots de 1 à 5 grilles au même prix selon le barème utilisé dans Monte-Carlo. Le calcul du remboursement exclut le jackpot, les codes et les options.':
-  'L’indice de 0 à 100 pénalise les dates, les terminaisons 3 et 7, les multiples de 5 et de 10, les suites, les motifs du bulletin et les numéros du dernier résultat disponible. Les poids sont des hypothèses et ne changent pas les chances au tirage.';
+  'L’indice de 0 à 100 pénalise les dates, les terminaisons 3 et 7, les multiples de 5 et de 10, les suites, les motifs du bulletin et les numéros du dernier résultat disponible. Les répétitions de ces motifs sur une même grille accentuent la pénalité. Les poids sont des hypothèses et ne changent pas les chances au tirage.';
 }
 updateQuickStrategy();
 $('generateExpress').addEventListener('click',()=>{
@@ -3754,6 +3770,7 @@ $('quickJackpotForm').addEventListener('submit',event=>{
  calculateQuickJackpot();
 });
 $('quickJackpotForm').addEventListener('input',()=>{
+ $('quickJackpotShare').disabled=$('quickJackpotCoWinners').value!=='';
  $('quickJackpotResult').textContent='Recalcule le seuil après modification.';
 });
 wireReducerMatrix();
@@ -3770,6 +3787,12 @@ $('reducedRandom').addEventListener('click',()=>{
   $('reducedBases').value='';
   $('reducedForm').dispatchEvent(new Event('input'));
  }catch(error){$('reducedOutput').textContent=error.message;}
+});
+$('reducedFilterPreset').addEventListener('click',()=>{
+ $('reducedMinSum').value='75';
+ $('reducedMaxSum').value='175';
+ $('reducedMixed').checked=true;
+ $('reducedForm').dispatchEvent(new Event('input'));
 });
 $('reducedForm').addEventListener('submit',showReducedGrids);
 $('reducedForm').addEventListener('input',()=>{

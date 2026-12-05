@@ -94,8 +94,8 @@ const gridMetrics=vm.runInNewContext(
  source.slice(source.indexOf('function gridMetrics'),source.indexOf('function renderBalls'))+'\ngridMetrics'
 );
 assert.equal(gridMetrics([1,9,25,33,41],49).antiShare,32); // LOTO diagonal
-assert.equal(gridMetrics([16,22,28,34,40],50).antiShare,16); // EuroMillions diagonal and progression
-assert.equal(gridMetrics([33,36,39,43,47],49).antiShare,89); // High sum with 3 and 7 endings
+assert.equal(gridMetrics([16,22,28,34,40],50).antiShare,11); // EuroMillions diagonal and progression
+assert.equal(gridMetrics([33,36,39,43,47],49).antiShare,83); // High sum with 3 and 7 endings
 assert.equal(gridMetrics([1,2,3,4,5],50).antiShare,0); // Several overlapping patterns
 console.log('ULTRA : score anti-partage vérifié pour les deux jeux.');
 
@@ -291,6 +291,6 @@ console.log('ULTRA : calendrier du protocole, référence uniforme et exclusion 
  assert(result.objectiveBound>=covered);
  worker.onmessage({data:{...input,filters:{min:240,max:240,run:3,mixed:true}}});
  assert.match(worker.message.error,/Aucune grille/);
- assert.equal(gridMetrics([33,36,39,43,47],49,[33,47]).antiShare,83);
+ assert.equal(gridMetrics([33,36,39,43,47],49,[33,47]).antiShare,73);
  console.log('Couverture combinatoire : 30 numéros, filtres, bases, objectif conditionnel et recomptage indépendant vérifiés.');
 }
