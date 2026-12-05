@@ -325,3 +325,45 @@ console.log('ULTRA : calendrier du protocole, référence uniforme et exclusion 
  assert(Math.abs(result.two-twoOrMore)<1e-12);
  assert(Math.abs(result.paid-(twoOrMore+(1-twoOrMore)/10))<1e-12);
 }
+
+(async()=>{
+ const archivedRow={date:'2026-11-25',nums:[1,9,13,38,47],extras:[5]};
+ const laterRow={date:'2026-11-28',nums:[2,8,15,22,44],extras:[10]};
+ const snapshot=(draws,date)=>Response.json({draws,retrieved_at:date+'T12:00:00Z'});
+ let stored=snapshot([archivedRow],'2026-11-26');
+ let network=()=>Promise.resolve(snapshot([],'2026-11-29'));
+ const pendingTimers=new Map();
+ let timerId=0;
+ const notifications=[];
+ const background=[];
+ const archiveCache={match:async()=>stored.clone(),put:async(_,response)=>{stored=response;}};
+ const {serveArchive,archive}=vm.runInNewContext(fs.readFileSync('sw.js','utf8')+
+  "\n({serveArchive,archive:[...HISTORIES.values()].find(record=>record.name==='loto')})",{
+   URL,Response,Headers,AbortController,Intl,Date,
+   setTimeout(fn,delay){pendingTimers.set(++timerId,{fn,delay});return timerId;},
+   clearTimeout(id){pendingTimers.delete(id);},
+   fetch:()=>network(),caches:{open:async()=>archiveCache},
+   self:{registration:{scope:'https://example.test/'},addEventListener(){},
+    clients:{get:async()=>({postMessage:message=>notifications.push(message)})}}
+  });
+ const event={request:{url:'https://example.test/automatisation/donnees/loto.json'},clientId:'page',
+  waitUntil:promise=>background.push(promise)};
+ const rejected=await serveArchive(event,archive);
+ assert.equal(rejected.headers.get('X-IA-Loto-Cache'),'invalid');
+ assert.equal((await stored.clone().json()).draws.length,1);
+ network=()=>Promise.resolve(snapshot([laterRow],'2026-11-29'));
+ const truncated=await serveArchive(event,archive);
+ assert.equal(truncated.headers.get('X-IA-Loto-Cache'),'older');
+ assert.equal((await stored.clone().json()).draws[0].date,archivedRow.date);
+ let finish;
+ network=()=>new Promise(resolve=>{finish=resolve;});
+ const request=serveArchive(event,archive);
+ await new Promise(resolve=>setImmediate(resolve));
+ [...pendingTimers.values()].find(timer=>timer.delay===3500).fn();
+ assert.equal((await request).headers.get('X-IA-Loto-Cache'),'pending');
+ finish(snapshot([archivedRow,laterRow],'2026-11-29'));
+ await Promise.all(background);
+ assert.equal((await stored.clone().json()).draws.length,2);
+ assert.equal(notifications[0].status,'updated');
+ console.log('Cache FDJ : archive vide ou tronquée écartée, repli réseau et mise à jour tardive vérifiés.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -2768,6 +2768,8 @@ async function showArchiveAudit(event,online=false){
  const enabled=$('autoGridEnabled'), output=$('autoGridOutput'), status=$('autoGridStatus');
  let running=false;
  const lastOnline={},lastCollection={};
+ const finishedArchives=new Map();
+ let displayedArchives=[];
  const displayTime=new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'});
  function generate(count,max,buffer){
   const pool=Array.from({length:max},(_,i)=>i+1);
@@ -2846,11 +2848,12 @@ async function showArchiveAudit(event,online=false){
    }
    for(const date of map.keys())if(date>today)map.delete(date);
    if(!map.size)throw Error('Aucun tirage disponible');
-   return {map,timestamp:Date.parse(retrieved_at),cached:cacheOnly||response.headers.get('X-IA-Loto-Cache')==='offline'};
+   const fallback=response.headers.get('X-IA-Loto-Cache');
+   return {map,timestamp:Date.parse(retrieved_at),cached:cacheOnly||Boolean(fallback),fallback};
   }finally{clearTimeout(timer);}
  }
 
- function applyResults(game,{map,timestamp,cached}){
+ function applyResults(game,{map,timestamp,cached,fallback}){
   const previous=resultMaps[game];
   const added=Boolean(previous&&[...map.keys()].some(date=>!previous.has(date)));
   const older=lastCollection[game]&&(!Number.isFinite(timestamp)||timestamp<+lastCollection[game]);
@@ -2860,7 +2863,7 @@ async function showArchiveAudit(event,online=false){
   resultMaps[game]=map;
   if(!cached)lastOnline[game]=new Date();
   if(!older&&Number.isFinite(timestamp))lastCollection[game]=new Date(timestamp);
-  return {cached,added,older};
+  return {cached,added,older,fallback};
  }
 
  function renderLatestResults(results,preview=false){
@@ -2887,8 +2890,12 @@ async function showArchiveAudit(event,online=false){
     const source=document.createElement('p');
     const archive=results[index];
     source.className='note';
-    source.textContent='Source : archive FDJ du site'+(archive.status==='rejected'?' · dernière copie de cette session':
-     preview?' · cache, vérification en cours':archive.value.cached?' · cache hors ligne':archive.value.older?' · copie locale plus récente':'')+'.';
+    const fallbackLabels={pending:'cache, vérification en cours',invalid:'dernière archive valide, réponse rejetée',
+     older:'copie locale plus récente',offline:'cache hors ligne',unavailable:'dernière archive validée'};
+    const detail=archive.status==='rejected'?'dernière copie de cette session':
+     preview?'cache, vérification en cours':archive.value.older?'copie locale plus récente':
+      fallbackLabels[archive.value.fallback]||(archive.value.cached?'copie locale':'');
+    source.textContent='Source : archive FDJ du site'+(detail?' · '+detail:'')+'.';
     line.append(source);
    }
    const now=new Date();
@@ -2926,23 +2933,23 @@ async function showArchiveAudit(event,online=false){
     const row=fresh[index];
     return row.status==='fulfilled'?{status:'fulfilled',value:applyResults(game,row.value)}:row;
    });
+   displayedArchives=results;
    renderLatestResults(results);
    const failed=results.filter(result=>result.status==='rejected').length;
    const cached=results.filter(result=>result.value?.cached).length;
    const added=results.some(result=>result.value?.added);
-   const completed=failed===results.length?'Archives indisponibles.':failed?'Actualisation partielle.':
+   const fallback=reason=>results.some(result=>result.value?.fallback===reason);
+   const completed=fallback('pending')?'Copie locale affichée. La vérification continue en arrière-plan.':
+    fallback('invalid')?'Archive reçue invalide. Dernière archive valide conservée.':
+    fallback('older')?'Archive reçue plus ancienne. Copie locale conservée.':
+    failed===results.length?'Archives indisponibles.':failed?'Actualisation partielle.':
     cached?'Copie hors ligne utilisée.':added?'Nouveaux résultats chargés.':'Vérification terminée. Aucun nouveau tirage à afficher.';
-   feedback.textContent=completed+' Vérifié à '+new Intl.DateTimeFormat('fr-FR',{
+   feedback.textContent=fallback('pending')?completed:completed+' Vérifié à '+new Intl.DateTimeFormat('fr-FR',{
     timeStyle:'medium',timeZone:'Europe/Paris'
    }).format(new Date())+' (Paris).';
    const generationBlocked=enabled.checked&&monthlyLossLimit().blocked;
    if(enabled.checked&&!generationBlocked)await recordUpcoming();
-   window.dispatchEvent(new Event('loto-results-updated'));
-   render();
-   if(!$('manualGridList').dataset.manualCheck){
-    try{renderManualGrids(readManualGrids());}
-    catch(error){$('manualGridStatus').textContent=error.message;}
-   }
+   updateResultComparisons();
    status.textContent=generationBlocked?'Génération automatique suspendue par le plafond mensuel.':
     results.some(result=>result.status==='rejected')?
     'Certaines archives sont indisponibles. Les grilles restent enregistrées.':
@@ -2954,8 +2961,63 @@ async function showArchiveAudit(event,online=false){
    running=false;
    refreshButton.disabled=false;
    refreshButton.textContent='Actualiser les tirages';
+   if(finishedArchives.size)void applyFinishedArchives();
   }
  }
+
+ function updateResultComparisons(){
+  window.dispatchEvent(new Event('loto-results-updated'));
+  render();
+  if(!$('manualGridList').dataset.manualCheck){
+   try{renderManualGrids(readManualGrids());}
+   catch(error){$('manualGridStatus').textContent=error.message;}
+  }
+ }
+
+ async function applyFinishedArchives(){
+  if(running||!finishedArchives.size)return;
+  running=true;
+  const completed=[...finishedArchives];
+  finishedArchives.clear();
+  let added=false,updated=false,invalid=false;
+  try{
+   for(const [game,outcome] of completed){
+    const index=Object.keys(games).indexOf(game);
+    if(outcome==='updated'){
+     try{
+      const latest=await fetchResults(game,games[game],true);
+      const value=applyResults(game,{...latest,cached:false,fallback:null});
+      displayedArchives[index]={status:'fulfilled',value};
+      updated=true;
+      added||=value.added;
+      continue;
+     }catch{}
+    }
+    const archive=displayedArchives[index];
+    if(archive?.status==='fulfilled')archive.value.fallback=outcome==='updated'?'unavailable':outcome;
+    invalid||=outcome==='invalid';
+   }
+   renderLatestResults(displayedArchives);
+   const remaining=displayedArchives.some(archive=>archive.value?.fallback==='pending');
+   $('latestRefreshStatus').textContent=added?'Nouveaux résultats chargés en arrière-plan.':
+    remaining?'Copie locale affichée. La vérification continue en arrière-plan.':
+     invalid?'Archive reçue invalide. Dernière archive valide conservée.':
+      updated?'Vérification en arrière-plan terminée.':'Actualisation en arrière-plan terminée avec la copie locale.';
+   if(updated)updateResultComparisons();
+  }catch(error){
+   $('latestRefreshStatus').textContent='Actualisation en arrière-plan interrompue. '+error.message;
+  }finally{
+   running=false;
+   if(finishedArchives.size)void applyFinishedArchives();
+  }
+ }
+ navigator.serviceWorker?.addEventListener('message',event=>{
+  const message=event.data;
+  if(event.source!==navigator.serviceWorker.controller||message?.type!=='optigrille-archive-revalidated'||
+   !Object.hasOwn(games,message.name))return;
+  finishedArchives.set(message.name,message.status);
+  void applyFinishedArchives();
+ });
  try{enabled.checked=localStorage.getItem(enabledKey)==='1';}catch{}
  enabled.addEventListener('change',()=>{
   try{localStorage.setItem(enabledKey,enabled.checked?'1':'0');}
