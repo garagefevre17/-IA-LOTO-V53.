@@ -100,13 +100,18 @@ assert.equal(gridMetrics([1,2,3,4,5],50).antiShare,0); // Several overlapping pa
 console.log('ULTRA : score anti-partage vérifié pour les deux jeux.');
 
 const simulationSource=fs.readFileSync('lot-simulation.js','utf8');
-const scriptedDraw=[0,1,2,3,4,0,5,6,7,8,9,1];
-const engine=vm.runInNewContext(simulationSource+'\nLotoSimulation',{
- crypto:{getRandomValues(buffer){
-  for(let i=0;i<buffer.length;i++)buffer[i]=scriptedDraw[i%scriptedDraw.length];
-  return buffer;
- }}
-});
+function encodeChoices(choices,firstBound){
+ return choices.reduceRight((word,choice,i)=>word*(firstBound+i)+choice,0);
+}
+function scriptedSimulation(words){
+ return vm.runInNewContext(simulationSource+'\nLotoSimulation',{
+  crypto:{getRandomValues(buffer){
+   for(let i=0;i<buffer.length;i++)buffer[i]=words[i%words.length];
+   return buffer;
+  }}
+ });
+}
+const engine=scriptedSimulation([0xffffffff,encodeChoices([0,1,2,3,4],45),0,encodeChoices([5,6,7,8,9],45),1]);
 const rankPayout=new Float64Array(18);
 rankPayout[5*3+1]=0;
 rankPayout[1]=220;
@@ -122,6 +127,16 @@ engine.run({
  assert.equal(result.returned,220);
  assert.equal(result.recovered,0);
  console.log('ULTRA : simulation du lot, jackpot et distribution des gains vérifiés.');
+}).catch(error=>{console.error(error);process.exitCode=1;});
+
+// Repeated choices in Floyd's algorithm resolve to unused upper indices in both pools.
+scriptedSimulation([0,0]).run({
+ loto:false,masks:{low:Uint32Array.of(1),high:Uint32Array.of(0x3c000),bonus:Uint32Array.of(0x801)},
+ stake:250,trials:1,rankPayout:Float64Array.from({length:18},(_,rank)=>rank===17?500:0),withPayouts:true
+}).then(result=>{
+ assert.equal(result.jackpots,1);
+ assert.equal(result.distribution.get(500),1);
+ assert.equal(result.profitable,1);
 }).catch(error=>{console.error(error);process.exitCode=1;});
 
 const chooseSource=source.slice(source.indexOf('function combinationsCount'),source.indexOf('function maskGrids'));

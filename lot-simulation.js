@@ -15,7 +15,20 @@ const LotoSimulation=(()=>{
   const max=loto?49:50,extraMax=loto?10:12,extraCount=loto?1:2;
   const random=new Uint32Array(16384);
   let cursor=random.length;
-  const mainLimit=2**32-(2**32%max),extraLimit=2**32-(2**32%extraMax);
+  const mainSpace=max*(max-1)*(max-2)*(max-3)*(max-4);
+  const extraSpace=loto?extraMax:extraMax*(extraMax-1);
+  const mainLimit=2**32-(2**32%mainSpace),extraLimit=2**32-(2**32%extraSpace);
+  const {low:gridLow,high:gridHigh,bonus:gridBonus}=masks;
+  const gridCount=gridLow.length;
+  const extraHits=new Uint8Array(1<<extraMax);
+  for(let i=1;i<extraHits.length;i++)extraHits[i]=extraHits[i>>>1]+(i&1);
+  const rankFlags=new Uint8Array(18);
+  for(let hits=0;hits<=5;hits++){
+   for(let extras=0;extras<=extraCount;extras++){
+    rankFlags[hits*3+extras]=Number(hits>=3)|(Number(isPaidRank(loto,hits,extras))<<1)|
+     (Number(hits===5&&extras===extraCount)<<2);
+   }
+  }
   function index(bound,limit){
    let value;
    do{
@@ -30,37 +43,35 @@ const LotoSimulation=(()=>{
    if(trial%4096===0){
     if(yieldBatch&&!(await yieldBatch()))return null;
    }
-   let low=0,high=0,bonus=0;
-   for(let n=0;n<5;){
-    const bit=index(max,mainLimit);
-    const flag=1<<(bit%32);
-    if(bit<32){
-     if(low&flag)continue;
-     low|=flag;
-    }else{
-     if(high&flag)continue;
-     high|=flag;
-    }
-    n++;
+   // Floyd's algorithm needs five independent bounded choices. A uniform mixed-radix
+   // integer supplies those choices with one random word after unbiased rejection.
+   let digits=index(mainSpace,mainLimit);
+   let low=0,high=0;
+   for(let bound=max-4;bound<=max;bound++){
+    const bit=digits%bound;
+    digits=(digits-bit)/bound;
+    if(bit<32&&!(low&(1<<bit)))low|=1<<bit;
+    else if(bit>=32&&!(high&(1<<(bit-32))))high|=1<<(bit-32);
+    else high|=1<<(bound-33);
    }
-   for(let n=0;n<extraCount;){
-    const flag=1<<index(extraMax,extraLimit);
-    if(bonus&flag)continue;
-    bonus|=flag;
-    n++;
+   const extra=index(extraSpace,extraLimit);
+   let bonus;
+   if(loto)bonus=1<<extra;
+   else{
+    const first=extra%(extraMax-1);
+    const second=(extra-first)/(extraMax-1);
+    bonus=(1<<first)|(1<<(first===second?extraMax-1:second));
    }
-   let three=false,winning=false,jackpot=false,gain=0;
-   for(let g=0;g<masks.low.length;g++){
-    const hits=popcount32(masks.low[g]&low)+popcount32(masks.high[g]&high);
-    const extras=popcount32(masks.bonus[g]&bonus);
-    three||=hits>=3;
-    winning||=isPaidRank(loto,hits,extras);
-    jackpot||=hits===5&&extras===extraCount;
-    gain+=rankPayout[hits*3+extras];
+   let flags=0,gain=0;
+   for(let g=0;g<gridCount;g++){
+    const hits=popcount32(gridLow[g]&low)+popcount32(gridHigh[g]&high);
+    const rank=hits*3+extraHits[gridBonus[g]&bonus];
+    flags|=rankFlags[rank];
+    if(withPayouts)gain+=rankPayout[rank];
    }
-   atLeastThree+=Number(three);
-   paid+=Number(winning);
-   jackpots+=Number(jackpot);
+   atLeastThree+=flags&1;
+   paid+=(flags>>>1)&1;
+   jackpots+=flags>>>2;
    if(withPayouts){
     returned+=gain;
     recovered+=Number(gain>=stake);
