@@ -21,6 +21,9 @@ h1 span{display:inline-block;font-size:.57em;letter-spacing:0;border:1px solid v
 .header-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .quick-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px 16px}
 .quick-fields>*{min-width:0}
+.quick-actions{width:min(100%,1240px);margin:auto;padding:12px 16px}
+.quick-actions h2{margin-bottom:6px}
+.quick-actions .btn{width:100%;margin:0;text-align:left}
 #quickGridOutput ol,#reducedOutput ol,#groupBatch ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:8px;padding:0;list-style:none}
 #quickGridOutput li,#reducedOutput li,#groupBatch li{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 #generateExpress,#reducedSubmit,#quickSimRun{background:#187450;border-color:#28a574}
@@ -34,7 +37,7 @@ body:not(.light) .ball.special-euro{background:radial-gradient(circle at 30% 25%
  main{padding-inline:12px}
  h2{line-height:1.28}
 }
-@media print{h1{background:none;color:inherit}}
+@media print{h1{background:none;color:inherit}.quick-actions{display:none}}
 #p-audit,#p-simulation{scroll-margin-top:75px}
 nav{display:flex;gap:6px;overflow:auto;position:sticky;top:0;background:var(--bg);z-index:2}
 button,input,select,textarea{font:inherit}
@@ -122,6 +125,14 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <button class="btn alt" id="themeSwitch" type="button" aria-pressed="false">Thème clair</button>
  </div>
 </header>
+<section class="quick-actions" aria-labelledby="quickActionsHeading">
+ <h2 id="quickActionsHeading">Actions rapides</h2>
+ <div class="quick-fields">
+  <button class="btn" type="button" id="quickSolo">Jouer seul intelligemment</button>
+  <button class="btn alt" type="button" id="quickGroup">Sécuriser un jeu entre collègues</button>
+  <button class="btn alt" type="button" id="quickJackpot">Tester si le Jackpot vaut le coup</button>
+ </div>
+</section>
 <nav aria-label="Navigation principale">
  <button type="button" data-tab="home" aria-current="page">Générateur</button>
  <button type="button" data-tab="results">Résultats FDJ</button>
@@ -171,7 +182,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <p class="note" id="quickArchiveStatus" role="status"></p>
  </details>
  <button type="button" class="btn" id="generateExpress">Générer mes grilles LOTO</button>
- <div class="status" id="quickGridOutput" role="status">Lance la synthèse pour afficher les grilles et leurs scores.</div>
+ <div class="status" id="quickGridOutput" role="status" tabindex="-1">Lance la synthèse pour afficher les grilles et leurs scores.</div>
 </div>
 <div class="card">
  <a href="#results" id="resultsShortcut">Voir les derniers résultats FDJ</a>
@@ -250,8 +261,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 </section>
 <section class="page" id="p-group" hidden>
  <div class="card">
-  <h2>Jeu en groupe</h2>
-  <p class="note">Répartis le coût et les gains du dernier lot calculé. Chaque participant détient une part de toutes les grilles, proportionnelle à sa contribution.</p>
+  <h2 id="groupHeading" tabindex="-1">Jeu en groupe</h2>
+  <p class="note">Génère les grilles avec votre budget, puis indique les noms des participants pour préparer l’accord PDF. Les gains sont répartis selon la mise de chacun.</p>
   <form id="groupBudgetForm">
    <label for="groupPlayers">Nombre de joueurs</label>
    <input id="groupPlayers" type="number" min="2" max="50" value="2" required>
@@ -294,6 +305,22 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <p class="note">L’écart compte les tirages observés depuis la dernière apparition. Le score lissé décrit l’historique et le test du khi-deux est exploratoire.</p>
 </div></section>
 <section id="p-simulation">
+ <div class="card" id="quickJackpotCard" hidden>
+  <h2 id="quickJackpotHeading" tabindex="-1">À partir de quel jackpot la mise s’équilibre ?</h2>
+  <p id="quickJackpotContext" class="note"></p>
+  <form id="quickJackpotForm">
+   <label for="quickJackpotAmount">Jackpot annoncé (€), facultatif</label>
+   <input id="quickJackpotAmount" type="number" min="1" max="1000000000" step="1" inputmode="numeric">
+   <details>
+    <summary>Modifier l’hypothèse de partage</summary>
+    <label for="quickJackpotShare">Part moyenne du jackpot que tu recevrais si ta grille gagne (%)</label>
+    <input id="quickJackpotShare" type="number" min="0.01" max="100" step="0.01" value="100" required>
+   </details>
+   <button class="btn" type="submit">Recalculer le seuil</button>
+  </form>
+  <p id="quickJackpotResult" class="status" role="status"></p>
+  <p class="note">Le seuil dépend des gains par rang et de la part de jackpot supposée. Même au-dessus du seuil, tu peux perdre toute la mise.</p>
+ </div>
  <div class="card">
   <h2>Simulation Monte-Carlo</h2>
   <p class="note">Teste le dernier lot sur des tirages indépendants simulés. Le calcul se lance en arrière-plan sur les navigateurs compatibles.</p>
@@ -313,7 +340,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <input id="jackpotShare" type="number" min="0.01" max="100" step="0.01" value="100">
    <label for="jackpotCoWinners">Nombre moyen d’autres grilles gagnantes si ta grille gagne (facultatif)</label>
    <input id="jackpotCoWinners" type="number" min="0" max="10000" step="any" inputmode="decimal" aria-describedby="jackpotCoWinnersHelp">
-   <p class="note" id="jackpotCoWinnersHelp">Si tu renseignes cette moyenne, le modèle de Poisson calcule la part moyenne reçue et remplace la fraction manuelle. Cette moyenne est une hypothèse, à tester avec plusieurs valeurs.</p>
+   <p class="note" id="jackpotCoWinnersHelp">Si tu renseignes cette moyenne, le calcul estime la part moyenne reçue et remplace la fraction manuelle. Cette moyenne est une hypothèse, à tester avec plusieurs valeurs.</p>
    <button id="quickReturnRun" class="btn alt" type="button" disabled>Calculer le retour et le seuil du jackpot</button>
    <p id="quickReturnOutput" role="status"></p>
   </details>
@@ -702,6 +729,29 @@ function jackpotShareAssumption(){
  return share;
 }
 
+function jackpotEconomics(game,payouts,share,price){
+ const perEuro=share/jackpotDenominator[game];
+ const other=expectedRankPayout(game==='loto',payoutVector(payouts))/100;
+ return {perEuro,other,threshold:Math.max(0,(price-other)/perEuro)};
+}
+
+function calculateQuickJackpot(){
+ const game=activeGame,reference=payoutReferences[game],price=basicGridPrice[game];
+ const output=$('quickJackpotResult'),form=$('quickJackpotForm');
+ $('quickJackpotContext').textContent=(game==='loto'?'LOTO':'EuroMillions')+' · Une grille à '+euroAmount(price)+
+  ' · Barème FDJ du '+reference.date+' · Hors codes et options.';
+ if(!form.checkValidity()){
+  output.textContent='Vérifie le montant et la part du jackpot.';
+  return;
+ }
+ const share=$('quickJackpotShare').valueAsNumber/100;
+ const amount=$('quickJackpotAmount').valueAsNumber;
+ const {threshold,other,perEuro}=jackpotEconomics(game,parseRankPayouts(reference.rates,game==='loto'),share,price);
+ output.textContent='Jackpot au seuil de rentabilité '+euroAmount(threshold)+
+  ' · Part supposée si ta grille gagne '+new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2}).format(share)+
+  (Number.isFinite(amount)?' · Résultat net moyen par grille au jackpot saisi '+euroAmount(other+amount*perEuro-price):'')+'.';
+}
+
 function theoreticalReturn(){
  const output=$('quickReturnOutput');
  try{
@@ -718,14 +768,12 @@ function theoreticalReturn(){
   const share=jackpotShareAssumption();
   const price=Math.round(simulationPrice*100)/100;
   const count=simulationLot.length;
-  const perEuro=share/jackpotDenominator[game];
-  const other=expectedRankPayout(loto,payoutVector(payouts))/100;
+  const {perEuro,other,threshold}=jackpotEconomics(game,payouts,share,price);
   const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:4});
   const parts=['Part moyenne par grille gagnante '+percent.format(share)];
   if(hasJackpot)parts.push('Apport moyen du jackpot '+euroAmount(amount*perEuro*count));
   if(payouts.size){
    const net=(other+amount*perEuro-price)*count;
-   const threshold=Math.max(0,(price-other)/perEuro);
    parts.push('Net moyen du lot '+euroAmount(net),
     'Seuil de rentabilité modélisé '+euroAmount(threshold));
   }
@@ -3356,11 +3404,12 @@ function selectTab(name){
   else button.removeAttribute('aria-current');
  });
 }
-document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
- location.hash=button.dataset.tab;
- selectTab(button.dataset.tab);
+function openTab(name){
+ location.hash=name;
+ selectTab(name);
  window.scrollTo(0,0);
-}));
+}
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>openTab(button.dataset.tab)));
 const lookupGame=$('drawLookupGame'),lookupDate=$('drawLookupDate'),lookupResult=$('drawLookupResult');
 function updateLookupRange(reset=false){
  const dates=[...(resultMaps[lookupGame.value]?.keys()??[])].sort();
@@ -3487,6 +3536,7 @@ function setActiveGame(game){
  }
  updateGroupQuote();
  updateQuickStrategy();
+ if(!$('quickJackpotCard').hidden)calculateQuickJackpot();
 }
 document.querySelectorAll('[data-game]').forEach(button=>button.addEventListener('click',()=>{
  setActiveGame(button.dataset.game);
@@ -3513,6 +3563,34 @@ updateQuickStrategy();
 $('generateExpress').addEventListener('click',()=>{
  try{guardMonthlyLossLimit();randomGrid(activeGame);}
  catch(error){$('quickGridOutput').textContent=error.message;}
+});
+$('quickSolo').addEventListener('click',()=>{
+ openTab('home');
+ $('quickStrategy').value='antishare';
+ $('quickSearchDepth').value='128';
+ $('quickCoverMain').checked=false;
+ $('quickCoverExtras').checked=true;
+ updateQuickStrategy();
+ $('generateExpress').click();
+ $('quickGridOutput').focus();
+});
+$('quickGroup').addEventListener('click',()=>{
+ openTab('group');
+ if(!$('groupDate').value)$('groupDate').value=nextDrawDate(activeGame);
+ $('groupHeading').focus();
+});
+$('quickJackpot').addEventListener('click',()=>{
+ openTab('simulation');
+ $('quickJackpotCard').hidden=false;
+ calculateQuickJackpot();
+ $('quickJackpotHeading').focus();
+});
+$('quickJackpotForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ calculateQuickJackpot();
+});
+$('quickJackpotForm').addEventListener('input',()=>{
+ $('quickJackpotResult').textContent='Recalcule le seuil après modification.';
 });
 wireReducerMatrix();
 setActiveGame(readPreference('game')==='euromillions'?'euromillions':'loto');
