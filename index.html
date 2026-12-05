@@ -2821,11 +2821,14 @@ async function showArchiveAudit(event,online=false){
   })));
  }
 
- async function fetchResults(game,config){
+ async function fetchResults(game,config,cacheOnly=false){
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),4000);
+  const timer=setTimeout(()=>controller.abort(),cacheOnly?350:4000);
   try{
-   const response=await (window.fetchLotoArchive||((path,options)=>fetch('./'+path,options)))('automatisation/donnees/'+game+'.json',{cache:'no-store',signal:controller.signal});
+   const path='automatisation/donnees/'+game+'.json';
+   const response=cacheOnly?
+    await fetch('./'+path,{mode:'same-origin',cache:'only-if-cached',signal:controller.signal}):
+    await (window.fetchLotoArchive||((url,options)=>fetch('./'+url,options)))(path,{cache:'no-store',signal:controller.signal});
    if(!response.ok)throw Error('Archives indisponibles');
    const {draws,retrieved_at}=await response.json();
    const valid=(values,count,max)=>Array.isArray(values)&&values.length===count&&
@@ -2843,16 +2846,60 @@ async function showArchiveAudit(event,online=false){
    }
    for(const date of map.keys())if(date>today)map.delete(date);
    if(!map.size)throw Error('Aucun tirage disponible');
-   const previous=resultMaps[game];
-   const added=Boolean(previous&&[...map.keys()].some(date=>!previous.has(date)));
-   if(previous)for(const [date,row] of previous)if(!map.has(date))map.set(date,row);
-   resultMaps[game]=map;
-   const cached=response.headers.get('X-IA-Loto-Cache')==='offline';
-   if(!cached)lastOnline[game]=new Date();
-   const timestamp=Date.parse(retrieved_at);
-   if(Number.isFinite(timestamp))lastCollection[game]=new Date(timestamp);
-   return {cached,added};
+   return {map,timestamp:Date.parse(retrieved_at),cached:cacheOnly||response.headers.get('X-IA-Loto-Cache')==='offline'};
   }finally{clearTimeout(timer);}
+ }
+
+ function applyResults(game,{map,timestamp,cached}){
+  const previous=resultMaps[game];
+  const added=Boolean(previous&&[...map.keys()].some(date=>!previous.has(date)));
+  const older=lastCollection[game]&&(!Number.isFinite(timestamp)||timestamp<+lastCollection[game]);
+  if(previous){
+   for(const [date,row] of previous)if(older||!map.has(date))map.set(date,row);
+  }
+  resultMaps[game]=map;
+  if(!cached)lastOnline[game]=new Date();
+  if(!older&&Number.isFinite(timestamp))lastCollection[game]=new Date(timestamp);
+  return {cached,added,older};
+ }
+
+ function renderLatestResults(results,preview=false){
+  const latest=$('latestDraws');
+  latest.replaceChildren();
+  const dates=[];
+  for(const [index,[game,config]] of Object.entries(games).entries()){
+   const map=resultMaps[game];
+   const date=map&&[...map.keys()].reduce((last,day)=>day>last?day:last,'');
+   const line=document.createElement('div');
+   const heading=document.createElement('h3');
+   heading.textContent=config.label+' · ';
+   if(date){
+    const time=document.createElement('time');
+    time.dateTime=date;
+    time.textContent=date.split('-').reverse().join('/');
+    heading.append(time);
+    dates.push(config.label+' '+time.textContent);
+   }else heading.append('Archive indisponible');
+   line.append(heading);
+   if(date){
+    const result=map.get(date);
+    renderBalls(line,game,result.nums,result.extras);
+    const source=document.createElement('p');
+    const archive=results[index];
+    source.className='note';
+    source.textContent='Source : archive FDJ du site'+(archive.status==='rejected'?' · dernière copie de cette session':
+     preview?' · cache, vérification en cours':archive.value.cached?' · cache hors ligne':archive.value.older?' · copie locale plus récente':'')+'.';
+    line.append(source);
+   }
+   const now=new Date();
+   const freshness=document.createElement('p');
+   freshness.textContent=drawFreshness(game,date,now)+' · Tirage attendu : '+expectedDraw(game,now).split('-').reverse().join('/')+
+    ' · Collecte de l’archive FDJ : '+(lastCollection[game]?displayTime.format(lastCollection[game])+' (Paris)':'heure inconnue')+
+    ' · Dernière vérification en ligne : '+(lastOnline[game]?displayTime.format(lastOnline[game])+' (Paris)':'aucune cette session')+'.';
+   line.append(freshness);
+   latest.append(line);
+  }
+  $('resultsDates').textContent=dates.join(' · ');
  }
 
  async function refresh(){
@@ -2864,43 +2911,22 @@ async function showArchiveAudit(event,online=false){
   feedback.textContent='Vérification des archives LOTO et EuroMillions…';
   try{
    if(await window.LotoVault?.ready)return;
-   const results=await Promise.allSettled(Object.entries(games).map(([game,config])=>fetchResults(game,config)));
-   const latest=$('latestDraws');
-   latest.replaceChildren();
-   const dates=[];
-   for(const [index,[game,config]] of Object.entries(games).entries()){
-    const map=resultMaps[game];
-    const date=map&&[...map.keys()].reduce((last,day)=>day>last?day:last,'');
-    const line=document.createElement('div');
-    const heading=document.createElement('h3');
-    heading.textContent=config.label+' · ';
-    if(date){
-     const time=document.createElement('time');
-     time.dateTime=date;
-     time.textContent=date.split('-').reverse().join('/');
-     heading.append(time);
-     dates.push(config.label+' '+time.textContent);
-    }else heading.append('Archive indisponible');
-    line.append(heading);
-    if(date){
-     const result=map.get(date);
-     renderBalls(line,game,result.nums,result.extras);
-     const source=document.createElement('p');
-     const archive=results[index];
-     source.className='note';
-     source.textContent='Source : archive FDJ du site'+(archive.status==='rejected'?' · dernière copie de cette session':
-      archive.value.cached?' · cache hors ligne':'')+'.';
-     line.append(source);
+   // Start revalidation immediately; apply its snapshots after the cached preview.
+   const pending=Promise.allSettled(Object.entries(games).map(([game,config])=>fetchResults(game,config)));
+   if(navigator.serviceWorker?.controller&&Object.keys(games).every(game=>!resultMaps[game])){
+    const local=await Promise.allSettled(Object.entries(games).map(async ([game,config])=>
+     applyResults(game,await fetchResults(game,config,true))));
+    if(local.some(result=>result.status==='fulfilled')){
+     renderLatestResults(local,true);
+     window.dispatchEvent(new Event('loto-results-updated'));
     }
-    const now=new Date();
-    const freshness=document.createElement('p');
-    freshness.textContent=drawFreshness(game,date,now)+' · Tirage attendu : '+expectedDraw(game,now).split('-').reverse().join('/')+
-     ' · Collecte de l’archive FDJ : '+(lastCollection[game]?displayTime.format(lastCollection[game])+' (Paris)':'heure inconnue')+
-     ' · Dernière vérification en ligne : '+(lastOnline[game]?displayTime.format(lastOnline[game])+' (Paris)':'aucune cette session')+'.';
-    line.append(freshness);
-    latest.append(line);
    }
-   $('resultsDates').textContent=dates.join(' · ');
+   const fresh=await pending;
+   const results=Object.keys(games).map((game,index)=>{
+    const row=fresh[index];
+    return row.status==='fulfilled'?{status:'fulfilled',value:applyResults(game,row.value)}:row;
+   });
+   renderLatestResults(results);
    const failed=results.filter(result=>result.status==='rejected').length;
    const cached=results.filter(result=>result.value?.cached).length;
    const added=results.some(result=>result.value?.added);
@@ -3588,24 +3614,31 @@ function wireTickets(){
  render();
 }
 
+const tabButtons=[...document.querySelectorAll('[data-tab]')];
+const tabPanels=[...document.querySelectorAll('main > .page')];
+let shownTab;
+
 function selectTab(name){
- const subsection=name==='simulation'?'simulation':name==='audit'||name==='tools'?'audit':null;
- if(subsection)name='tools';
- $('p-audit').hidden=subsection==='simulation';
- $('p-simulation').hidden=subsection==='audit';
- if(!$('p-'+name))name='home';
- document.querySelectorAll('.page').forEach(panel=>{panel.hidden=panel.id!=='p-'+name;});
- document.querySelectorAll('[data-tab]').forEach(button=>{
-  if(button.dataset.tab===(subsection||name))button.setAttribute('aria-current','page');
+ if(!tabButtons.some(button=>button.dataset.tab===name))name=name==='tools'?'audit':'home';
+ if(name===shownTab)return;
+ shownTab=name;
+ const subsection=name==='simulation'||name==='audit';
+ const panelId='p-'+(subsection?'tools':name);
+ $('p-audit').hidden=name==='simulation';
+ $('p-simulation').hidden=name==='audit';
+ for(const panel of tabPanels)panel.hidden=panel.id!==panelId;
+ for(const button of tabButtons){
+  if(button.dataset.tab===name)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
- });
+ }
+ try{sessionStorage.setItem('optigrille_active_tab',name);}catch{}
 }
 function openTab(name){
  location.hash=name;
  selectTab(name);
  window.scrollTo(0,0);
 }
-document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>openTab(button.dataset.tab)));
+for(const button of tabButtons)button.addEventListener('click',()=>openTab(button.dataset.tab));
 const lookupGame=$('drawLookupGame'),lookupDate=$('drawLookupDate'),lookupResult=$('drawLookupResult');
 function updateLookupRange(reset=false){
  const dates=[...(resultMaps[lookupGame.value]?.keys()??[])].sort();
@@ -3645,9 +3678,16 @@ $('drawLookup').addEventListener('submit',event=>{
 });
 window.addEventListener('loto-results-updated',()=>updateLookupRange());
 
-window.addEventListener('hashchange',()=>selectTab(location.hash.slice(1)));
+function tabFromHash(){
+ return location.hash.slice(1).split('?')[0];
+}
+window.addEventListener('hashchange',()=>selectTab(tabFromHash()));
 $('resultsShortcut').addEventListener('click',()=>requestAnimationFrame(()=>window.scrollTo(0,0)));
-selectTab(location.hash.slice(1));
+let initialTab=tabFromHash();
+if(!location.hash){
+ try{initialTab=sessionStorage.getItem('optigrille_active_tab')??'home';}catch{}
+}
+selectTab(initialTab);
 function readPreference(key){
  try{return localStorage.getItem('ia_loto_ultra_'+key);}
  catch{return null;}

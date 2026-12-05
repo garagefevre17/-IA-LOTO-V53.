@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-optigrille-6';
+const CACHE='ia-loto-ultra-optigrille-7';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/baremes.json',
@@ -37,6 +37,8 @@ self.addEventListener('fetch',event=>{
    cache=await caches.open(cacheName);
    cached=await cache.match(request)||await cache.match(request,{ignoreSearch:true});
   }catch{}
+  // The page can paint the saved results before making its separate network request.
+  if(isHistory&&request.cache==='only-if-cached')return cached||new Response(null,{status:504});
   let timer;
   try{
    const online=fetch(request);
