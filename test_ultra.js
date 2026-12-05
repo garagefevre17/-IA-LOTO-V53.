@@ -223,3 +223,21 @@ assert.match(simplifySpaces(jackpotSummary('euromillions',[...euroGrids,{numbers
 const nineGrids=Array.from({length:9},(_,i)=>({numbers:[1,2,3,4,5],extras:[i+1,12]}));
 assert.match(jackpotSummary('euromillions',nineGrids),/Environ 1 chance/);
 console.log('ULTRA : formule du jackpot et décompte des combinaisons distinctes vérifiés.');
+
+const gainSource=source.slice(source.indexOf('function euroTicketAssessment'),source.indexOf('function wireTickets'));
+const assessment=vm.runInNewContext(gainSource+'\neuroTicketAssessment',{
+ intersections:(a,b)=>a.filter(number=>b.includes(number)).length
+});
+const drawDecember={nums:[2,10,16,36,50],extras:[9,10]};
+const reportDecember={main:new Map([['2:0',420]]),star:new Map([['0:1',240]])};
+const confirmedGrid={numbers:[3,8,10,26,36],extras:[1,7]};
+const optionGrid={numbers:[12,21,29,31,32],extras:[3,10]};
+const ticketDecember={game:'euromillions',stake:700,grids:[confirmedGrid,optionGrid],gains:{main:null,star:null,code:null}};
+let payout=assessment(ticketDecember,drawDecember,reportDecember);
+assert.equal(payout.main,420);
+assert.equal(payout.star,240);
+assert.equal(payout.total,null);
+assert.equal(assessment({...ticketDecember,gains:{...ticketDecember.gains,code:0}},drawDecember,reportDecember).total,660);
+assert.equal(assessment({...ticketDecember,gains:{...ticketDecember.gains,total:900}},drawDecember,reportDecember).total,900);
+assert.equal(assessment({...ticketDecember,stake:1050,gains:{...ticketDecember.gains,code:0}},drawDecember,reportDecember).total,null);
+console.log('ULTRA : gains EuroMillions, Étoile+, total FDJ prioritaire et ticket incomplet vérifiés.');

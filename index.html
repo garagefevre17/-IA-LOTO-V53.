@@ -539,6 +539,35 @@ const payoutReferences={
  }
 };
 const payoutDrafts=new Map();
+const ticketPayoutReports=new Map();
+const starRanks=new Set(['5:1','4:2','4:1','3:2','2:2','3:1','1:2','0:2','2:1','0:1']);
+
+function parseStarReport(text){
+ const rates=new Map();
+ for(const line of text.split('\n')){
+  const match=/^([0-5]) ([12]) ([0-9]{1,8}(?:[.,][0-9]{1,2})?)$/.exec(line);
+  if(!match)return null;
+  const key=match[1]+':'+match[2];
+  if(!starRanks.has(key)||rates.has(key))return null;
+  rates.set(key,Math.round(Number(match[3].replace(',','.'))*100));
+ }
+ return rates.size===starRanks.size?rates:null;
+}
+
+function loadTicketPayoutReports(reports){
+ if(!Array.isArray(reports))return;
+ for(const row of reports){
+  if(!row||!drawDate(row.date,'euromillions')||typeof row.rates!=='string')continue;
+  try{
+   const main=parseRankPayouts(row.rates,false);
+   if(main.size!==12)continue;
+   const star=typeof row.starRates==='string'?parseStarReport(row.starRates):null;
+   ticketPayoutReports.set(row.date,{main,star});
+  }catch{}
+ }
+ window.dispatchEvent(new Event('loto-payout-reports-updated'));
+}
+
 let payoutRefresh,payoutChecked=0;
 function refreshPayoutReferences(){
  if(payoutRefresh&&Date.now()-payoutChecked<60000)return payoutRefresh;
@@ -549,6 +578,7 @@ function refreshPayoutReferences(){
     'automatisation/donnees/baremes.json',{signal:AbortSignal.timeout(4500)});
    if(!response.ok)return;
    const data=await response.json();
+   loadTicketPayoutReports(data?.euromillionsReports);
    for(const game of Object.keys(payoutReferences)){
     const row=data?.[game];
     if(!row||!drawDate(row.date,game)||row.date>new Date().toISOString().slice(0,10)||
@@ -2782,6 +2812,23 @@ function readTickets(){
  return rows;
 }
 
+function euroTicketAssessment(ticket,draw,report){
+ if(ticket.game!=='euromillions'||!draw||!report||!ticket.grids.length)return null;
+ const starPlayed=Object.hasOwn(ticket.gains,'star');
+ const rows=ticket.grids.map(grid=>{
+  const main=intersections(grid.numbers,draw.nums),stars=intersections(grid.extras,draw.extras);
+  const key=main+':'+stars;
+  return {main:main===5&&stars===2?null:(report.main.get(key)??0),
+   star:starPlayed?(report.star?report.star.get(key)??0:null):0};
+ });
+ const subtotal=kind=>rows.some(row=>row[kind]===null)?null:rows.reduce((sum,row)=>sum+row[kind],0);
+ const main=subtotal('main'),star=subtotal('star');
+ const code=ticket.gains.code;
+ const calculated=[ticket.gains.main??main,ticket.gains.star??star,code];
+ const complete=ticket.stake===ticket.grids.length*(starPlayed?350:250)&&calculated.every(amount=>amount!=null);
+ return {main,star,starPlayed,rows,total:ticket.gains.total??(complete?calculated.reduce((sum,amount)=>sum+amount,0):null)};
+}
+
 function wireTickets(){
  const form=$('ticketForm'),status=$('ticketStatus'),list=$('ticketList');
  let editing=null,secondArchive=null,waiting=null;
@@ -2849,6 +2896,18 @@ function wireTickets(){
      (group.pending?' · Solde en attente ('+group.pending+' ticket(s))':
       ' · Solde '+euroAmount((group.confirmed-group.stake)/100));
     section.append(title,total);
+    const assessments=new Map(group.tickets.map(ticket=>[ticket.id,euroTicketAssessment(ticket,
+     resultMaps[ticket.game]?.get(ticket.date),ticketPayoutReports.get(ticket.date))]));
+    const derived=group.tickets.map(ticket=>{
+     const financial=ticketFinancial(ticket);
+     return financial.net===null?assessments.get(ticket.id)?.total??null:financial.confirmed;
+    });
+    if(group.pending&&derived.every(amount=>amount!==null)){
+     const payable=derived.reduce((sum,amount)=>sum+amount,0);
+     const computed=document.createElement('p');
+     computed.textContent='Bilan calculé · Gains '+euroAmount(payable/100)+' · Solde '+euroAmount((payable-group.stake)/100)+'.';
+     section.append(computed);
+    }
     const details=document.createElement('details');
     const caption=document.createElement('summary');
     caption.textContent='Voir les tickets de ce tirage';
@@ -2877,6 +2936,16 @@ function wireTickets(){
        (gain===null?'':' · Solde '+euroAmount((gain-cost)/100)));
       amounts.append(item);
      }
+     const computed=assessments.get(ticket.id);
+     if(computed){
+      const assessment=document.createElement('p');
+      const amount=value=>value===null?'à vérifier':euroAmount(value/100);
+      assessment.textContent='Sur les grilles saisies, selon les rapports FDJ · EuroMillions '+amount(computed.main)+
+       (computed.starPlayed?' · Étoile+ '+amount(computed.star):'')+'.'+
+       (gains.total==null&&gains.code==null?' My Million à vérifier.':'')+
+       (computed.total!==null?' Total '+amount(computed.total)+' · Solde '+euroAmount((computed.total-ticket.stake)/100)+'.':'');
+      card.append(heading,summary,amounts,assessment);
+     }
      const official=resultMaps[ticket.game]?.get(ticket.date);
      const main=official?{numbers:official.nums,extras:official.extras}:ticket.mainDraw;
      const second=secondArchive?.get(ticket.date)??ticket.secondDraw;
@@ -2889,11 +2958,16 @@ function wireTickets(){
       (gains.second!==undefined?' · 2ᵉ tirage : '+(secondArchive?.has(ticket.date)?'archive FDJ du site':second?'résultat saisi':'résultat en attente'):'')+'.';
      matches.append(source);
      const rows=document.createElement('ol');
-     for(const grid of ticket.grids){
+     for(const [index,grid] of ticket.grids.entries()){
       const item=document.createElement('li');
       renderBalls(item,grid.game,grid.numbers,grid.extras);
       if(main)item.append('Principal : '+intersections(grid.numbers,main.numbers)+' bon(s) numéro(s), '+
        intersections(grid.extras,main.extras)+' complément(s). ');
+      if(computed){
+       const row=computed.rows[index];
+       const amount=value=>value===null?'à vérifier':euroAmount(value/100);
+       item.append(' · Gain EuroMillions '+amount(row.main)+(computed.starPlayed?' · Étoile+ '+amount(row.star):''));
+      }
       if(gains.second!==undefined&&second)item.append('2ᵉ tirage : '+intersections(grid.numbers,second)+' bon(s) numéro(s).');
       rows.append(item);
      }
@@ -2903,7 +2977,7 @@ function wireTickets(){
      button.className='btn alt';
      button.textContent='Modifier le ticket';
      button.addEventListener('click',()=>edit(ticket));
-     card.append(heading,summary,amounts);
+     if(!computed)card.append(heading,summary,amounts);
      if(ticket.grids.length)card.append(matches);
      card.append(button);
      details.append(card);
@@ -3040,6 +3114,7 @@ function wireTickets(){
   }catch(error){status.textContent=error.message;}
  });
  window.addEventListener('loto-results-updated',refreshSecond);
+ window.addEventListener('loto-payout-reports-updated',render);
  window.addEventListener('loto-tickets-restored',refreshSecond);
  toggles();
  render();

@@ -154,6 +154,17 @@ def payout_rates(raw, mapping, game):
 
 
 
+def star_payout_rates(raw, mapping):
+    pairs = [(5, 1), (4, 2), (4, 1), (3, 2), (2, 2), (3, 1), (1, 2), (0, 2), (2, 1), (0, 1)]
+    rates = []
+    for rank, (main, extra) in enumerate(pairs, start=1):
+        amount = (raw.get(mapping.get(f'rapport_du_rang{rank}_etoile')) or '').strip()
+        if not re.fullmatch(r'[0-9]{1,8}(?:[.,][0-9]{1,2})?', amount):
+            return None
+        rates.append(f'{main} {extra} {amount.replace(".", ",")}')
+    return '\n'.join(rates)
+
+
 def parse_csv(content, game, *, payouts=None):
     decoded = None
     for enc in ('utf-8-sig', 'cp1252', 'latin-1'):
@@ -225,7 +236,12 @@ def parse_csv(content, game, *, payouts=None):
             results.append(entry)
         seen[dt] = entry
         if payouts is not None and not second:
-            rates = payout_rates(raw, mapping, game)
+            main = payout_rates(raw, mapping, game)
+            rates = {'rates': main} if main else None
+            if rates and game == 'euromillions':
+                star = star_payout_rates(raw, mapping)
+                if star:
+                    rates['starRates'] = star
             if rates and (dt not in payouts or payouts[dt] == rates):
                 payouts[dt] = rates
             elif rates:
@@ -233,7 +249,7 @@ def parse_csv(content, game, *, payouts=None):
     return results
 
 
-def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True, payout_reference=None):
+def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True, payout_reference=None, payout_reports=None):
     """Collect official archive links, without assuming link ordering.
 
     Only archives that can be parsed under the current game's rules are used.
@@ -290,10 +306,10 @@ def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True, p
             if payouts is not None and item['date'] in payouts:
                 dt = item['date']
                 rate = payouts[dt]
-                if not rate or (dt in references and (not references[dt] or references[dt]['rates'] != rate)):
+                if not rate or (dt in references and (not references[dt] or any(references[dt].get(key) != value for key, value in rate.items()))):
                     references[dt] = None
                 else:
-                    references[dt] = {'date': dt, 'url': url, 'rates': rate}
+                    references[dt] = {'date': dt, 'url': url, **rate}
         archives.append({'url':url, 'zip_sha256':hashlib.sha256(payload).hexdigest(),
                          'parsed_rows':len(parsed)})
     data = sorted(rows.values(), key=lambda r:r['date'])
@@ -309,6 +325,8 @@ def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True, p
                          '; archives rejetées : ' + str(rejected[:3])) from exc
     if payout_reference is not None and references.get(data[-1]['date']):
         payout_reference.update(references[data[-1]['date']])
+    if payout_reports is not None:
+        payout_reports.update({day: row for day, row in references.items() if row})
     return data, archives
 
 
@@ -348,15 +366,22 @@ def collect_results(now=None):
         calendar = 'loto' if game == 'loto-second-tirage' else game
         expected = expected_dates(calendar, latest_day - timedelta(days=7), latest_day)[-1]
         try:
-            reference = {}
+            reference, reports = {}, {}
             rows, sources = fetch_history(game, as_of=now.date(), now=now, require_forecast_window=False,
-                                          payout_reference=None if game == 'loto-second-tirage' else reference)
+                                          payout_reference=None if game == 'loto-second-tirage' else reference,
+                                          payout_reports=reports if game == 'euromillions' else None)
             rows = [row for row in rows if result_available(row['date'], now.date(), now)]
             if not rows:
                 raise ValueError('Aucun résultat FDJ disponible.')
             save_history(game, rows, sources)
             if reference and reference['date'] > known_payouts.get(game, {}).get('date', ''):
                 new_payouts[game] = reference
+            if reports:
+                stored = {row['date']: row for row in known_payouts.get('euromillionsReports', [])}
+                for day, row in reports.items():
+                    if day not in stored or 'starRates' in row:
+                        stored[day] = row
+                new_payouts['euromillionsReports'] = [stored[day] for day in sorted(stored)[-120:]]
             last = rows[-1]['date']
             state = {'latest_verified': last,
                      'status': 'current' if last >= expected else 'waiting'}
