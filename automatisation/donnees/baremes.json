@@ -2,8 +2,726 @@
   "euromillions": {
     "date": "2026-12-04",
     "rates": "5 1 275327,20\n5 0 25739,40\n4 2 2166,80\n4 1 134,00\n3 2 80,10\n4 0 46,50\n2 2 18,20\n3 1 12,50\n3 0 10,30\n1 2 8,60\n2 1 5,90\n2 0 4,20",
+    "starRates": "5 1 3320,50\n4 2 442,70\n4 1 20,70\n3 2 12,10\n2 2 1,80\n3 1 3,10\n1 2 4,50\n0 2 12,80\n2 1 2,50\n0 1 2,40",
     "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
   },
+  "euromillionsReports": [
+    {
+      "date": "2025-10-14",
+      "rates": "5 1 234121,90\n5 0 13679,50\n4 2 1311,00\n4 1 88,60\n3 2 50,30\n4 0 27,40\n2 2 13,20\n3 1 9,30\n3 0 7,10\n1 2 6,70\n2 1 4,90\n2 0 3,30",
+      "starRates": "5 1 0\n4 2 323,30\n4 1 11,90\n3 2 6,00\n2 2 1,20\n3 1 2,10\n1 2 3,30\n0 2 10,50\n2 1 2,00\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-10-17",
+      "rates": "5 1 647213,60\n5 0 25210,70\n4 2 1273,30\n4 1 136,60\n3 2 57,80\n4 0 51,90\n2 2 12,40\n3 1 11,80\n3 0 11,00\n1 2 5,50\n2 1 5,70\n2 0 4,60",
+      "starRates": "5 1 0\n4 2 437,70\n4 1 22,70\n3 2 9,20\n2 2 1,40\n3 1 3,20\n1 2 3,20\n0 2 7,70\n2 1 2,60\n0 1 2,20",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-10-21",
+      "rates": "5 1 0\n5 0 155906,70\n4 2 2299,80\n4 1 153,00\n3 2 73,30\n4 0 45,90\n2 2 17,10\n3 1 13,50\n3 0 9,80\n1 2 8,10\n2 1 6,20\n2 0 3,90",
+      "starRates": "5 1 0\n4 2 1979,80\n4 1 28,20\n3 2 9,50\n2 2 1,60\n3 1 3,30\n1 2 3,90\n0 2 11,10\n2 1 2,60\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-10-24",
+      "rates": "5 1 343025,20\n5 0 13361,70\n4 2 1560,60\n4 1 107,70\n3 2 68,00\n4 0 38,30\n2 2 15,90\n3 1 10,40\n3 0 8,80\n1 2 7,80\n2 1 5,10\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 382,60\n4 1 15,80\n3 2 7,70\n2 2 1,40\n3 1 2,50\n1 2 3,80\n0 2 11,90\n2 1 2,10\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-10-28",
+      "rates": "5 1 540419,60\n5 0 14033,80\n4 2 1788,20\n4 1 135,90\n3 2 72,80\n4 0 40,70\n2 2 17,80\n3 1 12,20\n3 0 9,00\n1 2 8,40\n2 1 5,80\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 683,90\n4 1 17,50\n3 2 9,00\n2 2 1,80\n3 1 3,10\n1 2 4,20\n0 2 12,70\n2 1 2,40\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-10-31",
+      "rates": "5 1 405711,30\n5 0 31607,10\n4 2 1440,70\n4 1 154,50\n3 2 69,80\n4 0 52,30\n2 2 15,30\n3 1 13,10\n3 0 11,10\n1 2 6,80\n2 1 6,00\n2 0 4,40",
+      "starRates": "5 1 0\n4 2 753,50\n4 1 27,00\n3 2 9,70\n2 2 1,60\n3 1 3,30\n1 2 3,70\n0 2 9,90\n2 1 2,60\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-11-04",
+      "rates": "5 1 197503,10\n5 0 17309,90\n4 2 1487,30\n4 1 111,70\n3 2 59,80\n4 0 33,50\n2 2 15,10\n3 1 10,60\n3 0 8,20\n1 2 7,50\n2 1 5,40\n2 0 3,60",
+      "starRates": "5 1 0\n4 2 1087,80\n4 1 15,20\n3 2 8,90\n2 2 1,50\n3 1 2,60\n1 2 4,00\n0 2 11,70\n2 1 2,20\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-11-07",
+      "rates": "5 1 199745,20\n5 0 26676,40\n4 2 1938,70\n4 1 154,10\n3 2 57,10\n4 0 54,50\n2 2 12,60\n3 1 12,90\n3 0 10,80\n1 2 5,50\n2 1 5,90\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 602,90\n4 1 26,10\n3 2 8,70\n2 2 1,40\n3 1 3,50\n1 2 2,90\n0 2 7,60\n2 1 2,70\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-11-11",
+      "rates": "5 1 322798,60\n5 0 37721,60\n4 2 1516,00\n4 1 145,90\n3 2 67,70\n4 0 47,50\n2 2 16,10\n3 1 13,40\n3 0 10,60\n1 2 7,40\n2 1 6,30\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 730,30\n4 1 19,60\n3 2 10,60\n2 2 1,80\n3 1 3,60\n1 2 3,70\n0 2 9,70\n2 1 2,90\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-11-14",
+      "rates": "5 1 294047,90\n5 0 51542,80\n4 2 1566,20\n4 1 138,80\n3 2 64,10\n4 0 51,50\n2 2 15,70\n3 1 11,10\n3 0 10,30\n1 2 7,50\n2 1 5,30\n2 0 4,20",
+      "starRates": "5 1 1833,90\n4 2 489,00\n4 1 31,00\n3 2 9,20\n2 2 1,50\n3 1 2,90\n1 2 4,00\n0 2 11,90\n2 1 2,30\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-11-18",
+      "rates": "5 1 122146,50\n5 0 21410,70\n4 2 1524,30\n4 1 132,00\n3 2 69,80\n4 0 37,60\n2 2 16,30\n3 1 12,20\n3 0 9,00\n1 2 7,90\n2 1 6,00\n2 0 3,80",
+      "starRates": "5 1 1570,60\n4 2 314,10\n4 1 21,50\n3 2 10,30\n2 2 1,50\n3 1 3,00\n1 2 3,70\n0 2 10,40\n2 1 2,50\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-11-21",
+      "rates": "5 1 187734,70\n5 0 24375,90\n4 2 1019,80\n4 1 121,70\n3 2 46,40\n4 0 39,80\n2 2 11,00\n3 1 10,50\n3 0 9,70\n1 2 5,30\n2 1 5,20\n2 0 4,10",
+      "starRates": "5 1 0\n4 2 514,30\n4 1 27,40\n3 2 8,60\n2 2 1,30\n3 1 2,80\n1 2 3,10\n0 2 8,90\n2 1 2,30\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-11-25",
+      "rates": "5 1 0\n5 0 74451,30\n4 2 782,30\n4 1 106,80\n3 2 35,70\n4 0 39,40\n2 2 8,70\n3 1 9,70\n3 0 9,10\n1 2 4,20\n2 1 4,90\n2 0 4,00",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-11-28",
+      "rates": "5 1 205348,80\n5 0 39994,50\n4 2 1245,70\n4 1 130,60\n3 2 48,70\n4 0 46,00\n2 2 11,00\n3 1 11,40\n3 0 10,30\n1 2 5,20\n2 1 5,40\n2 0 4,20",
+      "starRates": "5 1 0\n4 2 1304,10\n4 1 19,40\n3 2 6,90\n2 2 1,20\n3 1 3,00\n1 2 2,80\n0 2 7,80\n2 1 2,40\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-12-02",
+      "rates": "5 1 249653,50\n5 0 12966,20\n4 2 1580,30\n4 1 143,30\n3 2 70,50\n4 0 43,50\n2 2 16,90\n3 1 12,60\n3 0 8,80\n1 2 7,90\n2 1 6,00\n2 0 3,60",
+      "starRates": "5 1 0\n4 2 696,30\n4 1 20,70\n3 2 9,80\n2 2 1,50\n3 1 3,00\n1 2 3,70\n0 2 10,60\n2 1 2,50\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-12-05",
+      "rates": "5 1 548975,60\n5 0 18329,20\n4 2 1665,10\n4 1 134,20\n3 2 77,30\n4 0 39,70\n2 2 17,80\n3 1 12,60\n3 0 9,50\n1 2 8,30\n2 1 6,00\n2 0 3,90",
+      "starRates": "5 1 2897,80\n4 2 386,30\n4 1 20,10\n3 2 10,90\n2 2 1,80\n3 1 3,30\n1 2 4,20\n0 2 11,90\n2 1 2,60\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-12-09",
+      "rates": "5 1 110381,70\n5 0 16416,90\n4 2 1222,70\n4 1 106,70\n3 2 55,20\n4 0 35,90\n2 2 13,40\n3 1 10,20\n3 0 8,50\n1 2 6,70\n2 1 5,30\n2 0 3,70",
+      "starRates": "5 1 1857,40\n4 2 247,60\n4 1 15,60\n3 2 7,60\n2 2 1,30\n3 1 2,40\n1 2 3,50\n0 2 10,50\n2 1 2,30\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-12-12",
+      "rates": "5 1 164437,20\n5 0 30745,30\n4 2 1841,60\n4 1 144,30\n3 2 64,40\n4 0 44,80\n2 2 15,20\n3 1 12,00\n3 0 9,90\n1 2 7,10\n2 1 5,60\n2 0 4,00",
+      "starRates": "5 1 0\n4 2 729,40\n4 1 24,10\n3 2 10,50\n2 2 1,60\n3 1 3,30\n1 2 4,00\n0 2 11,40\n2 1 2,60\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-12-16",
+      "rates": "5 1 488880,90\n5 0 16322,70\n4 2 2224,30\n4 1 156,80\n3 2 70,70\n4 0 52,60\n2 2 16,90\n3 1 14,50\n3 0 11,40\n1 2 7,40\n2 1 6,50\n2 0 4,40",
+      "starRates": "5 1 1113,90\n4 2 445,50\n4 1 27,10\n3 2 9,10\n2 2 1,80\n3 1 3,90\n1 2 3,70\n0 2 9,90\n2 1 2,90\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-12-19",
+      "rates": "5 1 338895,20\n5 0 26401,80\n4 2 2902,40\n4 1 140,40\n3 2 80,20\n4 0 42,40\n2 2 18,20\n3 1 13,30\n3 0 9,60\n1 2 8,30\n2 1 6,40\n2 0 3,90",
+      "starRates": "5 1 1561,60\n4 2 0\n4 1 54,00\n3 2 12,90\n2 2 1,90\n3 1 3,60\n1 2 4,40\n0 2 12,10\n2 1 2,80\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-12-23",
+      "rates": "5 1 99593,30\n5 0 17457,40\n4 2 1977,20\n4 1 130,50\n3 2 80,90\n4 0 40,70\n2 2 19,30\n3 1 12,20\n3 0 8,10\n1 2 9,10\n2 1 6,10\n2 0 3,50",
+      "starRates": "5 1 1290,70\n4 2 516,20\n4 1 21,50\n3 2 12,90\n2 2 2,00\n3 1 3,00\n1 2 4,90\n0 2 13,80\n2 1 2,60\n0 1 2,90",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-12-26",
+      "rates": "5 1 73045,20\n5 0 19205,80\n4 2 2080,70\n4 1 110,00\n3 2 66,20\n4 0 39,50\n2 2 16,60\n3 1 11,10\n3 0 10,10\n1 2 7,40\n2 1 5,50\n2 0 4,40",
+      "starRates": "5 1 0\n4 2 540,70\n4 1 16,50\n3 2 10,20\n2 2 1,80\n3 1 3,00\n1 2 4,10\n0 2 11,30\n2 1 2,50\n0 1 2,20",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2025-12-30",
+      "rates": "5 1 539027,50\n5 0 20996,60\n4 2 1783,60\n4 1 146,60\n3 2 79,40\n4 0 38,20\n2 2 18,20\n3 1 12,90\n3 0 8,80\n1 2 8,60\n2 1 6,30\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 2168,00\n4 1 24,00\n3 2 10,40\n2 2 1,70\n3 1 3,20\n1 2 4,30\n0 2 12,10\n2 1 2,70\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-01-02",
+      "rates": "5 1 181127,30\n5 0 18814,40\n4 2 1425,40\n4 1 156,90\n3 2 76,40\n4 0 46,10\n2 2 18,00\n3 1 13,70\n3 0 9,70\n1 2 8,40\n2 1 6,50\n2 0 3,90",
+      "starRates": "5 1 0\n4 2 886,50\n4 1 21,40\n3 2 10,60\n2 2 1,80\n3 1 3,50\n1 2 4,20\n0 2 11,80\n2 1 2,80\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-01-06",
+      "rates": "5 1 0\n5 0 204841,20\n4 2 1648,20\n4 1 123,60\n3 2 70,10\n4 0 29,30\n2 2 18,20\n3 1 12,10\n3 0 7,20\n1 2 9,10\n2 1 6,20\n2 0 3,20",
+      "starRates": "5 1 0\n4 2 1025,60\n4 1 17,50\n3 2 10,40\n2 2 1,80\n3 1 2,70\n1 2 4,50\n0 2 13,30\n2 1 2,50\n0 1 2,90",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-01-09",
+      "rates": "5 1 116285,00\n5 0 18118,40\n4 2 1128,60\n4 1 100,80\n3 2 50,80\n4 0 33,20\n2 2 13,00\n3 1 9,60\n3 0 8,10\n1 2 6,50\n2 1 5,00\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 1357,90\n4 1 15,70\n3 2 8,10\n2 2 1,30\n3 1 2,20\n1 2 3,50\n0 2 10,60\n2 1 2,10\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-01-13",
+      "rates": "5 1 187049,90\n5 0 21858,30\n4 2 1856,80\n4 1 131,30\n3 2 61,50\n4 0 41,40\n2 2 14,30\n3 1 12,10\n3 0 9,80\n1 2 7,00\n2 1 5,70\n2 0 3,90",
+      "starRates": "5 1 0\n4 2 1090,40\n4 1 21,60\n3 2 6,90\n2 2 1,30\n3 1 2,90\n1 2 3,40\n0 2 10,10\n2 1 2,30\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-01-16",
+      "rates": "5 1 265077,70\n5 0 11616,10\n4 2 1113,20\n4 1 103,70\n3 2 52,60\n4 0 35,00\n2 2 13,20\n3 1 10,10\n3 0 8,40\n1 2 6,70\n2 1 5,10\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 1416,50\n4 1 15,70\n3 2 7,80\n2 2 1,30\n3 1 2,60\n1 2 3,50\n0 2 11,00\n2 1 2,20\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-01-20",
+      "rates": "5 1 295401,40\n5 0 46026,70\n4 2 1075,20\n4 1 128,80\n3 2 59,50\n4 0 40,00\n2 2 15,00\n3 1 11,30\n3 0 8,50\n1 2 7,70\n2 1 5,60\n2 0 3,50",
+      "starRates": "5 1 0\n4 2 452,40\n4 1 25,60\n3 2 9,50\n2 2 1,50\n3 1 2,80\n1 2 4,10\n0 2 12,80\n2 1 2,40\n0 1 2,90",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-01-23",
+      "rates": "5 1 398883,80\n5 0 31075,20\n4 2 967,90\n4 1 103,40\n3 2 49,00\n4 0 31,30\n2 2 13,00\n3 1 9,40\n3 0 7,60\n1 2 6,60\n2 1 4,80\n2 0 3,50",
+      "starRates": "5 1 0\n4 2 1475,60\n4 1 15,00\n3 2 6,30\n2 2 1,20\n3 1 2,20\n1 2 3,20\n0 2 10,00\n2 1 1,90\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-01-27",
+      "rates": "5 1 0\n5 0 95070,10\n4 2 1869,90\n4 1 144,00\n3 2 53,30\n4 0 56,20\n2 2 11,50\n3 1 12,70\n3 0 11,20\n1 2 5,40\n2 1 5,50\n2 0 4,40",
+      "starRates": "5 1 0\n4 2 1189,70\n4 1 25,40\n3 2 9,00\n2 2 1,20\n3 1 3,50\n1 2 2,80\n0 2 7,60\n2 1 2,50\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-01-30",
+      "rates": "5 1 289086,80\n5 0 28956,10\n4 2 1262,60\n4 1 136,10\n3 2 64,90\n4 0 46,10\n2 2 15,10\n3 1 12,50\n3 0 10,60\n1 2 6,90\n2 1 5,90\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 443,40\n4 1 26,60\n3 2 9,30\n2 2 1,60\n3 1 3,30\n1 2 3,70\n0 2 9,80\n2 1 2,60\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-02-03",
+      "rates": "5 1 471469,20\n5 0 15741,40\n4 2 1906,70\n4 1 162,90\n3 2 58,00\n4 0 53,50\n2 2 11,90\n3 1 13,80\n3 0 11,60\n1 2 5,30\n2 1 5,90\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 1981,80\n4 1 24,40\n3 2 9,90\n2 2 1,40\n3 1 3,60\n1 2 3,10\n0 2 8,80\n2 1 2,70\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-02-06",
+      "rates": "5 1 126931,60\n5 0 10595,00\n4 2 1248,60\n4 1 86,40\n3 2 55,40\n4 0 23,70\n2 2 14,00\n3 1 9,20\n3 0 6,50\n1 2 7,20\n2 1 5,00\n2 0 3,20",
+      "starRates": "5 1 1497,40\n4 2 239,50\n4 1 11,80\n3 2 7,70\n2 2 1,30\n3 1 2,20\n1 2 3,60\n0 2 11,20\n2 1 2,10\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-02-10",
+      "rates": "5 1 0\n5 0 102136,10\n4 2 927,10\n4 1 120,80\n3 2 43,10\n4 0 43,20\n2 2 10,30\n3 1 10,70\n3 0 9,00\n1 2 4,80\n2 1 5,20\n2 0 3,90",
+      "starRates": "5 1 0\n4 2 409,70\n4 1 16,40\n3 2 6,80\n2 2 1,10\n3 1 2,60\n1 2 2,80\n0 2 7,70\n2 1 2,30\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-02-13",
+      "rates": "5 1 263509,10\n5 0 26394,10\n4 2 1046,30\n4 1 126,60\n3 2 49,60\n4 0 44,40\n2 2 11,80\n3 1 11,00\n3 0 9,70\n1 2 5,70\n2 1 5,30\n2 0 4,00",
+      "starRates": "5 1 2382,60\n4 2 238,20\n4 1 18,00\n3 2 7,90\n2 2 1,30\n3 1 2,70\n1 2 3,10\n0 2 9,60\n2 1 2,30\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-02-17",
+      "rates": "5 1 109156,50\n5 0 31889,60\n4 2 1324,30\n4 1 110,20\n3 2 71,10\n4 0 32,80\n2 2 17,70\n3 1 11,30\n3 0 8,30\n1 2 8,30\n2 1 5,70\n2 0 3,80",
+      "starRates": "5 1 1251,80\n4 2 200,20\n4 1 13,70\n3 2 9,70\n2 2 1,60\n3 1 2,60\n1 2 4,20\n0 2 12,10\n2 1 2,40\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-02-20",
+      "rates": "5 1 161198,00\n5 0 26372,20\n4 2 1244,50\n4 1 107,10\n3 2 42,00\n4 0 39,00\n2 2 10,60\n3 1 9,90\n3 0 8,90\n1 2 5,40\n2 1 5,00\n2 0 3,90",
+      "starRates": "5 1 3022,60\n4 2 604,50\n4 1 18,30\n3 2 7,60\n2 2 1,20\n3 1 2,60\n1 2 3,10\n0 2 9,10\n2 1 2,30\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-02-24",
+      "rates": "5 1 199961,60\n5 0 31156,20\n4 2 1455,60\n4 1 138,90\n3 2 64,20\n4 0 45,70\n2 2 15,70\n3 1 13,30\n3 0 10,70\n1 2 7,30\n2 1 6,20\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 845,10\n4 1 24,30\n3 2 9,40\n2 2 1,60\n3 1 3,30\n1 2 3,80\n0 2 10,50\n2 1 2,70\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-02-27",
+      "rates": "5 1 75686,50\n5 0 7988,60\n4 2 1014,90\n4 1 88,20\n3 2 55,40\n4 0 29,10\n2 2 14,50\n3 1 10,70\n3 0 8,40\n1 2 7,10\n2 1 5,60\n2 0 3,80",
+      "starRates": "5 1 1313,40\n4 2 300,20\n4 1 12,60\n3 2 7,90\n2 2 1,40\n3 1 2,60\n1 2 3,70\n0 2 10,70\n2 1 2,40\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-03-03",
+      "rates": "5 1 147207,10\n5 0 41285,60\n4 2 1397,70\n4 1 129,40\n3 2 48,30\n4 0 50,40\n2 2 10,60\n3 1 11,30\n3 0 10,60\n1 2 4,90\n2 1 5,10\n2 0 4,10",
+      "starRates": "5 1 0\n4 2 1300,70\n4 1 18,00\n3 2 7,10\n2 2 1,10\n3 1 2,90\n1 2 2,60\n0 2 7,80\n2 1 2,20\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-03-06",
+      "rates": "5 1 233193,40\n5 0 30278,40\n4 2 1131,70\n4 1 115,30\n3 2 47,50\n4 0 38,80\n2 2 11,90\n3 1 10,30\n3 0 8,80\n1 2 5,80\n2 1 5,20\n2 0 3,90",
+      "starRates": "5 1 3102,30\n4 2 827,20\n4 1 17,30\n3 2 7,50\n2 2 1,20\n3 1 2,50\n1 2 3,10\n0 2 9,20\n2 1 2,20\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-03-10",
+      "rates": "5 1 516689,70\n5 0 24151,70\n4 2 1446,60\n4 1 123,10\n3 2 63,50\n4 0 39,60\n2 2 15,80\n3 1 11,70\n3 0 8,90\n1 2 7,90\n2 1 5,70\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 967,70\n4 1 21,30\n3 2 9,70\n2 2 1,60\n3 1 2,80\n1 2 4,10\n0 2 12,10\n2 1 2,50\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-03-13",
+      "rates": "5 1 415147,60\n5 0 38810,70\n4 2 1119,30\n4 1 128,40\n3 2 59,40\n4 0 37,50\n2 2 14,80\n3 1 11,50\n3 0 8,70\n1 2 7,20\n2 1 5,70\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 463,80\n4 1 19,40\n3 2 8,50\n2 2 1,40\n3 1 3,10\n1 2 3,60\n0 2 10,30\n2 1 2,50\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-03-17",
+      "rates": "5 1 42063,70\n5 0 7373,20\n4 2 706,60\n4 1 80,30\n3 2 37,50\n4 0 31,00\n2 2 10,00\n3 1 9,20\n3 0 8,70\n1 2 5,00\n2 1 5,00\n2 0 3,90",
+      "starRates": "5 1 0\n4 2 304,50\n4 1 15,70\n3 2 5,40\n2 2 1,10\n3 1 2,60\n1 2 2,70\n0 2 7,60\n2 1 2,20\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-03-20",
+      "rates": "5 1 220584,60\n5 0 51554,20\n4 2 2408,60\n4 1 134,60\n3 2 71,30\n4 0 46,30\n2 2 17,00\n3 1 12,40\n3 0 9,80\n1 2 8,10\n2 1 5,90\n2 0 4,00",
+      "starRates": "5 1 1535,20\n4 2 614,10\n4 1 21,90\n3 2 9,90\n2 2 1,60\n3 1 3,00\n1 2 3,90\n0 2 11,10\n2 1 2,50\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-03-24",
+      "rates": "5 1 172870,70\n5 0 13467,50\n4 2 1301,80\n4 1 86,40\n3 2 45,80\n4 0 31,40\n2 2 12,60\n3 1 9,00\n3 0 7,60\n1 2 6,70\n2 1 4,70\n2 0 3,40",
+      "starRates": "5 1 0\n4 2 1049,70\n4 1 12,80\n3 2 7,40\n2 2 1,30\n3 1 2,10\n1 2 3,60\n0 2 11,70\n2 1 1,90\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-03-27",
+      "rates": "5 1 353647,20\n5 0 27551,00\n4 2 1660,90\n4 1 156,70\n3 2 71,70\n4 0 60,10\n2 2 14,80\n3 1 13,30\n3 0 12,10\n1 2 6,60\n2 1 5,80\n2 0 4,50",
+      "starRates": "5 1 1573,70\n4 2 629,40\n4 1 19,60\n3 2 10,20\n2 2 1,50\n3 1 3,50\n1 2 3,50\n0 2 10,00\n2 1 2,50\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-03-31",
+      "rates": "5 1 189523,00\n5 0 22147,30\n4 2 985,40\n4 1 133,00\n3 2 44,30\n4 0 42,40\n2 2 10,40\n3 1 10,40\n3 0 9,20\n1 2 5,00\n2 1 4,90\n2 0 3,90",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-04-03",
+      "rates": "5 1 236718,40\n5 0 55324,90\n4 2 1230,80\n4 1 154,30\n3 2 63,50\n4 0 48,30\n2 2 15,40\n3 1 12,90\n3 0 10,10\n1 2 7,30\n2 1 6,00\n2 0 4,10",
+      "starRates": "5 1 0\n4 2 1468,40\n4 1 27,10\n3 2 9,30\n2 2 1,50\n3 1 3,20\n1 2 3,50\n0 2 9,80\n2 1 2,60\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-04-07",
+      "rates": "5 1 113717,30\n5 0 44296,00\n4 2 1254,20\n4 1 123,50\n3 2 60,00\n4 0 45,60\n2 2 13,90\n3 1 10,90\n3 0 10,30\n1 2 6,50\n2 1 5,10\n2 0 4,10",
+      "starRates": "5 1 0\n4 2 720,80\n4 1 17,60\n3 2 8,80\n2 2 1,40\n3 1 2,60\n1 2 3,40\n0 2 9,90\n2 1 2,10\n0 1 2,20",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-04-10",
+      "rates": "5 1 270959,60\n5 0 63327,70\n4 2 1408,90\n4 1 126,70\n3 2 54,30\n4 0 45,80\n2 2 12,30\n3 1 11,90\n3 0 10,10\n1 2 5,70\n2 1 5,40\n2 0 4,00",
+      "starRates": "5 1 0\n4 2 832,30\n4 1 24,00\n3 2 9,20\n2 2 1,20\n3 1 3,10\n1 2 3,00\n0 2 9,10\n2 1 2,30\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-04-14",
+      "rates": "5 1 344056,40\n5 0 80411,60\n4 2 1353,80\n4 1 139,30\n3 2 69,20\n4 0 42,90\n2 2 16,80\n3 1 11,80\n3 0 8,80\n1 2 7,80\n2 1 5,80\n2 0 3,80",
+      "starRates": "5 1 0\n4 2 1276,30\n4 1 21,80\n3 2 9,80\n2 2 1,70\n3 1 2,90\n1 2 4,00\n0 2 11,90\n2 1 2,40\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-04-17",
+      "rates": "5 1 322491,10\n5 0 17393,40\n4 2 1903,40\n4 1 152,00\n3 2 65,80\n4 0 56,00\n2 2 14,00\n3 1 13,00\n3 0 11,00\n1 2 6,20\n2 1 5,70\n2 0 4,20",
+      "starRates": "5 1 0\n4 2 1937,60\n4 1 26,50\n3 2 8,60\n2 2 1,40\n3 1 3,50\n1 2 3,10\n0 2 9,00\n2 1 2,50\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-04-21",
+      "rates": "5 1 152175,40\n5 0 17782,90\n4 2 1629,10\n4 1 124,50\n3 2 69,90\n4 0 46,00\n2 2 16,00\n3 1 11,30\n3 0 10,20\n1 2 7,20\n2 1 5,40\n2 0 4,20",
+      "starRates": "5 1 1766,10\n4 2 282,50\n4 1 21,50\n3 2 10,60\n2 2 1,70\n3 1 2,90\n1 2 4,00\n0 2 11,10\n2 1 2,40\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-04-24",
+      "rates": "5 1 204255,10\n5 0 17901,60\n4 2 2623,90\n4 1 144,10\n3 2 65,30\n4 0 49,10\n2 2 15,20\n3 1 12,00\n3 0 10,80\n1 2 7,10\n2 1 5,90\n2 0 4,40",
+      "starRates": "5 1 0\n4 2 0\n4 1 71,00\n3 2 9,70\n2 2 1,80\n3 1 3,20\n1 2 3,90\n0 2 10,30\n2 1 2,70\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-04-28",
+      "rates": "5 1 480828,00\n5 0 112377,40\n4 2 2058,90\n4 1 175,60\n3 2 78,40\n4 0 56,60\n2 2 18,40\n3 1 14,20\n3 0 12,40\n1 2 8,10\n2 1 6,30\n2 0 4,80",
+      "starRates": "5 1 0\n4 2 1939,10\n4 1 30,70\n3 2 11,50\n2 2 1,90\n3 1 4,00\n1 2 4,40\n0 2 11,30\n2 1 2,90\n0 1 2,20",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-05-01",
+      "rates": "5 1 171526,90\n5 0 40088,60\n4 2 1849,80\n4 1 174,90\n3 2 79,10\n4 0 53,30\n2 2 17,80\n3 1 14,50\n3 0 11,30\n1 2 8,20\n2 1 6,40\n2 0 4,10",
+      "starRates": "5 1 0\n4 2 786,00\n4 1 24,70\n3 2 13,50\n2 2 1,90\n3 1 3,80\n1 2 4,40\n0 2 12,30\n2 1 2,90\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-05-05",
+      "rates": "5 1 131785,50\n5 0 20533,60\n4 2 892,40\n4 1 84,20\n3 2 46,50\n4 0 34,40\n2 2 12,10\n3 1 9,10\n3 0 8,10\n1 2 6,10\n2 1 4,90\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 349,20\n4 1 12,30\n3 2 5,70\n2 2 1,10\n3 1 2,10\n1 2 2,90\n0 2 9,40\n2 1 2,00\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-05-08",
+      "rates": "5 1 233549,00\n5 0 12596,30\n4 2 2040,10\n4 1 119,80\n3 2 66,70\n4 0 36,30\n2 2 16,30\n3 1 11,60\n3 0 8,90\n1 2 7,90\n2 1 5,70\n2 0 3,80",
+      "starRates": "5 1 0\n4 2 1298,20\n4 1 18,00\n3 2 11,10\n2 2 1,70\n3 1 3,00\n1 2 4,20\n0 2 12,20\n2 1 2,50\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-05-12",
+      "rates": "5 1 0\n5 0 229375,50\n4 2 1765,30\n4 1 180,60\n3 2 58,10\n4 0 56,40\n2 2 12,50\n3 1 13,50\n3 0 12,20\n1 2 5,00\n2 1 5,90\n2 0 4,70",
+      "starRates": "5 1 0\n4 2 2166,60\n4 1 27,90\n3 2 8,60\n2 2 1,40\n3 1 3,80\n1 2 2,70\n0 2 6,50\n2 1 2,70\n0 1 2,10",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-05-15",
+      "rates": "5 1 710654,00\n5 0 83045,70\n4 2 1916,00\n4 1 167,70\n3 2 63,80\n4 0 53,40\n2 2 13,90\n3 1 13,20\n3 0 11,30\n1 2 6,20\n2 1 5,90\n2 0 4,40",
+      "starRates": "5 1 0\n4 2 2681,10\n4 1 31,00\n3 2 9,70\n2 2 1,50\n3 1 3,50\n1 2 3,40\n0 2 8,70\n2 1 2,60\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-05-19",
+      "rates": "5 1 195442,20\n5 0 15226,00\n4 2 1855,70\n4 1 122,80\n3 2 51,20\n4 0 42,70\n2 2 11,60\n3 1 10,80\n3 0 10,40\n1 2 5,70\n2 1 5,30\n2 0 4,30",
+      "starRates": "5 1 1246,30\n4 2 332,30\n4 1 15,70\n3 2 8,10\n2 2 1,20\n3 1 2,50\n1 2 3,00\n0 2 9,30\n2 1 2,20\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-05-22",
+      "rates": "5 1 157970,00\n5 0 36920,10\n4 2 1173,40\n4 1 127,30\n3 2 47,50\n4 0 47,30\n2 2 10,90\n3 1 11,50\n3 0 9,90\n1 2 5,00\n2 1 5,40\n2 0 4,10",
+      "starRates": "5 1 1670,90\n4 2 222,70\n4 1 21,10\n3 2 7,30\n2 2 1,10\n3 1 2,80\n1 2 2,70\n0 2 7,80\n2 1 2,40\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-05-26",
+      "rates": "5 1 624963,40\n5 0 73032,10\n4 2 2527,50\n4 1 144,90\n3 2 68,20\n4 0 48,20\n2 2 16,30\n3 1 12,80\n3 0 9,70\n1 2 7,80\n2 1 6,00\n2 0 3,90",
+      "starRates": "5 1 0\n4 2 1148,20\n4 1 24,00\n3 2 9,00\n2 2 1,50\n3 1 3,30\n1 2 3,70\n0 2 10,90\n2 1 2,60\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-05-29",
+      "rates": "5 1 98854,10\n5 0 18903,10\n4 2 1542,00\n4 1 120,50\n3 2 70,90\n4 0 33,60\n2 2 17,30\n3 1 11,90\n3 0 8,80\n1 2 8,30\n2 1 5,80\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 729,90\n4 1 17,90\n3 2 10,30\n2 2 1,70\n3 1 2,90\n1 2 4,10\n0 2 11,80\n2 1 2,50\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-06-02",
+      "rates": "5 1 204367,10\n5 0 27293,60\n4 2 1102,00\n4 1 96,80\n3 2 41,90\n4 0 40,00\n2 2 10,30\n3 1 8,80\n3 0 8,50\n1 2 5,40\n2 1 4,60\n2 0 3,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-06-05",
+      "rates": "5 1 365514,60\n5 0 21356,70\n4 2 2157,40\n4 1 134,10\n3 2 71,20\n4 0 44,10\n2 2 16,20\n3 1 12,00\n3 0 9,10\n1 2 7,80\n2 1 5,60\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 1798,40\n4 1 19,70\n3 2 9,80\n2 2 1,50\n3 1 2,80\n1 2 3,80\n0 2 11,40\n2 1 2,30\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-06-09",
+      "rates": "5 1 148909,60\n5 0 23201,70\n4 2 1204,40\n4 1 123,70\n3 2 49,10\n4 0 43,30\n2 2 11,60\n3 1 9,40\n3 0 9,20\n1 2 5,50\n2 1 4,70\n2 0 3,90",
+      "starRates": "5 1 0\n4 2 1330,40\n4 1 22,60\n3 2 8,20\n2 2 1,30\n3 1 2,30\n1 2 3,00\n0 2 8,70\n2 1 2,00\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-06-12",
+      "rates": "5 1 212362,30\n5 0 11453,60\n4 2 602,30\n4 1 55,70\n3 2 33,40\n4 0 23,60\n2 2 9,90\n3 1 6,70\n3 0 6,00\n1 2 5,80\n2 1 4,20\n2 0 3,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-06-16",
+      "rates": "5 1 0\n5 0 85884,00\n4 2 1612,40\n4 1 131,70\n3 2 48,90\n4 0 44,30\n2 2 12,10\n3 1 12,30\n3 0 10,40\n1 2 5,60\n2 1 5,90\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 0\n4 1 55,00\n3 2 8,00\n2 2 1,40\n3 1 3,20\n1 2 3,10\n0 2 8,50\n2 1 2,60\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-06-19",
+      "rates": "5 1 0\n5 0 110334,50\n4 2 2398,50\n4 1 185,30\n3 2 57,90\n4 0 56,10\n2 2 13,00\n3 1 13,30\n3 0 11,70\n1 2 5,50\n2 1 6,10\n2 0 4,60",
+      "starRates": "5 1 0\n4 2 1316,60\n4 1 24,70\n3 2 7,40\n2 2 1,20\n3 1 3,40\n1 2 2,60\n0 2 6,30\n2 1 2,60\n0 1 2,10",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-06-23",
+      "rates": "5 1 166281,50\n5 0 23317,60\n4 2 1650,60\n4 1 163,90\n3 2 71,70\n4 0 55,50\n2 2 16,90\n3 1 13,30\n3 0 11,70\n1 2 7,50\n2 1 6,00\n2 0 4,70",
+      "starRates": "5 1 1103,80\n4 2 294,30\n4 1 22,90\n3 2 14,50\n2 2 1,90\n3 1 3,70\n1 2 4,30\n0 2 10,20\n2 1 2,70\n0 1 2,10",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-06-26",
+      "rates": "5 1 216058,50\n5 0 12624,10\n4 2 1966,00\n4 1 160,30\n3 2 86,10\n4 0 37,40\n2 2 20,10\n3 1 13,60\n3 0 8,70\n1 2 9,50\n2 1 6,80\n2 0 3,80",
+      "starRates": "5 1 0\n4 2 0\n4 1 70,90\n3 2 13,30\n2 2 2,20\n3 1 3,50\n1 2 5,10\n0 2 14,20\n2 1 3,00\n0 1 2,80",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-06-30",
+      "rates": "5 1 268526,70\n5 0 15689,70\n4 2 1628,90\n4 1 167,80\n3 2 63,30\n4 0 58,90\n2 2 14,30\n3 1 13,60\n3 0 11,40\n1 2 6,20\n2 1 6,00\n2 0 4,40",
+      "starRates": "5 1 1177,30\n4 2 470,90\n4 1 23,50\n3 2 9,20\n2 2 1,40\n3 1 3,30\n1 2 3,20\n0 2 8,30\n2 1 2,60\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-07-03",
+      "rates": "5 1 233586,20\n5 0 18197,60\n4 2 1020,20\n4 1 94,30\n3 2 62,00\n4 0 33,60\n2 2 15,20\n3 1 9,50\n3 0 8,20\n1 2 7,70\n2 1 5,00\n2 0 3,70",
+      "starRates": "5 1 1596,10\n4 2 319,20\n4 1 13,60\n3 2 9,20\n2 2 1,60\n3 1 2,20\n1 2 4,20\n0 2 13,40\n2 1 2,10\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-07-07",
+      "rates": "5 1 150509,80\n5 0 21105,90\n4 2 1217,40\n4 1 125,80\n3 2 45,70\n4 0 46,60\n2 2 10,70\n3 1 11,80\n3 0 10,70\n1 2 4,90\n2 1 5,60\n2 0 4,40",
+      "starRates": "5 1 0\n4 2 624,50\n4 1 21,20\n3 2 7,40\n2 2 1,20\n3 1 3,10\n1 2 2,70\n0 2 7,80\n2 1 2,50\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-07-10",
+      "rates": "5 1 149698,40\n5 0 19992,50\n4 2 1362,10\n4 1 121,80\n3 2 71,50\n4 0 44,10\n2 2 17,00\n3 1 12,00\n3 0 9,50\n1 2 8,00\n2 1 5,80\n2 0 4,00",
+      "starRates": "5 1 0\n4 2 815,60\n4 1 22,20\n3 2 9,50\n2 2 1,70\n3 1 3,10\n1 2 3,90\n0 2 10,90\n2 1 2,50\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-07-14",
+      "rates": "5 1 238156,40\n5 0 22264,40\n4 2 1444,70\n4 1 136,70\n3 2 77,90\n4 0 40,60\n2 2 18,50\n3 1 12,90\n3 0 9,80\n1 2 8,90\n2 1 6,20\n2 0 4,00",
+      "starRates": "5 1 0\n4 2 607,60\n4 1 23,50\n3 2 12,20\n2 2 1,90\n3 1 3,40\n1 2 4,60\n0 2 12,90\n2 1 2,70\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-07-17",
+      "rates": "5 1 0\n5 0 111131,40\n4 2 2185,80\n4 1 116,40\n3 2 77,70\n4 0 37,40\n2 2 19,20\n3 1 11,10\n3 0 8,60\n1 2 9,10\n2 1 5,60\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 829,30\n4 1 18,10\n3 2 11,60\n2 2 2,10\n3 1 2,80\n1 2 4,80\n0 2 13,50\n2 1 2,40\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-07-21",
+      "rates": "5 1 250104,30\n5 0 58453,50\n4 2 1916,50\n4 1 110,60\n3 2 57,90\n4 0 43,30\n2 2 14,20\n3 1 10,50\n3 0 8,90\n1 2 6,90\n2 1 5,40\n2 0 3,80",
+      "starRates": "5 1 0\n4 2 651,00\n4 1 18,70\n3 2 8,00\n2 2 1,40\n3 1 2,60\n1 2 3,60\n0 2 10,70\n2 1 2,30\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-07-24",
+      "rates": "5 1 645724,00\n5 0 30183,20\n4 2 2474,00\n4 1 160,60\n3 2 72,20\n4 0 48,30\n2 2 16,50\n3 1 13,10\n3 0 10,30\n1 2 7,70\n2 1 6,00\n2 0 4,10",
+      "starRates": "5 1 1416,80\n4 2 0\n4 1 47,20\n3 2 11,20\n2 2 1,80\n3 1 3,40\n1 2 4,10\n0 2 11,60\n2 1 2,60\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-07-28",
+      "rates": "5 1 522575,90\n5 0 61067,30\n4 2 1311,70\n4 1 117,50\n3 2 73,30\n4 0 34,50\n2 2 18,10\n3 1 11,50\n3 0 7,80\n1 2 8,80\n2 1 5,80\n2 0 3,40",
+      "starRates": "5 1 0\n4 2 1026,10\n4 1 16,50\n3 2 10,20\n2 2 1,90\n3 1 2,70\n1 2 4,90\n0 2 14,50\n2 1 2,40\n0 1 2,90",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-07-31",
+      "rates": "5 1 343065,50\n5 0 20045,00\n4 2 1314,40\n4 1 116,10\n3 2 56,30\n4 0 41,50\n2 2 14,10\n3 1 10,00\n3 0 9,40\n1 2 7,00\n2 1 5,10\n2 0 4,10",
+      "starRates": "5 1 0\n4 2 682,40\n4 1 15,90\n3 2 7,50\n2 2 1,50\n3 1 2,50\n1 2 3,80\n0 2 10,90\n2 1 2,20\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-08-04",
+      "rates": "5 1 192409,40\n5 0 22484,60\n4 2 2101,00\n4 1 163,30\n3 2 73,90\n4 0 51,20\n2 2 16,70\n3 1 15,30\n3 0 11,40\n1 2 8,20\n2 1 7,10\n2 0 4,40",
+      "starRates": "5 1 0\n4 2 1148,10\n4 1 20,50\n3 2 10,90\n2 2 1,70\n3 1 4,00\n1 2 4,20\n0 2 11,30\n2 1 3,20\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-08-07",
+      "rates": "5 1 112479,10\n5 0 30669,60\n4 2 2605,30\n4 1 146,00\n3 2 78,60\n4 0 42,20\n2 2 19,30\n3 1 13,10\n3 0 10,10\n1 2 8,60\n2 1 6,30\n2 0 4,30",
+      "starRates": "5 1 1841,70\n4 2 1473,30\n4 1 32,80\n3 2 11,80\n2 2 2,00\n3 1 3,40\n1 2 4,70\n0 2 11,90\n2 1 2,70\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-08-11",
+      "rates": "5 1 112648,80\n5 0 13163,90\n4 2 1490,90\n4 1 128,20\n3 2 75,50\n4 0 43,90\n2 2 17,00\n3 1 12,00\n3 0 9,50\n1 2 7,80\n2 1 5,60\n2 0 3,90",
+      "starRates": "5 1 0\n4 2 641,60\n4 1 20,50\n3 2 11,00\n2 2 1,90\n3 1 2,90\n1 2 4,30\n0 2 12,60\n2 1 2,40\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-08-14",
+      "rates": "5 1 0\n5 0 90666,10\n4 2 1711,90\n4 1 150,40\n3 2 67,60\n4 0 52,20\n2 2 14,50\n3 1 13,80\n3 0 10,90\n1 2 6,00\n2 1 6,30\n2 0 4,50",
+      "starRates": "5 1 0\n4 2 620,60\n4 1 21,80\n3 2 10,20\n2 2 1,50\n3 1 3,50\n1 2 3,30\n0 2 8,50\n2 1 2,80\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-08-18",
+      "rates": "5 1 235389,40\n5 0 55014,30\n4 2 3807,90\n4 1 173,90\n3 2 75,40\n4 0 53,20\n2 2 16,60\n3 1 14,50\n3 0 11,00\n1 2 7,60\n2 1 6,30\n2 0 4,10",
+      "starRates": "5 1 0\n4 2 0\n4 1 97,60\n3 2 11,60\n2 2 1,70\n3 1 3,70\n1 2 4,00\n0 2 10,50\n2 1 2,80\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-08-21",
+      "rates": "5 1 157317,30\n5 0 18383,80\n4 2 3272,00\n4 1 129,00\n3 2 78,40\n4 0 39,10\n2 2 17,80\n3 1 12,10\n3 0 8,80\n1 2 8,30\n2 1 5,80\n2 0 3,60",
+      "starRates": "5 1 1469,30\n4 2 1175,40\n4 1 19,00\n3 2 11,40\n2 2 1,80\n3 1 2,90\n1 2 4,20\n0 2 12,70\n2 1 2,50\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-08-25",
+      "rates": "5 1 505933,60\n5 0 59122,50\n4 2 1753,80\n4 1 140,70\n3 2 53,80\n4 0 49,10\n2 2 12,30\n3 1 12,90\n3 0 10,70\n1 2 5,60\n2 1 5,90\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 675,30\n4 1 16,50\n3 2 9,10\n2 2 1,30\n3 1 3,20\n1 2 3,20\n0 2 8,50\n2 1 2,60\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-08-28",
+      "rates": "5 1 109518,60\n5 0 8532,10\n4 2 629,40\n4 1 74,20\n3 2 43,80\n4 0 25,60\n2 2 11,90\n3 1 9,10\n3 0 7,90\n1 2 5,80\n2 1 5,20\n2 0 3,80",
+      "starRates": "5 1 0\n4 2 221,10\n4 1 10,90\n3 2 7,60\n2 2 1,10\n3 1 2,20\n1 2 3,10\n0 2 8,90\n2 1 2,20\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-09-01",
+      "rates": "5 1 88442,50\n5 0 15502,80\n4 2 965,70\n4 1 115,70\n3 2 49,30\n4 0 40,10\n2 2 11,30\n3 1 10,20\n3 0 9,40\n1 2 5,30\n2 1 5,00\n2 0 4,10",
+      "starRates": "5 1 1235,80\n4 2 329,50\n4 1 17,10\n3 2 7,80\n2 2 1,20\n3 1 2,60\n1 2 2,90\n0 2 8,40\n2 1 2,30\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-09-04",
+      "rates": "5 1 694559,20\n5 0 18036,60\n4 2 1487,10\n4 1 110,60\n3 2 65,70\n4 0 31,60\n2 2 16,30\n3 1 10,40\n3 0 7,50\n1 2 8,10\n2 1 5,50\n2 0 3,40",
+      "starRates": "5 1 0\n4 2 485,10\n4 1 18,30\n3 2 8,70\n2 2 1,50\n3 1 2,40\n1 2 4,10\n0 2 12,80\n2 1 2,20\n0 1 2,80",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-09-08",
+      "rates": "5 1 194608,60\n5 0 11370,80\n4 2 1036,60\n4 1 108,20\n3 2 68,60\n4 0 35,30\n2 2 16,60\n3 1 10,60\n3 0 8,80\n1 2 8,00\n2 1 5,30\n2 0 3,80",
+      "starRates": "5 1 0\n4 2 627,70\n4 1 21,70\n3 2 9,20\n2 2 1,60\n3 1 2,80\n1 2 3,90\n0 2 11,00\n2 1 2,30\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-09-11",
+      "rates": "5 1 265189,60\n5 0 30989,50\n4 2 1484,90\n4 1 128,50\n3 2 57,00\n4 0 42,50\n2 2 15,10\n3 1 11,60\n3 0 9,40\n1 2 7,50\n2 1 5,80\n2 0 3,90",
+      "starRates": "5 1 0\n4 2 1181,40\n4 1 20,50\n3 2 9,20\n2 2 1,60\n3 1 3,00\n1 2 3,80\n0 2 11,90\n2 1 2,60\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-09-15",
+      "rates": "5 1 63610,90\n5 0 10406,80\n4 2 1012,90\n4 1 75,90\n3 2 50,90\n4 0 23,80\n2 2 13,60\n3 1 9,40\n3 0 7,20\n1 2 7,10\n2 1 5,20\n2 0 3,40",
+      "starRates": "5 1 358,10\n4 2 429,70\n4 1 10,90\n3 2 6,50\n2 2 1,30\n3 1 2,00\n1 2 3,60\n0 2 11,60\n2 1 2,10\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-09-18",
+      "rates": "5 1 198228,20\n5 0 23164,50\n4 2 1273,20\n4 1 79,40\n3 2 56,00\n4 0 31,20\n2 2 12,60\n3 1 8,50\n3 0 8,20\n1 2 6,10\n2 1 4,60\n2 0 3,80",
+      "starRates": "5 1 1404,80\n4 2 374,60\n4 1 10,70\n3 2 8,50\n2 2 1,50\n3 1 2,10\n1 2 3,40\n0 2 11,40\n2 1 2,00\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-09-22",
+      "rates": "5 1 160951,50\n5 0 28212,70\n4 2 1133,80\n4 1 161,40\n3 2 77,30\n4 0 47,60\n2 2 18,90\n3 1 14,30\n3 0 9,90\n1 2 9,00\n2 1 6,60\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 516,50\n4 1 26,00\n3 2 9,90\n2 2 1,90\n3 1 3,50\n1 2 4,70\n0 2 13,20\n2 1 2,80\n0 1 2,80",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-09-25",
+      "rates": "5 1 361615,40\n5 0 31693,30\n4 2 1645,20\n4 1 158,10\n3 2 73,60\n4 0 44,40\n2 2 18,20\n3 1 13,80\n3 0 9,40\n1 2 8,50\n2 1 6,40\n2 0 3,70",
+      "starRates": "5 1 0\n4 2 628,70\n4 1 22,70\n3 2 10,30\n2 2 1,80\n3 1 3,20\n1 2 4,30\n0 2 12,30\n2 1 2,60\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-09-29",
+      "rates": "5 1 64399,80\n5 0 13169,90\n4 2 911,50\n4 1 98,60\n3 2 62,60\n4 0 28,00\n2 2 15,80\n3 1 9,90\n3 0 7,20\n1 2 7,70\n2 1 5,20\n2 0 3,40",
+      "starRates": "5 1 1094,20\n4 2 125,00\n4 1 17,00\n3 2 9,10\n2 2 1,60\n3 1 2,30\n1 2 4,20\n0 2 12,70\n2 1 2,20\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-10-02",
+      "rates": "5 1 309849,60\n5 0 18104,20\n4 2 1455,20\n4 1 97,80\n3 2 49,50\n4 0 32,60\n2 2 12,80\n3 1 9,40\n3 0 7,60\n1 2 6,60\n2 1 5,00\n2 0 3,40",
+      "starRates": "5 1 0\n4 2 946,70\n4 1 13,40\n3 2 6,00\n2 2 1,10\n3 1 2,20\n1 2 3,10\n0 2 10,70\n2 1 2,00\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-10-06",
+      "rates": "5 1 447431,40\n5 0 20914,40\n4 2 1809,50\n4 1 143,50\n3 2 76,20\n4 0 48,10\n2 2 17,80\n3 1 13,30\n3 0 10,40\n1 2 8,20\n2 1 6,30\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 1936,80\n4 1 18,20\n3 2 10,80\n2 2 1,80\n3 1 3,50\n1 2 4,00\n0 2 10,70\n2 1 2,80\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-10-09",
+      "rates": "5 1 204505,30\n5 0 23898,10\n4 2 1595,00\n4 1 116,20\n3 2 53,40\n4 0 39,40\n2 2 13,00\n3 1 10,70\n3 0 9,30\n1 2 6,80\n2 1 5,40\n2 0 4,00",
+      "starRates": "5 1 1514,60\n4 2 302,90\n4 1 14,70\n3 2 6,80\n2 2 1,30\n3 1 2,60\n1 2 3,60\n0 2 10,90\n2 1 2,30\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-10-13",
+      "rates": "5 1 234499,70\n5 0 36537,60\n4 2 1896,70\n4 1 135,50\n3 2 69,70\n4 0 46,70\n2 2 15,90\n3 1 12,90\n3 0 9,00\n1 2 7,50\n2 1 6,10\n2 0 4,00",
+      "starRates": "5 1 0\n4 2 2003,60\n4 1 23,60\n3 2 11,50\n2 2 1,80\n3 1 3,30\n1 2 4,10\n0 2 11,70\n2 1 2,70\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-10-16",
+      "rates": "5 1 0\n5 0 154533,00\n4 2 930,40\n4 1 101,00\n3 2 45,50\n4 0 33,60\n2 2 11,70\n3 1 9,90\n3 0 8,10\n1 2 5,90\n2 1 5,00\n2 0 3,60",
+      "starRates": "5 1 0\n4 2 381,40\n4 1 15,70\n3 2 6,30\n2 2 1,10\n3 1 2,50\n1 2 2,90\n0 2 8,60\n2 1 2,20\n0 1 2,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-10-20",
+      "rates": "5 1 485756,60\n5 0 28382,30\n4 2 1607,30\n4 1 141,60\n3 2 69,80\n4 0 51,90\n2 2 15,70\n3 1 12,70\n3 0 10,80\n1 2 7,10\n2 1 5,70\n2 0 4,20",
+      "starRates": "5 1 0\n4 2 649,40\n4 1 20,00\n3 2 9,40\n2 2 1,40\n3 1 3,20\n1 2 3,40\n0 2 9,10\n2 1 2,40\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-10-23",
+      "rates": "5 1 173226,90\n5 0 16194,30\n4 2 1576,20\n4 1 124,50\n3 2 61,30\n4 0 44,80\n2 2 14,60\n3 1 12,10\n3 0 10,40\n1 2 6,90\n2 1 5,90\n2 0 4,30",
+      "starRates": "5 1 482,80\n4 2 1158,80\n4 1 18,30\n3 2 8,20\n2 2 1,60\n3 1 3,10\n1 2 3,80\n0 2 9,90\n2 1 2,60\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-10-27",
+      "rates": "5 1 0\n5 0 630456,60\n4 2 1957,90\n4 1 147,30\n3 2 57,90\n4 0 49,60\n2 2 12,30\n3 1 12,80\n3 0 11,40\n1 2 6,00\n2 1 5,70\n2 0 4,50",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-10-30",
+      "rates": "5 1 173525,50\n5 0 27037,10\n4 2 1052,60\n4 1 114,60\n3 2 52,60\n4 0 39,10\n2 2 14,50\n3 1 9,90\n3 0 8,10\n1 2 8,10\n2 1 5,00\n2 0 3,50",
+      "starRates": "5 1 0\n4 2 693,90\n4 1 17,70\n3 2 6,70\n2 2 1,30\n3 1 2,30\n1 2 4,20\n0 2 12,60\n2 1 2,10\n0 1 2,70",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-11-03",
+      "rates": "5 1 572078,70\n5 0 22284,00\n4 2 968,50\n4 1 120,80\n3 2 44,60\n4 0 41,20\n2 2 10,40\n3 1 11,40\n3 0 10,00\n1 2 5,00\n2 1 5,40\n2 0 4,10",
+      "starRates": "5 1 0\n4 2 807,60\n4 1 22,80\n3 2 7,80\n2 2 1,20\n3 1 3,20\n1 2 2,90\n0 2 8,00\n2 1 2,60\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-11-06",
+      "rates": "5 1 179252,00\n5 0 31420,60\n4 2 718,20\n4 1 95,80\n3 2 41,70\n4 0 39,50\n2 2 12,50\n3 1 9,10\n3 0 9,40\n1 2 6,50\n2 1 5,10\n2 0 4,10",
+      "starRates": "5 1 0\n4 2 474,00\n4 1 15,80\n3 2 6,90\n2 2 1,30\n3 1 2,40\n1 2 3,40\n0 2 10,20\n2 1 2,20\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-11-10",
+      "rates": "5 1 369732,70\n5 0 57608,40\n4 2 1682,20\n4 1 135,20\n3 2 70,80\n4 0 47,80\n2 2 15,60\n3 1 12,70\n3 0 10,50\n1 2 7,10\n2 1 5,90\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 552,30\n4 1 23,00\n3 2 10,50\n2 2 1,60\n3 1 3,30\n1 2 3,80\n0 2 10,40\n2 1 2,70\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-11-13",
+      "rates": "5 1 175411,70\n5 0 20498,30\n4 2 1702,50\n4 1 131,50\n3 2 78,70\n4 0 41,30\n2 2 18,40\n3 1 13,60\n3 0 10,10\n1 2 8,50\n2 1 6,50\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 1354,90\n4 1 25,60\n3 2 12,40\n2 2 1,80\n3 1 3,70\n1 2 4,20\n0 2 10,80\n2 1 2,90\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-11-17",
+      "rates": "5 1 154182,70\n5 0 21621,00\n4 2 1772,20\n4 1 190,20\n3 2 80,20\n4 0 52,90\n2 2 20,10\n3 1 16,10\n3 0 12,70\n1 2 9,30\n2 1 7,20\n2 0 4,90",
+      "starRates": "5 1 1115,00\n4 2 297,30\n4 1 30,90\n3 2 13,90\n2 2 2,20\n3 1 4,00\n1 2 5,20\n0 2 11,30\n2 1 3,20\n0 1 2,10",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-11-20",
+      "rates": "5 1 312267,00\n5 0 11227,90\n4 2 1377,70\n4 1 125,90\n3 2 61,90\n4 0 38,80\n2 2 15,00\n3 1 11,80\n3 0 9,70\n1 2 7,10\n2 1 5,70\n2 0 4,10",
+      "starRates": "5 1 0\n4 2 927,50\n4 1 20,60\n3 2 8,50\n2 2 1,60\n3 1 3,00\n1 2 3,70\n0 2 10,70\n2 1 2,50\n0 1 2,60",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-11-24",
+      "rates": "5 1 486463,00\n5 0 0\n4 2 14910,70\n4 1 146,50\n3 2 73,50\n4 0 51,00\n2 2 15,60\n3 1 12,20\n3 0 10,90\n1 2 6,90\n2 1 5,40\n2 0 4,30",
+      "starRates": "5 1 0\n4 2 0\n4 1 46,40\n3 2 10,40\n2 2 1,60\n3 1 2,90\n1 2 3,80\n0 2 11,30\n2 1 2,30\n0 1 2,30",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-11-27",
+      "rates": "5 1 110077,50\n5 0 17151,20\n4 2 600,90\n4 1 90,80\n3 2 37,60\n4 0 34,30\n2 2 10,50\n3 1 9,60\n3 0 8,90\n1 2 5,30\n2 1 5,00\n2 0 3,90",
+      "starRates": "5 1 1558,30\n4 2 311,60\n4 1 19,70\n3 2 6,80\n2 2 1,20\n3 1 2,50\n1 2 3,00\n0 2 9,00\n2 1 2,30\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-12-01",
+      "rates": "5 1 178976,80\n5 0 17927,00\n4 2 1116,70\n4 1 100,20\n3 2 65,00\n4 0 26,60\n2 2 16,50\n3 1 9,40\n3 0 6,70\n1 2 8,30\n2 1 5,10\n2 0 3,10",
+      "starRates": "5 1 0\n4 2 570,80\n4 1 16,60\n3 2 8,40\n2 2 1,60\n3 1 2,30\n1 2 4,30\n0 2 12,90\n2 1 2,20\n0 1 2,80",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    },
+    {
+      "date": "2026-12-04",
+      "rates": "5 1 275327,20\n5 0 25739,40\n4 2 2166,80\n4 1 134,00\n3 2 80,10\n4 0 46,50\n2 2 18,20\n3 1 12,50\n3 0 10,30\n1 2 8,60\n2 1 5,90\n2 0 4,20",
+      "starRates": "5 1 3320,50\n4 2 442,70\n4 1 20,70\n3 2 12,10\n2 2 1,80\n3 1 3,10\n1 2 4,50\n0 2 12,80\n2 1 2,50\n0 1 2,40",
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6"
+    }
+  ],
   "loto": {
     "date": "2026-12-02",
     "rates": "5 0 171160,60\n4 1 7342,60\n4 0 517,70\n3 1 73,80\n3 0 24,70\n2 1 13,70\n2 0 5,10\n1 1 2,20\n0 1 2,20",
