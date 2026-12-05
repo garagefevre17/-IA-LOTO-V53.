@@ -16,5 +16,18 @@
       "latest_verified": "2026-12-02",
       "status": "current"
     }
-  }
+  },
+  "jackpots": {
+    "euromillions": {
+      "amount": 140000000,
+      "date": "2026-12-08",
+      "source": "https://www.fdj.fr/jeux-de-tirage/euromillions-my-million"
+    },
+    "loto": {
+      "amount": 2000000,
+      "date": "2026-12-05",
+      "source": "https://www.fdj.fr/jeux-de-tirage/loto"
+    }
+  },
+  "jackpots_checked_at_utc": "2026-12-05T07:43:17Z"
 }

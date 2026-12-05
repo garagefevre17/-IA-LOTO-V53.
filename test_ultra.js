@@ -93,9 +93,9 @@ console.log('ULTRA : collisions à la même minute, correction des gains et sauv
 const gridMetrics=vm.runInNewContext(
  source.slice(source.indexOf('function gridMetrics'),source.indexOf('function renderBalls'))+'\ngridMetrics'
 );
-assert.equal(gridMetrics([1,9,25,33,41],49).antiShare,37); // LOTO diagonal
-assert.equal(gridMetrics([16,22,28,34,40],50).antiShare,20); // EuroMillions diagonal and progression
-assert.equal(gridMetrics([33,36,39,43,47],49).antiShare,100); // High sum without a penalized pattern
+assert.equal(gridMetrics([1,9,25,33,41],49).antiShare,32); // LOTO diagonal
+assert.equal(gridMetrics([16,22,28,34,40],50).antiShare,16); // EuroMillions diagonal and progression
+assert.equal(gridMetrics([33,36,39,43,47],49).antiShare,89); // High sum with 3 and 7 endings
 assert.equal(gridMetrics([1,2,3,4,5],50).antiShare,0); // Several overlapping patterns
 console.log('ULTRA : score anti-partage vérifié pour les deux jeux.');
 
@@ -263,3 +263,34 @@ assert.equal(fixedReport.counts[0],1);
 assert.equal(fixedReport.counts[1],0);
 assert.equal(fixedReport.rows[1].success,null);
 console.log('ULTRA : calendrier du protocole, référence uniforme et exclusion des résultats en attente vérifiés.');
+
+{
+ const worker={postMessage(message){this.message=message;}};
+ vm.runInNewContext(fs.readFileSync('covering-worker.js','utf8'),{self:worker});
+ const numbers=Array.from({length:30},(_,i)=>i+1);
+ const input={numbers,minimum:3,drawSize:4,maximum:50,budget:8,bases:[12],ordinary:false,
+  filters:{min:95,max:155,run:3,mixed:true},seed:1,sampleSize:128};
+ worker.onmessage({data:input});
+ assert.equal(worker.message.error,undefined);
+ const result=worker.message.result;
+ assert.equal(result.total,27405);
+ assert(result.grids.length>0&&result.grids.length<=input.budget);
+ for(const grid of result.grids){
+  const sum=grid.reduce((a,b)=>a+b,0);
+  assert(grid.includes(12)&&sum>=95&&sum<=155);
+  assert(grid.some(n=>n%2===0)&&grid.some(n=>n%2===1));
+  assert(grid.every((n,i)=>i<3||n-grid[i-3]!==3));
+ }
+ const chosen=result.grids.map(grid=>new Set(grid));
+ let covered=0;
+ for(let a=1;a<=27;a++)for(let b=a+1;b<=28;b++)for(let c=b+1;c<=29;c++)for(let d=c+1;d<=30;d++){
+  if(chosen.some(grid=>Number(grid.has(a))+Number(grid.has(b))+Number(grid.has(c))+Number(grid.has(d))>=3))covered++;
+ }
+ assert.equal(result.covered,covered);
+ assert.equal(result.objectiveCovered,covered);
+ assert(result.objectiveBound>=covered);
+ worker.onmessage({data:{...input,filters:{min:240,max:240,run:3,mixed:true}}});
+ assert.match(worker.message.error,/Aucune grille/);
+ assert.equal(gridMetrics([33,36,39,43,47],49,[33,47]).antiShare,83);
+ console.log('Couverture combinatoire : 30 numéros, filtres, bases, objectif conditionnel et recomptage indépendant vérifiés.');
+}

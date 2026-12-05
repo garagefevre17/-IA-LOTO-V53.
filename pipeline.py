@@ -7,6 +7,7 @@ Requires Python >=3.11. No third-party dependencies.
 import argparse
 import csv
 from datetime import date, datetime, timedelta, timezone
+from html import unescape
 from html.parser import HTMLParser
 import hashlib
 import io
@@ -354,7 +355,48 @@ def save_history(game, data, sources):
                       'draws': sorted(rows.values(), key=lambda row: row['date'])})
 
 
-def collect_results(now=None):
+def jackpot_offer(game, html, now):
+    """Read the dated public announcement, independently of historical jackpot amounts."""
+    title = re.search(r'<title>([^<]+)</title>', html, re.IGNORECASE)
+    text = ' '.join(unescape(title.group(1)).casefold().split()) if title else ''
+    game_name = 'loto' if game == 'loto' else 'euromillions'
+    if not text.startswith(game_name):
+        raise ValueError('Annonce du jeu absente')
+    months = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
+              'septembre', 'octobre', 'novembre', 'décembre')
+    weekdays = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
+    match = re.search(r'([0-9]{1,3}(?:[.,][0-9]{1,2})?) *m€ (?:ce )?([a-z]+) ([0-9]{1,2})'
+                      r'(?:er)? ([a-zéû]+)(\.)?(?: (20[0-9]{2}))?(?=[ !.]|$)', text)
+    if not match:
+        raise ValueError('Montant ou date de l’annonce illisible')
+    value, weekday, day, month, abbreviated, year = match.groups()
+    day = int(day)
+    for offset in range(8):
+        candidate = now.date() + timedelta(days=offset)
+        month_name = months[candidate.month - 1]
+        if (candidate.day == day and weekdays[candidate.weekday()] == weekday
+                and (month_name.startswith(month) if abbreviated else month_name == month)
+                and (not year or candidate.year == int(year))
+                and candidate.weekday() in CONFIG[game]['weekdays']):
+            amount = int(round(float(value.replace(',', '.')) * 1_000_000))
+            if 0 < amount <= 1_000_000_000:
+                return {'date': candidate.isoformat(), 'amount': amount}
+    raise ValueError('L’annonce ne correspond pas à un prochain tirage ordinaire')
+
+
+def collect_jackpots(now):
+    offers = {}
+    for game, config in CONFIG.items():
+        page = config['page'].removesuffix('/historique')
+        try:
+            offer = jackpot_offer(game, get(page).decode('utf-8'), now)
+            offers[game] = {**offer, 'source': page}
+        except (OSError, ValueError, RuntimeError) as error:
+            print(f'Jackpot {game} indisponible : {error}', file=sys.stderr)
+    return offers
+
+
+def collect_results(now=None, include_jackpots=False):
     """Refresh official histories even if prospective certification is unavailable."""
     now = (now or datetime.now(PARIS)).astimezone(PARIS)
     latest_day = now.date() - timedelta(days=int(now.hour < 21))
@@ -390,6 +432,9 @@ def collect_results(now=None):
         report['games'][game] = {'expected': expected, **state}
     if new_payouts != known_payouts:
         write_json(payout_path, new_payouts)
+    if include_jackpots:
+        report['jackpots'] = collect_jackpots(now)
+        report['jackpots_checked_at_utc'] = stamp()
     write_json(DATA_DIR.parent / 'collecte.json', report)
     return report
 
@@ -600,7 +645,7 @@ def main():
     if args.results_only:
         if args.date:
             ap.error('--results-only utilise la date réelle')
-        print(json.dumps(collect_results(), ensure_ascii=False, indent=2))
+        print(json.dumps(collect_results(include_jackpots=True), ensure_ascii=False, indent=2))
         return
     info = run(today=today)
     print(json.dumps(info, ensure_ascii=False, indent=2))

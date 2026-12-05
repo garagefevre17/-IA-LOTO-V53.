@@ -55,6 +55,7 @@ label{display:block;font-weight:600;margin-top:8px}
 input:not([type=checkbox]),select,textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;color:var(--ink);background:var(--control);margin:4px 0 8px}
 .note{color:var(--muted);font-size:.9rem}
 .status{margin-top:12px;overflow-wrap:anywhere}
+.negative-ev{color:#df5764}.positive-ev{color:#21865f}
 summary{cursor:pointer;font-weight:650}
 details details,table,progress{margin:8px 0}
 progress{width:100%}
@@ -102,6 +103,10 @@ th,td{border-bottom:1px solid var(--line);text-align:left;padding:5px}
 .mini-bulletin{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:6px 0;font-size:.72rem}
 .mini-bulletin span{text-align:center;border:1px solid #b5c0d1;border-radius:3px;padding:2px 0}
 .mini-bulletin .marked{border:2px solid #111;font-weight:800}
+#gridExportPreview.visual-bulletin{width:min(100%,720px);max-width:100%;background:#fff;color:#111}
+#gridExportPreview.visual-bulletin:fullscreen{width:100%;height:100%;max-height:100%}
+.visual-bulletin .mini-bulletin span{padding:5px 0}
+.visual-bulletin .mini-bulletin .marked{background:#ffdf53;color:#111}
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 #btn-pdf-float{position:fixed;right:max(14px, env(safe-area-inset-right, 0px));bottom:calc(14px + env(safe-area-inset-bottom, 0px));z-index:5;min-height:44px;padding:8px 16px;border:1px solid #0c7254;border-radius:999px;background:#21c495;color:#052e24;font-weight:750;box-shadow:0 4px 16px #0005}
 #btn-pdf-float:hover{background:#52d6b0}
@@ -146,7 +151,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 <section class="page" id="p-home">
 <div class="card" id="quickGrids">
  <h2 id="expressHeading">Générateur multicritère · LOTO</h2>
- <p class="note">L’anti-partage privilégie les grilles avec moins de dates et de suites. Son effet sur le partage d’un gain reste inconnu.</p>
+ <p class="note">L’indice d’impopularité estime quels motifs pourraient être moins joués. Son effet sur le partage d’un gain reste inconnu.</p>
  <div class="quick-fields">
  <div>
  <label class="label" for="quickGridCount">Nombre de grilles à synthétiser</label>
@@ -225,7 +230,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <form id="reducedForm">
    <label class="label" for="reducedGame">Jeu</label>
    <select id="reducedGame" name="reducedGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
-   <label class="label" for="reducedNumbers">Sélection de 8 à 13 numéros, séparés par des espaces</label>
+   <label class="label" for="reducedNumbers">Sélection de 8 à 30 numéros, séparés par des espaces</label>
    <input id="reducedNumbers" name="reducedNumbers" type="text" placeholder="4 11 19 23 28 33 37 41 45 49" required>
    <button class="btn alt" type="button" id="reducedRandom">Sélectionner 10 numéros au hasard</button>
    <label class="label" for="reducedBases">Numéros de base (facultatif, deux maximum)</label>
@@ -236,16 +241,27 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <p id="reducedMatrixCount" role="status"></p>
    <button type="button" class="btn alt" id="reducedClear">Effacer la sélection</button>
    <label class="label" for="reducedMethod">Méthode de calcul</label>
-   <select id="reducedMethod"><option value="anneal">Recuit simulé</option><option value="fast">Calcul rapide</option></select>
+   <select id="reducedMethod"><option value="covering">Couverture combinatoire</option><option value="anneal">Recuit simulé (jusqu’à 13 numéros)</option><option value="fast">Calcul rapide</option></select>
    <label class="label" for="reducedMinimum">Nombre de bons numéros visé sur une grille</label>
    <select id="reducedMinimum" name="reducedMinimum"><option value="3">Au moins 3</option><option value="4">Au moins 4</option></select>
    <label class="label" for="reducedObjective">Optimiser pour</label>
    <select id="reducedObjective">
     <option value="ordinary">Un tirage ordinaire</option>
-    <option value="selection">Les cinq boules dans ma sélection</option>
+    <option value="selection">Un nombre donné de boules parmi ma sélection</option>
    </select>
+   <label class="label" for="reducedDrawSize">Nombre de boules tirées parmi ma sélection</label>
+   <select id="reducedDrawSize" disabled><option value="5">5 boules</option><option value="4">4 boules</option><option value="3">3 boules</option></select>
    <label class="label" for="reducedBudget">Nombre maximal de grilles</label>
    <select id="reducedBudget" name="reducedBudget"><option value="1">1 grille</option><option value="2">2 grilles</option><option value="3">3 grilles</option><option value="4">4 grilles</option><option value="6" selected>6 grilles</option><option value="8">8 grilles</option><option value="12">12 grilles</option></select>
+   <details>
+    <summary>Filtrer les grilles admissibles</summary>
+    <div class="quick-fields">
+     <label>Somme minimale <input id="reducedMinSum" type="number" min="15" max="240" step="1" placeholder="Sans minimum"></label>
+     <label>Somme maximale <input id="reducedMaxSum" type="number" min="15" max="240" step="1" placeholder="Sans maximum"></label>
+     <label>Longueur maximale d’une suite <input id="reducedRun" type="number" min="1" max="5" step="1" placeholder="5"></label>
+    </div>
+    <label><input id="reducedMixed" type="checkbox"> Au moins un numéro pair et un impair</label>
+   </details>
    <label class="label" for="reducedPrice">Prix par grille, options comprises (€), facultatif</label>
    <input id="reducedPrice" name="reducedPrice" type="number" inputmode="decimal" min="0.01" max="10000" step="0.01">
    <label class="label" for="reducedEuroCap">Budget maximal en euros (facultatif)</label>
@@ -255,7 +271,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <button class="btn full" id="reducedSubmit" type="submit">Calculer les grilles et leur couverture</button>
   </form>
   <div id="reducedOutput" class="status" aria-live="polite">Saisis ta sélection pour calculer sa couverture.</div>
-  <p class="note">Le calcul rapide construit un premier lot. Le recuit simulé cherche à en améliorer la couverture en échangeant des grilles. Les probabilités affichées sont calculées exactement pour le lot retenu. En mode tirage ordinaire, le calcul compte aussi les scénarios avec des boules hors de ta sélection. La couverture porte sur les numéros principaux. Jusqu’à quatre grilles, l’optimum est prouvé. Au-delà, l’application indique quand elle peut prouver l’optimum.</p>
+  <p class="note">La couverture combinatoire sélectionne les grilles admissibles qui couvrent le plus de scénarios supplémentaires. Pour les grandes sélections, elle compare un échantillon de grilles. La couverture du lot retenu est vérifiée sur tous les tirages pertinents et une borne indique ce que le budget peut au mieux couvrir. Les filtres peuvent réduire la couverture.</p>
  </details>
 </div>
 </section>
@@ -275,6 +291,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <form id="groupForm">
    <label for="groupNames">Participants, un nom par ligne</label>
    <textarea id="groupNames" rows="4" required></textarea>
+   <label for="groupMandatary">Personne mandatée pour conserver le ticket et répartir les gains</label>
+   <select id="groupMandatary"><option value="">Choisir parmi les participants lors de la saisie</option></select>
    <label for="groupDate">Date du tirage</label>
    <input id="groupDate" type="date" required>
    <button class="btn" type="submit">Calculer les parts</button>
@@ -461,7 +479,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 <script src="./lot-simulation.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const parisFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
+const parisFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function parisParts(now=new Date()){
  return Object.fromEntries(parisFormatter.formatToParts(now).map(({type,value})=>[type,value]));
 }
@@ -735,6 +753,35 @@ function jackpotEconomics(game,payouts,share,price){
  return {perEuro,other,threshold:Math.max(0,(price-other)/perEuro)};
 }
 
+const jackpotSources={
+ loto:'https://www.fdj.fr/jeux-de-tirage/loto',
+ euromillions:'https://www.fdj.fr/jeux-de-tirage/euromillions-my-million'
+};
+let liveJackpots={},jackpotsCheckedAt=0;
+
+function liveJackpotFor(game){
+ const offer=liveJackpots[game];
+ const now=Date.now();
+ if(!offer||now-jackpotsCheckedAt>72*60*60*1000||jackpotsCheckedAt>now+5*60*1000)return null;
+ const {year,month,day,hour,minute}=parisParts();
+ const today=year+'-'+month+'-'+day;
+ if(!drawDate(offer.date,game)||offer.date<today||
+  (offer.date===today&&Number(hour)*60+Number(minute)>=20*60+15))return null;
+ return Number.isInteger(offer.amount)&&offer.amount>0&&offer.amount<=1_000_000_000&&
+  offer.source===jackpotSources[game]?offer:null;
+}
+
+async function refreshLiveJackpots(){
+ try{
+  const response=await fetch('./automatisation/collecte.json',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+  if(!response.ok)return;
+  const data=await response.json();
+  liveJackpots=data.jackpots??{};
+  jackpotsCheckedAt=Date.parse(data.jackpots_checked_at_utc)||0;
+  if(!$('quickJackpotCard').hidden)calculateQuickJackpot();
+ }catch{}
+}
+
 function calculateQuickJackpot(){
  const game=activeGame,reference=payoutReferences[game],price=basicGridPrice[game];
  const output=$('quickJackpotResult'),form=$('quickJackpotForm');
@@ -745,11 +792,27 @@ function calculateQuickJackpot(){
   return;
  }
  const share=$('quickJackpotShare').valueAsNumber/100;
- const amount=$('quickJackpotAmount').valueAsNumber;
+ const offer=liveJackpotFor(game);
+ const entered=$('quickJackpotAmount').valueAsNumber;
+ const amount=Number.isFinite(entered)?entered:offer?.amount;
+ if(offer){
+  const source=document.createElement('a');
+  source.href=offer.source;
+  source.textContent='Annonce FDJ du tirage du '+offer.date+' · '+euroAmount(offer.amount);
+  const checked=new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'}).format(jackpotsCheckedAt);
+  $('quickJackpotContext').append(' ',source,' · Relevé le '+checked+' (Paris).');
+ }else $('quickJackpotContext').append(' Jackpot à saisir si tu veux tester un montant.');
  const {threshold,other,perEuro}=jackpotEconomics(game,parseRankPayouts(reference.rates,game==='loto'),share,price);
  output.textContent='Jackpot au seuil de rentabilité '+euroAmount(threshold)+
-  ' · Part supposée si ta grille gagne '+new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2}).format(share)+
-  (Number.isFinite(amount)?' · Résultat net moyen par grille au jackpot saisi '+euroAmount(other+amount*perEuro-price):'')+'.';
+  ' · Part supposée si ta grille gagne '+new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2}).format(share)+'.';
+ if(Number.isFinite(amount)){
+  const net=other+amount*perEuro-price;
+  const estimate=document.createElement('strong');
+  estimate.className=net<0?'negative-ev':net>0?'positive-ev':'';
+  estimate.textContent=' Résultat net moyen par grille '+euroAmount(net)+
+   (net<0?' · Sous le seuil':net>0?' · Au-dessus du seuil':' · Au seuil')+'.';
+  output.append(estimate);
+ }
 }
 
 function theoreticalReturn(){
@@ -782,16 +845,19 @@ function theoreticalReturn(){
  }catch(error){output.textContent=error.message;}
 }
 
-function runSimulationWorker(input){
+function runSimulationWorker(input,script='./lot-simulation.js',signal){
  return new Promise((resolve,reject)=>{
-  const worker=new Worker('./lot-simulation.js');
+  const worker=new Worker(script);
+  const abort=()=>finish(reject,new DOMException('Calcul annulé.','AbortError'));
   const finish=(callback,value)=>{
    worker.terminate();
+   signal?.removeEventListener('abort',abort);
    callback(value);
   };
   worker.onmessage=({data})=>data.error?finish(reject,Error(data.error)):finish(resolve,data.result);
   worker.onerror=()=>finish(reject,Error('Calcul en arrière-plan indisponible.'));
   worker.onmessageerror=()=>finish(reject,Error('Résultat du calcul illisible.'));
+  signal?.addEventListener('abort',abort,{once:true});
   try{worker.postMessage(input);}catch(error){finish(reject,error);}
  });
 }
@@ -991,7 +1057,7 @@ function isPaidRank(loto,hits,extras){
  return hits>=2||(loto?extras===1:hits===1&&extras===2);
 }
 
-function gridMetrics(grid,max){
+function gridMetrics(grid,max,previous=[]){
  const counts=new Map();
  for(let i=1;i<grid.length;i++){
   const gap=grid[i]-grid[i-1];
@@ -1007,10 +1073,18 @@ function gridMetrics(grid,max){
  const aligned=[row,col,n=>row(n)+col(n),n=>row(n)-col(n)]
   .some(axis=>grid.every(n=>axis(n)===axis(grid[0])));
  const sum=grid.reduce((total,n)=>total+n,0);
- const datesAndMultiples=grid.reduce((penalty,n)=>penalty+(n<=12?8:n<=31?4:0)+
-  (n%5===0?3:0),0);
- const antiShare=Math.max(0,100-datesAndMultiples-35*Number(counts.size===1)-
-  10*Number(counts.has(1))-30*Number(aligned)-10*Number(sum<(loto?115:120)));
+ const middle=(columns-1)/2;
+ const lastRow=Math.floor((max-1)/columns);
+ const edge=n=>row(n)===0||row(n)===lastRow||col(n)===0||col(n)===columns-1;
+ const cells=new Set(grid);
+ const cross=grid.some(n=>col(n)>0&&col(n)<columns-1&&
+  [n-1,n+1,n-columns,n+columns].every(neighbor=>cells.has(neighbor)));
+ const behavior=grid.reduce((penalty,n)=>penalty+(n<=12?8:n<=31?4:0)+
+  (n%10===0?5:n%5===0?3:0)+([3,7].includes(n%10)?3:0)+
+  (col(n)===middle?2:0)+(previous.includes(n)?3:0),0);
+ const antiShare=Math.max(0,100-behavior-35*Number(counts.size===1)-
+  10*Number(counts.has(1))-30*Number(aligned)-10*Number(sum<(loto?115:120))-
+  15*Number(cross)-8*Number(grid.filter(edge).length>=4));
  const evens=grid.filter(n=>n%2===0).length;
  const sumDistance=Math.abs(sum-5*(max+1)/2);
  return {entropy,antiShare,balance:Math.abs(evens-2.5)+sumDistance/max};
@@ -1082,6 +1156,9 @@ function randomGrid(game){
   return;
  }
  const spread=strategy!=='jackpot'&&(optimizeRefund||$('quickCoverExtras').checked);
+ const history=resultMaps[game];
+ const latest=history&&[...history.keys()].reduce((last,date)=>date>last?date:last,'');
+ const previous=history?.get(latest)?.nums??[];
  const possibleExtras=[];
  for(let first=1;first<=extraMax;first++){
   if(loto)possibleExtras.push([first]);
@@ -1120,7 +1197,7 @@ function randomGrid(game){
    for(const number of numbers)usage[number]++;
    covered.add(key);
   }
-  const metrics=mainGrids.map(grid=>gridMetrics(grid,max));
+  const metrics=mainGrids.map(grid=>gridMetrics(grid,max,previous));
   const entropy=metrics.reduce((sum,grid)=>sum+grid.entropy,0);
   const antiShare=metrics.reduce((sum,grid)=>sum+grid.antiShare,0);
   const balance=metrics.reduce((sum,grid)=>sum+grid.balance,0);
@@ -1168,7 +1245,7 @@ function randomGrid(game){
   renderBalls(item,game,numbers,lot.extraKeys[index].split(' – ').map(Number));
   const metric=document.createElement('small');
   metric.className='grid-metrics';
-  metric.textContent='H(Δ) : '+format.format(entropy)+' / 2 bits · Anti-partage indicatif : '+antiShare+' / 100';
+  metric.textContent='H(Δ) : '+format.format(entropy)+' / 2 bits · Impopularité indicative : '+antiShare+' / 100';
   item.append(metric);
   list.append(item);
  }
@@ -1701,9 +1778,13 @@ function reducerBudget(game){
  return {price:unit/100,budget,cap};
 }
 
+let reducerJob;
+
 async function showReducedGrids(event){
  event.preventDefault();
  const output=$('reducedOutput');
+ reducerJob?.abort();
+ const job=reducerJob=new AbortController();
  try{
   guardMonthlyLossLimit();
   const game=$('reducedGame').value;
@@ -1713,9 +1794,9 @@ async function showReducedGrids(event){
   const fields=$('reducedNumbers').value.trim().split(/[\s,;]+/);
   const numbers=fields.map(Number).sort((a,b)=>a-b);
   const minimum=Number($('reducedMinimum').value);
-  if(fields.length<8||fields.length>13||new Set(numbers).size!==numbers.length||
+  if(fields.length<8||fields.length>30||new Set(numbers).size!==numbers.length||
      fields.some(field=>!/^\d{1,2}$/.test(field)||Number(field)<1||Number(field)>maximum)){
-   throw Error('Saisis entre 8 et 13 numéros distincts de 1 à '+maximum+'.');
+   throw Error('Saisis entre 8 et 30 numéros distincts de 1 à '+maximum+'.');
   }
   const basesText=$('reducedBases')?.value.trim()??'';
   const baseFields=basesText?basesText.split(/[\s,;]+/):[];
@@ -1729,8 +1810,25 @@ async function showReducedGrids(event){
   const {price,budget,cap}=reducerBudget(game);
   const anneal=$('reducedMethod').value==='anneal';
   const ordinary=$('reducedObjective').value==='ordinary';
-  const result=reduceGrids(numbers,minimum,budget,maximum,bases,anneal,ordinary);
-  const method=result.certified?'Matrice vérifiée':result.exact?'Recherche exhaustive':anneal?'Recuit simulé':'Calcul rapide';
+  const drawSize=ordinary?5:Number($('reducedDrawSize').value);
+  if(drawSize<minimum)throw Error('Le nombre de boules dans la sélection doit au moins égaler la garantie recherchée.');
+  const filters={min:Number($('reducedMinSum').value||15),max:Number($('reducedMaxSum').value||240),
+   run:Number($('reducedRun').value||5),mixed:$('reducedMixed').checked};
+  if(filters.min>filters.max)throw Error('La somme minimale doit être inférieure ou égale à la somme maximale.');
+  const filtered=filters.mixed||filters.min>15||filters.max<240||filters.run<5;
+  const covering=$('reducedMethod').value==='covering'||numbers.length>13||filtered||drawSize!==5;
+  async function search(bases,limit,parallel){
+   const input={numbers,minimum,budget:limit,maximum,bases,ordinary,drawSize,filters,
+    sampleSize:$('reducedMethod').value==='fast'?128:320};
+   const slots=parallel&&numbers.length>15&&navigator.hardwareConcurrency>=4?2:1;
+   const results=await Promise.all(Array.from({length:slots},(_,i)=>
+    runSimulationWorker({...input,seed:i+1},'./covering-worker.js',job.signal)));
+   return results.reduce((best,row)=>row.objectiveCovered>best.objectiveCovered?row:best);
+  }
+  if(covering)output.textContent='Calcul de la couverture en arrière-plan…';
+  const result=covering?await search(bases,budget,true):reduceGrids(numbers,minimum,budget,maximum,bases,anneal,ordinary);
+  if(job.signal.aborted)return;
+  const method=covering?'Couverture combinatoire':result.certified?'Matrice vérifiée':result.exact?'Recherche exhaustive':anneal?'Recuit simulé':'Calcul rapide';
   const extras=[];
   for(let i=1;i<=(loto?10:12);i++){
    if(loto)extras.push([i]);
@@ -1751,19 +1849,22 @@ async function showReducedGrids(event){
   const summary=document.createElement('p');
   const coverage=result.covered+' tirages couverts sur '+result.total+' ('+
    percent.format(result.covered/result.total)+') avec '+rows.length+' grille(s). ';
-  const condition='La probabilité que les cinq boules tirées figurent dans ta sélection est de '+
-   percent.format(result.total/allDraws)+'.';
+  const condition='La probabilité que '+drawSize+' boules tirées figurent dans ta sélection est de '+
+   percent.format(result.total*combinationsCount(maximum-numbers.length,5-drawSize)/allDraws)+'.';
   const target='au moins '+minimum+' bons numéros sur une même grille';
   summary.textContent=method+' · '+euroAmount(rows.length*price)+' · '+coverage+(result.covered===result.total?
-   'Garantie conditionnelle : '+target+' si les cinq boules tirées figurent dans la sélection. ':
+   'Garantie conditionnelle : '+target+' si exactement '+drawSize+' boules tirées figurent dans la sélection. ':
    'L’objectif de '+target+' est atteint dans les scénarios couverts. ')+condition;
   const meter=document.createElement('progress');
   meter.max=result.total;
   meter.value=result.covered;
   meter.setAttribute('aria-label','Couverture des scénarios dans ta sélection');
   summary.append(meter);
+  if(covering)summary.append(' '+result.considered.toLocaleString('fr-FR')+' grilles examinées par recherche · '+
+   result.eligible.toLocaleString('fr-FR')+' admissibles sur '+combinationsCount(numbers.length,5).toLocaleString('fr-FR')+
+   ' avant bases et filtres.');
   if(cap!==null)summary.append(' Budget restant : '+euroAmount((cap-rows.length*Math.round(price*100))/100)+'.');
-  summary.append(ordinary?' Objectif d’optimisation : tirage ordinaire.':' Objectif d’optimisation : tirages compris dans la sélection.');
+  summary.append(ordinary?' Objectif d’optimisation : tirage ordinaire.':' Objectif d’optimisation : exactement '+drawSize+' boules dans la sélection.');
   if(result.optimalCoverage)summary.append(' Optimum prouvé pour cet objectif et ce budget.');
   else{
    const denominator=ordinary?allDraws:result.total;
@@ -1790,19 +1891,22 @@ async function showReducedGrids(event){
   });
   const comparison=document.createElement('p');
   if(bases.length){
-   const reference=reduceGrids(numbers,minimum,rows.length,maximum,[],false,ordinary);
+   const reference=covering?await search([],rows.length,false):reduceGrids(numbers,minimum,rows.length,maximum,[],false,ordinary);
+   if(job.signal.aborted)return;
    const currency=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
    const cost=count=>' · '+currency.format(count*price);
    comparison.textContent='Comparaison à une même limite de '+rows.length+' grille(s). '+
     'Avec bases : '+percent.format(result.covered/result.total)+' dans la sélection, '+
     percent.format(result.ordinaryCovered/allDraws)+' sur un tirage ordinaire'+cost(rows.length)+'. '+
-    'Sans bases (calcul rapide, '+reference.grids.length+' grille(s)) : '+
+    'Sans bases ('+reference.grids.length+' grille(s)) : '+
     percent.format(reference.covered/reference.total)+' dans la sélection, '+
     percent.format(reference.ordinaryCovered/allDraws)+' sur un tirage ordinaire'+cost(reference.grids.length)+'.';
   }
   output.replaceChildren(summary,odds,list,download,
    gridReceiptButton(game,'Système réducteur',rows.map(({grid,extra})=>({numbers:grid,extras:extra})),
-    {selection:numbers,bases,minimum,budget,method,objective:ordinary?'ordinary':'selection'}));
+    {selection:numbers,bases,minimum,budget,method,objective:ordinary?'ordinary':'selection',
+     drawSize,filters,coverage:{covered:result.covered,total:result.total,ordinaryCovered:result.ordinaryCovered,
+      ordinaryTotal:allDraws,objectiveBound:result.objectiveBound,optimal:result.optimalCoverage}}));
   if(bases.length)output.append(comparison);
   const grids=rows.map(({grid,extra})=>({game,numbers:grid,extras:extra}));
   const jackpot=document.createElement('p');
@@ -1812,7 +1916,9 @@ async function showReducedGrids(event){
   globalThis.LotoGridExport?.attach(output,grids);
   attachGridSave(output,grids);
  }catch(error){
-  output.textContent=error.message;
+  if(!job.signal.aborted)output.textContent=error.message;
+ }finally{
+  job.abort();
  }
 }
 
@@ -1830,8 +1936,9 @@ function wireReducerMatrix(){
    button.setAttribute('aria-label',n+(state==='base'?' · Base':state?' · Sélectionné':''));
    button.setAttribute('aria-pressed',String(Boolean(state)));
   }
-  $('reducedMatrixCount').textContent='Sélection : '+selected.size+'/13 · Bases : '+locked.size+'/2';
+  $('reducedMatrixCount').textContent='Sélection : '+selected.size+'/30 · Bases : '+locked.size+'/2';
   $('reducedBudget').disabled=$('reducedEuroCap').value!=='';
+  $('reducedDrawSize').disabled=$('reducedObjective').value!=='selection';
   try{
    const {price,budget}=reducerBudget($('reducedGame').value);
    $('reducedCost').textContent='Jusqu’à '+budget+' grille(s) pour '+euroAmount(price*budget)+'.';
@@ -1846,8 +1953,8 @@ function wireReducerMatrix(){
    button.addEventListener('click',()=>{
     const selection=values(field),locked=values(bases);
     if(!selection.has(n)){
-     if(selection.size>=13){
-      $('reducedMatrixCount').textContent='Limite de 13 numéros atteinte.';
+     if(selection.size>=30){
+      $('reducedMatrixCount').textContent='Limite de 30 numéros atteinte.';
       return;
      }
      selection.add(n);
@@ -2439,8 +2546,20 @@ async function showArchiveAudit(event,online=false){
   print(rows);
  });
 
- function print(rows){
-  preview('Fiche de grilles',panel=>{
+ function print(rows,visual=false){
+  preview(visual?'Bulletin visuel':'Fiche de grilles',panel=>{
+   if(visual){
+    panel.classList.add('visual-bulletin');
+    if(panel.requestFullscreen&&document.fullscreenEnabled){
+     const toggle=button('Plein écran',async()=>{
+      try{
+       if(document.fullscreenElement===panel)await document.exitFullscreen();
+       else await panel.requestFullscreen();
+      }catch{toggle.textContent='Plein écran indisponible';}
+     });
+     panel.querySelector('.grid-export-controls').append(toggle);
+    }
+   }
    const date=new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'Europe/Paris'}).format(new Date());
    panel.append(element('p',rows.length+' grille(s) · Fiche éditée le '+date+'.'),
     element('p','Aide à la saisie · billet FDJ à valider séparément.'));
@@ -2457,6 +2576,7 @@ async function showArchiveAudit(event,online=false){
     function bulletin(numbers,maximum,caption){
      const grid=element('div');
      grid.className='mini-bulletin';
+     if(maximum>12)grid.style.gridTemplateColumns='repeat('+(maximum===49?7:5)+',minmax(0,1fr))';
      grid.setAttribute('aria-label',caption);
      const marked=new Set(numbers);
      for(let n=1;n<=maximum;n++){
@@ -2472,7 +2592,7 @@ async function showArchiveAudit(event,online=false){
     list.append(item);
    }
    panel.append(list);
-  },true);
+  },!visual);
  }
  function attach(output,rows){
   if(!rows.length)return;
@@ -2483,6 +2603,7 @@ async function showArchiveAudit(event,online=false){
   const status=element('span');
   status.setAttribute('role','status');
   controls.append(button('Fiche imprimable / PDF',()=>print(rows)),
+   button('Bulletin visuel',()=>print(rows,true)),
    button('Copier / Texte',async()=>{
     const text=textFor(rows);
     try{
@@ -2792,13 +2913,27 @@ async function showArchiveAudit(event,online=false){
  document.addEventListener('DOMContentLoaded',refresh);
 })();
 
+function groupParticipantNames(){
+ return $('groupNames').value.split(/\r?\n/).map(name=>name.trim().normalize('NFC')).filter(Boolean);
+}
+$('groupNames').addEventListener('input',()=>{
+ const field=$('groupMandatary'),previous=field.value;
+ field.replaceChildren(new Option('À désigner dans l’accord', ''),
+  ...[...new Set(groupParticipantNames())].map(name=>new Option(name,name)));
+ if([...field.options].some(option=>option.value===previous))field.value=previous;
+ $('groupOutput').textContent='Recalcule les parts après modification.';
+});
+for(const id of ['groupMandatary','groupDate']){
+ $(id).addEventListener('input',()=>{$('groupOutput').textContent='Recalcule les parts après modification.';});
+}
 $('groupForm').addEventListener('submit',event=>{
  event.preventDefault();
  const output=$('groupOutput');
  try{
   const grids=groupLot?.grids??simulationLot;
   if(!grids.length)throw Error('Génère un lot avant de calculer les parts.');
-  const names=$('groupNames').value.split(/\r?\n/).map(name=>name.trim()).filter(Boolean);
+  const names=groupParticipantNames();
+  const mandatary=$('groupMandatary').value;
   if(names.length<2||names.length>50||names.some(name=>name.length>100)||
      new Set(names.map(name=>name.toLocaleLowerCase('fr-FR'))).size!==names.length){
    throw Error('Saisis de 2 à 50 noms distincts de 100 caractères maximum.');
@@ -2836,23 +2971,52 @@ $('groupForm').addEventListener('submit',event=>{
   button.type='button';
   button.className='btn alt';
   button.textContent='Préparer l’accord de groupe / PDF';
-  button.addEventListener('click',()=>LotoGridExport.preview('Accord de jeu en groupe',panel=>{
-   function paragraph(text){
-    const line=document.createElement('p');
-    line.textContent=text;
-    panel.append(line);
-   }
-   const created=new Intl.DateTimeFormat('fr-FR',{
-    dateStyle:'long',timeStyle:'long',timeZone:'Europe/Paris'
-   }).format(new Date());
-   paragraph('Document préparé le '+created+' (heure de Paris, horloge de l’appareil). Modèle à compléter et à signer par les participants.');
-   render(panel);
-   paragraph('Les signataires conviennent de partager les gains provenant des grilles listées, à proportion des mises détaillées ci-dessus.');
-   paragraph('Personne chargée de la validation des tickets et de la remise des gains ____________________');
-   paragraph('Références des tickets et options incluses dans l’accord ____________________');
-   paragraph('Fait à ____________________ le ____________________');
-   for(const name of names)paragraph(name+' · Signature ____________________');
-  },true));
+  button.addEventListener('click',async()=>{
+   button.disabled=true;
+   const now=new Date();
+   const payload=JSON.stringify({format:'optigrille-accord-v1',preparedAt:now.toISOString(),drawDate:date,
+    game:grids[0].game,mandatary,participants:names.map((name,index)=>({
+     name,stakeCents:base+Number(index<total%names.length)
+    })),grids:grids.map(({numbers,extras})=>({numbers,extras}))});
+   try{
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
+    const hash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    if(!button.isConnected)return;
+    LotoGridExport.preview('Accord de jeu en groupe',panel=>{
+     function paragraph(text){
+      const line=document.createElement('p');
+      line.textContent=text;
+      panel.append(line);
+     }
+     const created=new Intl.DateTimeFormat('fr-FR',{
+      dateStyle:'long',timeStyle:'long',timeZone:'Europe/Paris'
+     }).format(now);
+     paragraph('Document préparé le '+created+' (heure de Paris, horloge de l’appareil). Les participants signent l’accord avant la validation des grilles.');
+     const {year,month,day,hour,minute}=parisParts(now);
+     const today=year+'-'+month+'-'+day;
+     if(today>date||(today===date&&Number(hour)*60+Number(minute)>=20*60+15)){
+      paragraph('Ce fichier a été préparé après l’heure limite ordinaire estimée du tirage.');
+     }
+     render(panel);
+     paragraph('Les signataires conviennent de partager les gains provenant des grilles listées, à proportion des mises détaillées ci-dessus.');
+     paragraph('Mandataire désigné par les signataires : '+(mandatary||'____________________')+'. Le mandataire valide les grilles pour le compte du groupe, conserve les justificatifs, transmet une copie des tickets aux participants et leur reverse leurs parts selon cet accord.');
+     paragraph('Empreinte SHA-256 du fichier de l’accord : '+hash+'. L’empreinte permet de vérifier le contenu du fichier. La date provient de l’appareil et les signatures sont à apposer par les participants.');
+     const download=document.createElement('button');
+     download.type='button';
+     download.className='btn alt';
+     download.textContent='Télécharger le fichier à vérifier';
+     download.addEventListener('click',()=>exportFile('accord-optigrille-'+date+'.json',payload,'application/json'));
+     panel.querySelector('.grid-export-controls').append(download);
+     paragraph('Références des tickets et options incluses dans l’accord ____________________');
+     paragraph('Fait à ____________________ le ____________________');
+     for(const name of names)paragraph(name+' · Signature ____________________');
+    },true);
+   }catch(error){
+    const status=document.createElement('p');
+    status.textContent='Empreinte indisponible : '+error.message;
+    output.append(status);
+   }finally{button.disabled=false;}
+  });
   output.append(button);
  }catch(error){output.textContent=error.message;}
 });
@@ -3557,7 +3721,7 @@ function updateQuickStrategy(){
  $('quickStrategyNote').textContent=jackpot?
   'Chaque combinaison complète est tirée au hasard avec la même probabilité. Les doublons sont écartés dans le lot. Aucun avantage prédictif.':refund?
   'Compare jusqu’à 13 lots de 1 à 5 grilles au même prix selon le barème utilisé dans Monte-Carlo. Le calcul du remboursement exclut le jackpot, les codes et les options.':
-  'Le score indicatif pénalise les dates, les sommes basses, les multiples de 5, les numéros consécutifs et les suites régulières. Il détecte aussi cinq numéros alignés sur un modèle de bulletin à sept colonnes au LOTO ou cinq à EuroMillions, diagonales comprises. La popularité réelle et l’effet sur le partage sont inconnus.';
+  'L’indice de 0 à 100 pénalise les dates, les terminaisons 3 et 7, les multiples de 5 et de 10, les suites, les motifs du bulletin et les numéros du dernier résultat disponible. Les poids sont des hypothèses et ne changent pas les chances au tirage.';
 }
 updateQuickStrategy();
 $('generateExpress').addEventListener('click',()=>{
@@ -3595,7 +3759,9 @@ $('quickJackpotForm').addEventListener('input',()=>{
 wireReducerMatrix();
 setActiveGame(readPreference('game')==='euromillions'?'euromillions':'loto');
 refreshPayoutReferences();
+refreshLiveJackpots();
 window.addEventListener('loto-results-updated',refreshPayoutReferences);
+window.addEventListener('online',refreshLiveJackpots);
 $('reducedRandom').addEventListener('click',()=>{
  try{
   guardMonthlyLossLimit();
@@ -3606,7 +3772,10 @@ $('reducedRandom').addEventListener('click',()=>{
  }catch(error){$('reducedOutput').textContent=error.message;}
 });
 $('reducedForm').addEventListener('submit',showReducedGrids);
-$('reducedForm').addEventListener('input',()=>{$('reducedOutput').textContent='Recalcule la couverture après modification.';});
+$('reducedForm').addEventListener('input',()=>{
+ reducerJob?.abort();
+ $('reducedOutput').textContent='Recalcule la couverture après modification.';
+});
 $('quickSimRun').addEventListener('click',simulateQuickLot);
 $('quickReturnRun').addEventListener('click',theoreticalReturn);
 $('quickSimUseReference').addEventListener('click',()=>{

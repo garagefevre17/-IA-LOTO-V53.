@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-optigrille-2';
+const CACHE='ia-loto-ultra-optigrille-3';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const HISTORIES=[
  './automatisation/donnees/baremes.json',
@@ -6,7 +6,7 @@ const HISTORIES=[
  './automatisation/donnees/loto-second-tirage.json',
  './automatisation/donnees/euromillions.json'
 ].map(path=>new URL(path,self.registration.scope).href);
-const ASSETS=['./','./index.html','./lot-simulation.js','./manifest.webmanifest','./icons/ia-loto-192.png','./icons/ia-loto-512.png'];
+const ASSETS=['./','./index.html','./lot-simulation.js','./covering-worker.js','./manifest.webmanifest','./icons/ia-loto-192.png','./icons/ia-loto-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
