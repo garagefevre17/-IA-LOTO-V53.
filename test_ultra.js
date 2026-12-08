@@ -390,8 +390,10 @@ console.log('ULTRA : calendrier du protocole, référence uniforme et exclusion 
 
 {
  const helpers=source.slice(source.indexOf('function threeMatchCoverage'),source.indexOf('function randomGrid(game)'));
- const {coverage,pairCosts}=vm.runInNewContext(chooseSource+helpers+
-  '\n({coverage:threeMatchCoverage,pairCosts:threeMatchPairCosts})');
+ const {coverage,pairCosts,lowOverlapGrids}=vm.runInNewContext(chooseSource+helpers+
+  '\n({coverage:threeMatchCoverage,pairCosts:threeMatchPairCosts,lowOverlapGrids})',{
+   intersections:(a,b)=>a.filter(number=>b.includes(number)).length
+  });
  const maximum=13,grids=[[1,4,5,8,9],[3,4,6,9,13]];
  let count=0;
  for(let a=1;a<=9;a++)for(let b=a+1;b<=10;b++)for(let c=b+1;c<=11;c++)
@@ -406,4 +408,19 @@ console.log('ULTRA : calendrier du protocole, référence uniforme et exclusion 
  assert.equal(disjoint.covered,20252);
  const high=coverage(50,[[1,2,3,4,50],[30,31,32,33,50]]);
  assert.equal(high.bound-high.covered,36);
+ for(const max of [49,50]){
+  const numbers=Array.from({length:max},(_,i)=>i+1);
+  for(let size=11;size<=20;size++){
+   const lot=lowOverlapGrids(numbers,size);
+   assert.equal(lot.length,size);
+   for(const [index,grid] of lot.entries()){
+    assert.equal(new Set(grid).size,5);
+    assert(grid.every(n=>n>=1&&n<=max));
+    assert(lot.slice(0,index).every(previous=>grid.filter(n=>previous.includes(n)).length<=1));
+   }
+  }
+  const result=coverage(max,lowOverlapGrids(numbers,20));
+  assert.equal(result.covered,max===49?191712:200720);
+ }
+
 }
