@@ -260,7 +260,7 @@ console.log('ULTRA : gains EuroMillions, Étoile+, total FDJ prioritaire et tick
 const protocolCode=source.slice(source.indexOf('const fixedProtocolKey='),source.indexOf('async function refreshFixedProtocol'));
 const {fixedProtocolDates,fixedProtocolChance,fixedProtocolReport}=vm.runInNewContext(chooseSource+protocolCode+
  '\n({fixedProtocolDates,fixedProtocolChance,fixedProtocolReport})',{
- drawDays:{euromillions:[2,5]},jackpotDenominator:{euromillions:139838160},
+ drawDays:{loto:[1,3,6],euromillions:[2,5]},jackpotDenominator:{loto:19068840,euromillions:139838160},
  intersections:(a,b)=>a.filter(number=>b.includes(number)).length
 });
 const scheduled=fixedProtocolDates('2026-12-08');
@@ -269,6 +269,12 @@ assert.equal(scheduled[1],'2026-12-11');
 assert.equal(scheduled.at(-1),'2027-03-19');
 const uniform=fixedProtocolChance();
 assert(uniform>0.014&&uniform<0.015);
+const lotoScheduled=fixedProtocolDates('2026-12-08','loto');
+assert.equal(lotoScheduled.length,30);
+assert.deepEqual(Array.from(lotoScheduled.slice(0,4)),['2026-12-09','2026-12-12','2026-12-14','2026-12-16']);
+assert.equal(lotoScheduled.at(-1),'2027-02-15');
+assert(fixedProtocolChance('loto')>uniform&&fixedProtocolChance('loto')<0.016);
+
 const fixedRun={dates:scheduled,controls:scheduled.map(()=>('1'+'0'.repeat(999))),
  entries:{[scheduled[0]]:{grids:[{numbers:[1,2,3,4,5]}]},[scheduled[1]]:{grids:[{numbers:[6,7,8,9,10]}]}}};
 const fixedReport=fixedProtocolReport(fixedRun,new Map([[scheduled[0],{nums:[1,2,3,11,12]}]]));
