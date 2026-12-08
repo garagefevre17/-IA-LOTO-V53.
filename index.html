@@ -464,7 +464,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 
 <div class="card">
  <h2>Protocoles LOTO et EuroMillions sur 30 tirages</h2>
- <p class="note">Pour chaque jeu, trois grilles avec 15 numéros principaux distincts sont enregistrées par tirage. Le critère est d’avoir au moins trois bons numéros sur une même grille. Chaque calendrier et ses 1 000 séries témoins de lots uniformes sont fixés au départ. Le suivi enregistre les lots à l’avance quand l’application est ouverte. Horodatage local, sans mise.</p>
+ <p class="note">Pour chaque jeu, trois grilles avec 15 numéros principaux distincts sont enregistrées par tirage. Le critère est d’avoir au moins trois bons numéros sur une même grille. Les nouveaux protocoles testent les numéros les moins fréquents sur les 300 tirages précédents. Le bilan les compare au hasard à couverture identique. Le suivi enregistre les lots à l’avance quand l’application est ouverte. Horodatage local, sans mise.</p>
  <section aria-labelledby="protocolLotoTitle">
   <h3 id="protocolLotoTitle">LOTO</h3>
   <button id="protocolLotoStart" class="btn alt" type="button">Démarrer les 30 tirages LOTO</button>
@@ -1505,6 +1505,29 @@ function fixedProtocolChance(game='euromillions'){
  return 1-(1-successful/total)*(1-successful/(total-1))*(1-successful/(total-2));
 }
 
+function matchedProtocolChance(game){
+ const {max}=fixedProtocols[game];
+ // Two disjoint grids cannot both match three numbers in one five-number draw.
+ return 3*(combinationsCount(5,3)*combinationsCount(max-5,2)+5*(max-5)+1)/combinationsCount(max,5);
+}
+
+function matchedProtocolTail(compared,successes,chance){
+ if(successes===0)return 1;
+ let tail=0;
+ for(let count=successes;count<=compared;count++){
+  tail+=combinationsCount(compared,count)*chance**count*(1-chance)**(compared-count);
+ }
+ return Math.min(1,tail);
+}
+
+function coldProtocolNumbers(results,target,max){
+ const dates=[...(results?.keys()??[])].filter(date=>date<target).sort().slice(-300);
+ if(dates.length<300)return null;
+ const frequencies=new Uint16Array(max+1);
+ for(const date of dates)for(const number of results.get(date).nums)frequencies[number]++;
+ return Array.from({length:max},(_,i)=>i+1).sort((a,b)=>frequencies[a]-frequencies[b]||a-b).slice(0,15);
+}
+
 function createFixedProtocol(now,game){
  const dates=fixedProtocolDates(nextDrawDate(game,now),game);
  // The binary outcomes of uniform lots have this same probability for every possible result.
@@ -1515,7 +1538,7 @@ function createFixedProtocol(now,game){
   return Array.from({length:fixedProtocolControls},(_,i)=>
    (values[2*i]*2**21+(values[2*i+1]>>>11))/2**53<threshold?'1':'0').join('');
  });
- return {dates,controls,entries:{},createdAt:now.toISOString()};
+ return {dates,controls,entries:{},createdAt:now.toISOString(),strategy:'cold-300-v1'};
 }
 
 function recordFixedProtocol(run,now,game){
@@ -1523,9 +1546,11 @@ function recordFixedProtocol(run,now,game){
  const date=nextDrawDate(game,now);
  if(!run.dates.includes(date)||run.entries[date]||resultMaps[game]?.has(date))return false;
  const take=cryptographicSample();
- const numbers=take(Array.from({length:max},(_,i)=>i+1),15);
+ const cold=run.strategy==='cold-300-v1';
+ const numbers=cold?coldProtocolNumbers(resultMaps[game],date,max):take(Array.from({length:max},(_,i)=>i+1),15);
+ if(!numbers)return false;
  const grids=Array.from({length:3},(_,i)=>({
-  numbers:numbers.slice(i*5,i*5+5).sort((a,b)=>a-b),
+  numbers:(cold?numbers.filter((_,index)=>index%3===i):numbers.slice(i*5,i*5+5)).sort((a,b)=>a-b),
   extras:take(Array.from({length:extraMax},(_,j)=>j+1),extraCount).sort((a,b)=>a-b)
  }));
  run.entries[date]={createdAt:now.toISOString(),grids};
@@ -1567,7 +1592,15 @@ async function refreshFixedProtocol(game,start=false){
   const summary=document.createElement('p');
   const recorded=report.rows.filter(row=>row.entry).length;
   summary.textContent='Du '+formatDate(first)+' au '+formatDate(last)+' · '+recorded+' lot(s) enregistré(s) sur '+fixedProtocolDraws+'.';
-  output.replaceChildren(summary);
+  const model=document.createElement('p');
+  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2});
+  const chance=matchedProtocolChance(game);
+  const strategy=run.strategy==='cold-300-v1'?'Hypothèse testée · fréquences basses sur 300 tirages.':'Protocole en cours · numéros aléatoires répartis sur trois grilles.';
+  model.textContent=strategy+' Référence à couverture identique '+percent.format(chance)+' par tirage. Sur 30 tirages, le hasard peut donner zéro succès dans '+percent.format((1-chance)**30)+' des essais.';
+  output.replaceChildren(summary,model);
+  if(!recorded&&run.strategy==='cold-300-v1'&&(resultMaps[game]?.size??0)<300){
+   output.append('En attente d’au moins 300 résultats antérieurs dans l’archive.');
+  }
   const ended=expectedDraw(game)>=last&&resultMaps[game]?.has(last);
   if(!ended||report.compared<recorded){
    output.append('Bilan final après la publication du dernier résultat et la collecte des résultats des lots enregistrés.');
@@ -1582,15 +1615,16 @@ async function refreshFixedProtocol(game,start=false){
    list.append(item);
   }
   detail.append(caption,list);
+  const tail=report.compared?matchedProtocolTail(report.compared,report.successes,chance):null;
   if(report.compared){
-   const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2});
    const interval=wilson95(report.successes,report.compared).map(value=>percent.format(value)).join(' à ');
    const ordered=report.counts.slice().sort();
    const upperTail=report.counts.filter(count=>count>=report.successes).length;
    const line=document.createElement('p');
    line.textContent=report.successes+' succès sur '+report.compared+' tirage(s) évalué(s) ('+missed+' manqué(s)). '+
     'Taux observé '+percent.format(report.successes/report.compared)+' · intervalle à 95 % '+interval+
-    '. Les 1 000 séries témoins ont une plage centrale à 95 % de '+ordered[25]+' à '+ordered[974]+
+    '. Le hasard à couverture identique atteint ou dépasse ce résultat dans '+percent.format(tail)+' des essais. '+
+    'Les 1 000 séries témoins sans contrainte de couverture ont une plage centrale à 95 % de '+ordered[25]+' à '+ordered[974]+
     ' succès. '+upperTail+' séries sur 1 000 atteignent ou dépassent le résultat observé.';
    output.append(line);
   }else output.append('Aucun lot évalué pour cette période.');
@@ -1600,7 +1634,7 @@ async function refreshFixedProtocol(game,start=false){
   download.textContent='Exporter le bilan du protocole';
   download.addEventListener('click',()=>exportFile('protocole-'+game+'-'+first+'.json',
    JSON.stringify({jeu:game,protocole:config.label+', 30 tirages, trois grilles disjointes, au moins trois bons numéros sur une grille',
-    run,results:report.rows,successes:report.successes,compared:report.compared,controls:[...report.counts]},null,2),'application/json'));
+    run,results:report.rows,successes:report.successes,compared:report.compared,referenceDisjointe:{probabiliteParTirage:chance,probabiliteAuMoinsAutant:tail},controls:[...report.counts]},null,2),'application/json'));
   output.append(detail,download);
 
  }catch(error){output.textContent='Suivi indisponible. '+error.message;}

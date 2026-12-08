@@ -258,8 +258,8 @@ assert.equal(assessment({...ticketDecember,stake:1050,gains:{...ticketDecember.g
 console.log('ULTRA : gains EuroMillions, Étoile+, total FDJ prioritaire et ticket incomplet vérifiés.');
 
 const protocolCode=source.slice(source.indexOf('const fixedProtocolKey='),source.indexOf('async function refreshFixedProtocol'));
-const {fixedProtocolDates,fixedProtocolChance,fixedProtocolReport}=vm.runInNewContext(chooseSource+protocolCode+
- '\n({fixedProtocolDates,fixedProtocolChance,fixedProtocolReport})',{
+const {fixedProtocolDates,fixedProtocolChance,fixedProtocolReport,matchedProtocolChance,matchedProtocolTail,coldProtocolNumbers}=vm.runInNewContext(chooseSource+protocolCode+
+ '\n({fixedProtocolDates,fixedProtocolChance,fixedProtocolReport,matchedProtocolChance,matchedProtocolTail,coldProtocolNumbers})',{
  drawDays:{loto:[1,3,6],euromillions:[2,5]},jackpotDenominator:{loto:19068840,euromillions:139838160},
  intersections:(a,b)=>a.filter(number=>b.includes(number)).length
 });
@@ -274,6 +274,20 @@ assert.equal(lotoScheduled.length,30);
 assert.deepEqual(Array.from(lotoScheduled.slice(0,4)),['2026-12-09','2026-12-12','2026-12-14','2026-12-16']);
 assert.equal(lotoScheduled.at(-1),'2027-02-15');
 assert(fixedProtocolChance('loto')>uniform&&fixedProtocolChance('loto')<0.016);
+for(const game of ['loto','euromillions']){
+ const matched=matchedProtocolChance(game);
+ assert(matched>fixedProtocolChance(game));
+ assert.equal(matchedProtocolTail(30,0,matched),1);
+ assert(Math.abs(matchedProtocolTail(30,1,matched)-(1-(1-matched)**30))<1e-12);
+}
+const coldHistory=new Map(Array.from({length:300},(_,i)=>[
+ new Date(Date.UTC(2025,0,i+1)).toISOString().slice(0,10),{nums:[1,2,3,4,5]}
+]));
+coldHistory.set('2026-12-08',{nums:[6,7,8,9,10]});
+assert.deepEqual(Array.from(coldProtocolNumbers(coldHistory,'2026-12-08',50)),
+ Array.from({length:15},(_,i)=>i+6));
+assert.equal(coldProtocolNumbers(new Map(),'2026-12-08',49),null);
+
 
 const fixedRun={dates:scheduled,controls:scheduled.map(()=>('1'+'0'.repeat(999))),
  entries:{[scheduled[0]]:{grids:[{numbers:[1,2,3,4,5]}]},[scheduled[1]]:{grids:[{numbers:[6,7,8,9,10]}]}}};
