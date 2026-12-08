@@ -387,3 +387,23 @@ console.log('ULTRA : calendrier du protocole, référence uniforme et exclusion 
  assert.equal(notifications[0].status,'updated');
  console.log('Cache FDJ : archive vide ou tronquée écartée, repli réseau et mise à jour tardive vérifiés.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+{
+ const helpers=source.slice(source.indexOf('function threeMatchCoverage'),source.indexOf('function randomGrid(game)'));
+ const {coverage,pairCosts}=vm.runInNewContext(chooseSource+helpers+
+  '\n({coverage:threeMatchCoverage,pairCosts:threeMatchPairCosts})');
+ const maximum=13,grids=[[1,4,5,8,9],[3,4,6,9,13]];
+ let count=0;
+ for(let a=1;a<=9;a++)for(let b=a+1;b<=10;b++)for(let c=b+1;c<=11;c++)
+  for(let d=c+1;d<=12;d++)for(let e=d+1;e<=13;e++){
+   if(grids.some(grid=>[a,b,c,d,e].filter(n=>grid.includes(n)).length>=3))count++;
+  }
+ const result=coverage(maximum,grids);
+ assert.equal(result.covered,count);
+ assert.equal(result.bound-result.covered,pairCosts(maximum)[2]);
+ const disjoint=coverage(50,[[1,2,3,4,5],[46,47,48,49,50]]);
+ assert.equal(disjoint.covered,disjoint.bound);
+ assert.equal(disjoint.covered,20252);
+ const high=coverage(50,[[1,2,3,4,50],[30,31,32,33,50]]);
+ assert.equal(high.bound-high.covered,36);
+}
