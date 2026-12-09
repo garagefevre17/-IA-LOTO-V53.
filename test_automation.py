@@ -306,3 +306,24 @@ class AdditionalRegressionTests(unittest.TestCase):
             with patch.object(timestamp,'run_cmd',return_value='Verification: OK'), patch.object(timestamp,'extract_signed_time',return_value=datetime(2026,11,21,19,tzinfo=timezone.utc)), patch.dict('os.environ',{'FREETSA_CA_SHA256':h(dest.with_suffix('.ca.pem'))}):
                 with self.assertRaisesRegex(RuntimeError,'différente'):
                     timestamp.check_existing(src,dest,manifest,datetime(2026,11,21,18,tzinfo=timestamp.PARIS))
+
+
+class RecentEuroMillionsTests(unittest.TestCase):
+    def test_exact_published_draw_and_conflict(self):
+        expected = '2026-12-08'
+        now = datetime.fromisoformat('2026-12-09T05:06:00+01:00')
+        draw = {'id': '1065', 'gameName': 'euromillions',
+                'date': expected + 'T21:45:00+01:00', 'gameExternalId': 'draw-20',
+                'numbers': ['11', '22', '24', '26', '36'],
+                'complementariesNumbers': ['8', '5'], 'shares': [{}]}
+        def page(*rows):
+            return json.dumps(rows, separators=(',', ':')).replace('"', r'\"').encode()
+
+        result = pipeline.latest_euromillions_result(page(draw, draw), expected, now)
+        self.assertEqual(result, {'date': expected, 'nums': [11, 22, 24, 26, 36], 'extras': [5, 8]})
+        with self.assertRaisesRegex(ValueError, 'absent'):
+            pipeline.latest_euromillions_result(page(draw), '2026-12-11', now)
+        with self.assertRaisesRegex(ValueError, 'absent'):
+            pipeline.latest_euromillions_result(page(draw), expected, datetime.fromisoformat('2026-12-08T21:00:00+01:00'))
+        with self.assertRaisesRegex(ValueError, 'contradictoires'):
+            pipeline.latest_euromillions_result(page(draw, {**draw, 'complementariesNumbers': ['1', '2']}), expected, now)

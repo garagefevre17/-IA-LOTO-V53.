@@ -3112,11 +3112,12 @@ async function showArchiveAudit(event,online=false){
    const cached=results.filter(result=>result.value?.cached).length;
    const added=results.some(result=>result.value?.added);
    const fallback=reason=>results.some(result=>result.value?.fallback===reason);
+   const waiting=Object.keys(games).some(game=>resultMaps[game]?.size&&!resultMaps[game].has(expectedDraw(game)));
    const completed=fallback('pending')?'Copie locale affichée. La vérification continue en arrière-plan.':
     fallback('invalid')?'Archive reçue invalide. Dernière archive valide conservée.':
     fallback('older')?'Archive reçue plus ancienne. Copie locale conservée.':
     failed===results.length?'Archives indisponibles.':failed?'Actualisation partielle.':
-    cached?'Copie hors ligne utilisée.':added?'Nouveaux résultats chargés.':'Vérification terminée. Aucun nouveau tirage à afficher.';
+    cached?'Copie hors ligne utilisée.':waiting?'Archive consultée. Au moins un tirage attendu manque encore.':added?'Nouveaux résultats chargés.':'Vérification terminée. Aucun nouveau tirage à afficher.';
    feedback.textContent=fallback('pending')?completed:completed+' Vérifié à '+new Intl.DateTimeFormat('fr-FR',{
     timeStyle:'medium',timeZone:'Europe/Paris'
    }).format(new Date())+' (Paris).';

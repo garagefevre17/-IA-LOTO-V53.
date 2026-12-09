@@ -350,7 +350,8 @@ def save_history(game, data, sources):
         if old is not None and old != row:
             raise ValueError('Contradiction avec l’historique conservé : ' + row['date'])
         rows[row['date']] = row
-    by_archive = {(src['url'], src['zip_sha256']): src for src in previous_sources + sources}
+    by_archive = {(src['url'], src.get('zip_sha256') or src.get('html_sha256')): src
+                  for src in previous_sources + sources}
     write_json(path, {'source': list(by_archive.values()), 'retrieved_at': stamp(),
                       'draws': sorted(rows.values(), key=lambda row: row['date'])})
 
@@ -396,7 +397,50 @@ def collect_jackpots(now):
     return offers
 
 
-def collect_results(now=None, include_jackpots=False):
+def latest_euromillions_result(payload, expected, now):
+    """Read the exact dated result from the official page's serialized draw data."""
+    page = payload.decode('utf-8').replace(r'\"', '"')
+    results = []
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r'\{"id":"[^"]+","gameName":"euromillions","date":"'
+                             + re.escape(expected) + r'T', page):
+        try:
+            draw, _ = decoder.raw_decode(page, match.start())
+            published = datetime.fromisoformat(draw['date'])
+            if published.tzinfo is None or published > now or published.astimezone(PARIS).date().isoformat() != expected:
+                continue
+            if published.astimezone(PARIS).weekday() not in CONFIG['euromillions']['weekdays']:
+                continue
+            if draw.get('gameExternalId') != 'draw-20' or not draw.get('shares'):
+                continue
+            numbers = sorted(int(n) for n in draw['numbers'])
+            stars = sorted(int(n) for n in draw['complementariesNumbers'])
+            if len(numbers) != 5 or len(set(numbers)) != 5 or not all(1 <= n <= 50 for n in numbers):
+                continue
+            if len(stars) != 2 or len(set(stars)) != 2 or not all(1 <= n <= 12 for n in stars):
+                continue
+        except (ValueError, KeyError, TypeError):
+            continue
+        results.append({'date': expected, 'nums': numbers, 'extras': stars})
+    if not results:
+        raise ValueError('Tirage attendu absent de la page officielle EuroMillions')
+    if any(row != results[0] for row in results):
+        raise ValueError('Tirages contradictoires sur la page officielle EuroMillions')
+    return results[0]
+
+
+EUROMILLIONS_RESULTS_PAGE = 'https://www.fdj.fr/jeux-de-tirage/euromillions-my-million/resultats'
+
+
+def fetch_recent_euromillions(expected, now):
+    payload = get(EUROMILLIONS_RESULTS_PAGE)
+    result = latest_euromillions_result(payload, expected, now)
+    source = {'url': EUROMILLIONS_RESULTS_PAGE, 'html_sha256': hashlib.sha256(payload).hexdigest(),
+              'draw_date': expected, 'parsed_rows': 1}
+    return result, source
+
+
+def collect_results(now=None, include_jackpots=False, include_recent_results=False):
     """Refresh official histories even if prospective certification is unavailable."""
     now = (now or datetime.now(PARIS)).astimezone(PARIS)
     latest_day = now.date() - timedelta(days=int(now.hour < 21))
@@ -413,6 +457,14 @@ def collect_results(now=None, include_jackpots=False):
                                           payout_reference=None if game == 'loto-second-tirage' else reference,
                                           payout_reports=reports if game == 'euromillions' else None)
             rows = [row for row in rows if result_available(row['date'], now.date(), now)]
+            if include_recent_results and game == 'euromillions' and not any(row['date'] == expected for row in rows):
+                try:
+                    recent, source = fetch_recent_euromillions(expected, now)
+                    rows.append(recent)
+                    rows.sort(key=lambda row: row['date'])
+                    sources.append(source)
+                except (OSError, ValueError, RuntimeError) as error:
+                    print(f'Résultat EuroMillions récent indisponible : {error}', file=sys.stderr)
             if not rows:
                 raise ValueError('Aucun résultat FDJ disponible.')
             save_history(game, rows, sources)
@@ -645,7 +697,7 @@ def main():
     if args.results_only:
         if args.date:
             ap.error('--results-only utilise la date réelle')
-        print(json.dumps(collect_results(include_jackpots=True), ensure_ascii=False, indent=2))
+        print(json.dumps(collect_results(include_jackpots=True, include_recent_results=True), ensure_ascii=False, indent=2))
         return
     info = run(today=today)
     print(json.dumps(info, ensure_ascii=False, indent=2))
