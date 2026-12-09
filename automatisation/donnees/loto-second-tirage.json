@@ -11099,9 +11099,19 @@
         37,
         42
       ]
+    },
+    {
+      "date": "2026-12-09",
+      "nums": [
+        4,
+        8,
+        33,
+        38,
+        41
+      ]
     }
   ],
-  "retrieved_at": "2026-12-09T04:09:45Z",
+  "retrieved_at": "2026-12-09T23:27:12Z",
   "source": [
     {
       "parsed_rows": 1105,
@@ -11132,6 +11142,11 @@
       "parsed_rows": 1110,
       "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afp6",
       "zip_sha256": "e7cbb6f2956529b01fb25425e6eddc3fd282d67e2768a81d3af18f8afb5fe344"
+    },
+    {
+      "parsed_rows": 1111,
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afp6",
+      "zip_sha256": "5a7acb19d74ec40741a943e5148182cb4d0a86ce993ed2c1b572634c9fb0773b"
     }
   ]
 }
