@@ -1205,6 +1205,30 @@ function threeMatchCoverage(max,grids){
  return {covered:matched.size,bound,total};
 }
 
+function mainRankBreakdown(max,grids){
+ const bits=Array.from({length:max},(_,index)=>2**index);
+ const four=new Set(),five=new Set();
+ for(const grid of grids){
+  const whole=grid.reduce((sum,n)=>sum+bits[n-1],0);
+  five.add(whole);
+  four.add(whole);
+  for(const removed of grid){
+   for(let n=1;n<=max;n++){
+    if(!grid.includes(n))four.add(whole-bits[removed-1]+bits[n-1]);
+   }
+  }
+ }
+ return {four:four.size,five:five.size,total:combinationsCount(max,5)};
+}
+
+function uniformThreeChance(game,max,count){
+ const total=jackpotDenominator[game];
+ const successful=(10*combinationsCount(max-5,2)+5*(max-5)+1)*(game==='loto'?10:66);
+ let noHit=1;
+ for(let index=0;index<count;index++)noHit*=1-successful/(total-index);
+ return 1-noHit;
+}
+
 function threeMatchPairCosts(maximum){
  return Array.from({length:6},(_,common)=>{
   const exclusive=5-common,outside=maximum-10+common;
@@ -1412,6 +1436,8 @@ function randomGrid(game){
   ' · Au moins deux bons numéros sur une même grille : '+percent.format(main.two)+
   '.';
  const grids=toGrids(lot);
+ const rankBreakdown=bestThree?mainRankBreakdown(max,lot.mainGrids):null;
+ const uniformThree=bestThree?uniformThreeChance(game,max,grids.length):null;
  odds.textContent=jackpotSummary(game,grids);
  odds.className='note';
  const riskPanel=document.createElement('section');
@@ -1431,6 +1457,8 @@ function randomGrid(game){
  metric('Au moins un lot',percent.format(main.paid));
  if(bestThree){
   metric('Au moins 3 bons numéros sur une grille',percent.format(bestThree.covered/bestThree.total));
+  metric('Au moins 4 bons numéros sur une grille',percent.format(rankBreakdown.four/rankBreakdown.total));
+  metric('Les 5 numéros principaux sur une grille',percent.format(rankBreakdown.five/rankBreakdown.total));
  }
  const refund=metric('Mise récupérée','—');
  const net=metric('Résultat net moyen','—');
@@ -1473,12 +1501,16 @@ function randomGrid(game){
    'Couverture du lot calculée exactement. Borne maximale '+percent.format(bestThree.bound/bestThree.total)+
     ' · Écart à la borne '+new Intl.NumberFormat('fr-FR',{maximumFractionDigits:3})
      .format(100*(bestThree.bound-bestThree.covered)/bestThree.total)+' point(s).';
-  riskPanel.append(proof);
+  const comparison=document.createElement('p');
+  comparison.className='note';
+  comparison.textContent='Au moins 3 bons numéros avec '+grids.length+' grilles aléatoires distinctes : '+
+   percent.format(uniformThree)+' au même coût. Les taux ci-dessus concernent les numéros principaux.';
+  riskPanel.append(proof,comparison);
  }
  riskPanel.append(odds,button,riskLink,status);
  output.replaceChildren(title,riskPanel,list,matches,coverage,
   gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras},index)=>({numbers,extras,...lot.metrics[index]})),
-   {strategy,candidates,...(bestThree?{threeMatchCoverage:bestThree}:{}),...(optimizeRefund?{payoutRates:refundText,refund:bestRisk.refund,baselineRefund:baselineRisk.refund}:
+   {strategy,candidates,...(bestThree?{threeMatchCoverage:bestThree,mainRankBreakdown:rankBreakdown,uniformThreeChance:uniformThree}:{}),...(optimizeRefund?{payoutRates:refundText,refund:bestRisk.refund,baselineRefund:baselineRisk.refund}:
     {spreadMain,spreadExtras:spread,...(historical?{archiveCutoff:archive.cutoff}:{})})}));
  setSimulationLot(grids,basicGridPrice[game],risk);
  if(bestRisk){
