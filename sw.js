@@ -1,4 +1,4 @@
-const CACHE='ia-loto-ultra-optigrille-14';
+const CACHE='ia-loto-ultra-optigrille-15';
 const HISTORY_CACHE='ia-loto-v53-historiques';
 const ARCHIVE_ROOT=new URL('./automatisation/donnees/',self.registration.scope);
 const HISTORIES=new Map(Object.entries({

@@ -479,6 +479,13 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  </section>
 </div>
 
+<div class="card" id="coldLotoTrial">
+ <h2>Test LOTO des cinq numéros les moins fréquents</h2>
+ <p class="note">Sur 300 prochains tirages ordinaires, le test retient les cinq numéros les moins fréquents des 300 résultats précédents. À égalité, le numéro le plus petit passe en premier. Les sélections sont enregistrées avant 18 h, heure de Paris, quand l’application est ouverte. Horodatage local, sans mise.</p>
+ <button id="coldLotoStart" class="btn alt" type="button">Démarrer le test LOTO</button>
+ <div id="coldLotoProgress" role="status"></div>
+</div>
+
 <details class="card">
  <summary>Suivi automatique des grilles</summary>
  <p><label><input id="autoGridEnabled" type="checkbox"> Générer une grille aléatoire pour le prochain tirage de chaque jeu</label></p>
@@ -1645,10 +1652,11 @@ const fixedProtocols={
  euromillions:{key:fixedProtocolKey,label:'EuroMillions',button:'protocolStart',output:'protocolProgress',max:50,extraMax:12,extraCount:2}
 };
 const fixedProtocolDraws=30,fixedProtocolControls=1000;
+const coldLotoKey='ia_loto_frequences_basses_300_v1',coldLotoDraws=300;
 
-function fixedProtocolDates(first,game='euromillions'){
+function fixedProtocolDates(first,game='euromillions',count=fixedProtocolDraws){
  const result=[],day=new Date(first+'T12:00:00Z');
- while(result.length<fixedProtocolDraws){
+ while(result.length<count){
   if(drawDays[game].includes(day.getUTCDay()))result.push(day.toISOString().slice(0,10));
   day.setUTCDate(day.getUTCDate()+1);
  }
@@ -1678,12 +1686,99 @@ function matchedProtocolTail(compared,successes,chance){
  return Math.min(1,tail);
 }
 
-function coldProtocolNumbers(results,target,max){
+function coldProtocolNumbers(results,target,max,count=15){
  const dates=[...(results?.keys()??[])].filter(date=>date<target).sort().slice(-300);
  if(dates.length<300)return null;
  const frequencies=new Uint16Array(max+1);
  for(const date of dates)for(const number of results.get(date).nums)frequencies[number]++;
- return Array.from({length:max},(_,i)=>i+1).sort((a,b)=>frequencies[a]-frequencies[b]||a-b).slice(0,15);
+ return Array.from({length:max},(_,i)=>i+1).sort((a,b)=>frequencies[a]-frequencies[b]||a-b).slice(0,count);
+}
+
+function lotoPreviousOrdinaryDraw(target){
+ const date=new Date(target+'T12:00:00Z');
+ do{date.setUTCDate(date.getUTCDate()-1);}while(!drawDays.loto.includes(date.getUTCDay()));
+ return date.toISOString().slice(0,10);
+}
+
+function recordColdLoto(run,now,archive){
+ const target=nextDrawDate('loto',now);
+ if(!run.dates.includes(target)||run.entries[target]||archive?.has(target)||
+  !archive?.has(lotoPreviousOrdinaryDraw(target)))return false;
+ const numbers=coldProtocolNumbers(archive,target,49,5);
+ if(!numbers)return false;
+ run.entries[target]={at:now.toISOString(),numbers:numbers.sort((a,b)=>a-b)};
+ return true;
+}
+
+function coldLotoTail(trials,score){
+ let distribution=[1];
+ const probabilities=Array.from({length:6},(_,hits)=>hypergeometric(49,5,5,hits));
+ for(let step=0;step<trials;step++){
+  const next=new Float64Array(distribution.length+5);
+  for(let total=0;total<distribution.length;total++){
+   for(let hits=0;hits<6;hits++)next[total+hits]+=distribution[total]*probabilities[hits];
+  }
+  distribution=next;
+ }
+ return score===0?1:Math.min(1,distribution.slice(score).reduce((sum,p)=>sum+p,0));
+}
+
+async function refreshColdLoto(start=false){
+ const button=$('coldLotoStart'),output=$('coldLotoProgress');
+ if(start)button.disabled=true;
+ const archive=resultMaps.loto;
+ const action=()=>{
+  const now=new Date();
+  let run=JSON.parse(localStorage.getItem(coldLotoKey)??'null'),created=false;
+  if(!run&&start){
+   run={createdAt:now.toISOString(),strategy:'loto-five-cold-300-v1',
+    dates:fixedProtocolDates(nextDrawDate('loto',now),'loto',coldLotoDraws),entries:{}};
+   created=true;
+  }
+  if(run&&(recordColdLoto(run,now,archive)||created)){
+   (window.LotoVault||localStorage).setItem(coldLotoKey,JSON.stringify(run));
+  }
+  return run;
+ };
+ try{
+  const run=await (navigator.locks?.request?navigator.locks.request(coldLotoKey,action):action());
+  if(!run)return;
+  button.hidden=true;
+  const entries=Object.entries(run.entries);
+  const last=run.dates.at(-1),target=nextDrawDate('loto');
+  const matched=entries.filter(([date])=>archive?.has(date));
+  const finished=Boolean(archive?.has(last))&&matched.length===entries.length;
+  const summary=document.createElement('p');
+  summary.textContent='Du '+run.dates[0]+' au '+last+' · '+entries.length+' sélection(s) enregistrée(s) sur '+coldLotoDraws+
+   ' · '+matched.length+' résultat(s) disponible(s).';
+  output.replaceChildren(summary);
+  if(run.entries[target]){
+   output.append('Cinq numéros enregistrés pour le '+target+' · '+run.entries[target].numbers.join(' · ')+'.');
+  }else if(!finished&&run.dates.includes(target)){
+   output.append('Sélection en attente des résultats précédents.');
+  }
+  let bilan=null;
+  if(finished&&matched.length){
+   const hits=matched.reduce((sum,[date,entry])=>sum+intersections(entry.numbers,archive.get(date).nums),0);
+   const expected=matched.length*25/49;
+   const tail=coldLotoTail(matched.length,hits);
+   bilan={tiragesEvalues:matched.length,correspondances:hits,attenduAuHasard:expected,probabiliteAuMoinsAutant:tail};
+   const result=document.createElement('p');
+   const number=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
+   const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2});
+   result.textContent='Bilan final. '+hits+' bons numéros cumulés · '+number.format(expected)+
+    ' attendus au hasard · probabilité de faire aussi bien ou mieux au hasard '+percent.format(tail)+'.';
+   output.append(result);
+  }else if(finished){output.append('Bilan final. Aucun tirage évalué.');}
+  const download=document.createElement('button');
+  download.type='button';
+  download.className='btn alt';
+  download.textContent='Exporter le journal du test LOTO';
+  download.addEventListener('click',()=>exportFile('test-loto-frequences-'+run.dates[0]+'.json',
+   JSON.stringify({...run,bilan},null,2),'application/json'));
+  output.append(download);
+ }catch(error){output.textContent='Suivi indisponible. '+error.message;}
+ finally{button.disabled=false;}
 }
 
 function createFixedProtocol(now,game){
@@ -2869,7 +2964,7 @@ async function showArchiveAudit(event,online=false){
  const keys=[
   'ia_loto_expert_v1_draws','ia_loto_expert_v1_log','ia_loto_journal_v4',
   'ia_loto_v17_journal_v1','ia_loto_v18_additions_v1','ia_loto_v18_prospective_v1',
-  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1','ia_loto_manual_grids_v1','ia_loto_ticket_balance_v1',prospectiveKey,...Object.values(fixedProtocols).map(protocol=>protocol.key)
+  'ia_loto_v24_prospectif_fixe_v1','ia_loto_v25_xbias_journal_v1','ia_loto_auto_grids_v1','ia_loto_manual_grids_v1','ia_loto_ticket_balance_v1',prospectiveKey,coldLotoKey,...Object.values(fixedProtocols).map(protocol=>protocol.key)
  ];
  let database;
  const modified=new Set();
@@ -4154,6 +4249,9 @@ for(const [game,config] of Object.entries(fixedProtocols)){
  window.addEventListener('loto-results-updated',()=>refreshFixedProtocol(game));
  window.addEventListener('storage',event=>{if(event.key===config.key)refreshFixedProtocol(game);});
 }
+$('coldLotoStart').addEventListener('click',()=>refreshColdLoto(true));
+window.addEventListener('loto-results-updated',()=>refreshColdLoto());
+window.addEventListener('storage',event=>{if(event.key===coldLotoKey)refreshColdLoto();});
 window.addEventListener('loto-results-updated',renderProspective);
 window.addEventListener('storage',event=>{if(event.key===prospectiveKey)renderProspective();});
 if('serviceWorker' in navigator&&location.protocol==='https:'){
