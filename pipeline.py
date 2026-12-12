@@ -166,6 +166,28 @@ def star_payout_rates(raw, mapping):
     return '\n'.join(rates)
 
 
+def second_draw_payouts(raw, mapping):
+    amounts = {}
+    for rank in range(1, 5):
+        column = mapping.get(f'rapport_du_rang{rank}_second_tirage')
+        amount = (raw.get(column) or '').strip()
+        match = re.fullmatch(r'([0-9]{1,8})(?:[.,]([0-9]{1,2}))?', amount)
+        if not match:
+            return {}
+        euros, cents = match.groups()
+        amounts[str(6 - rank)] = int(euros) * 100 + int((cents or '').ljust(2, '0'))
+    return {'payouts': amounts}
+
+
+def merge_draw_rows(old, current):
+    if old is None:
+        return current
+    for key in old.keys() & current.keys():
+        if old[key] != current[key]:
+            raise ValueError('Tirages FDJ contradictoires : ' + current['date'])
+    return {**old, **current}
+
+
 def parse_csv(content, game, *, payouts=None):
     decoded = None
     for enc in ('utf-8-sig', 'cp1252', 'latin-1'):
@@ -229,13 +251,16 @@ def parse_csv(content, game, *, payouts=None):
         if date.fromisoformat(dt).weekday() not in config['weekdays']:
             raise ValueError('Jour inattendu pour ' + dt)
         entry = {'date': dt, 'nums': sorted(nums)}
-        if not second:
+        if second:
+            entry.update(second_draw_payouts(raw, mapping))
+            seen[dt] = merge_draw_rows(seen.get(dt), entry)
+        else:
             entry['extras'] = sorted(extras)
-        if dt in seen and seen[dt] != entry:
-            raise ValueError('Tirages contradictoires dans le CSV : '+dt)
-        if dt not in seen:
-            results.append(entry)
-        seen[dt] = entry
+            if dt in seen and seen[dt] != entry:
+                raise ValueError('Tirages contradictoires dans le CSV : '+dt)
+            if dt not in seen:
+                results.append(entry)
+            seen[dt] = entry
         if payouts is not None and not second:
             main = payout_rates(raw, mapping, game)
             rates = {'rates': main} if main else None
@@ -247,7 +272,7 @@ def parse_csv(content, game, *, payouts=None):
                 payouts[dt] = rates
             elif rates:
                 payouts[dt] = None
-    return results
+    return list(seen.values()) if second else results
 
 
 def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True, payout_reference=None, payout_reports=None):
@@ -301,9 +326,12 @@ def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True, p
             continue
         for item in parsed:
             old = rows.get(item['date'])
-            if old is not None and old != item:
-                raise ValueError('Dates FDJ contradictoires : ' + item['date'])
-            rows[item['date']] = item
+            if game == 'loto-second-tirage':
+                rows[item['date']] = merge_draw_rows(old, item)
+            else:
+                if old is not None and old != item:
+                    raise ValueError('Dates FDJ contradictoires : ' + item['date'])
+                rows[item['date']] = item
             if payouts is not None and item['date'] in payouts:
                 dt = item['date']
                 rate = payouts[dt]
@@ -347,9 +375,12 @@ def save_history(game, data, sources):
         previous_sources = previous['source']
     for row in data:
         old = rows.get(row['date'])
-        if old is not None and old != row:
-            raise ValueError('Contradiction avec l’historique conservé : ' + row['date'])
-        rows[row['date']] = row
+        if game == 'loto-second-tirage':
+            rows[row['date']] = merge_draw_rows(old, row)
+        else:
+            if old is not None and old != row:
+                raise ValueError('Contradiction avec l’historique conservé : ' + row['date'])
+            rows[row['date']] = row
     by_archive = {(src['url'], src.get('zip_sha256') or src.get('html_sha256')): src
                   for src in previous_sources + sources}
     write_json(path, {'source': list(by_archive.values()), 'retrieved_at': stamp(),
