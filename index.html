@@ -323,7 +323,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <select id="groupAuditGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
    <label for="groupAuditA">Lot A</label>
    <textarea id="groupAuditA" rows="4" placeholder="1 12 23 34 45 + 6" required></textarea>
-   <p class="note">Une grille par ligne, jusqu’à 20. Écris les 5 numéros puis le numéro Chance ou les 2 étoiles après le signe +.</p>
+   <p class="note">Une grille par ligne, jusqu’à 50. Écris les 5 numéros puis le numéro Chance ou les 2 étoiles après le signe +.</p>
    <button id="groupAuditLoad" type="button" class="btn alt">Utiliser le lot généré</button>
    <label for="groupAuditB">Lot B à comparer (facultatif)</label>
    <textarea id="groupAuditB" rows="4"></textarea>
@@ -2480,6 +2480,40 @@ function drawFreshness(game,available,now=new Date()){
  return expected===year+'-'+month+'-'+day&&Number(hour)<23?'Résultat en attente':'Archive en retard';
 }
 
+async function loadCurrentLotoArchive(path,signal,fetchPublished){
+ let published;
+ try{
+  const response=await fetchPublished();
+  if(response.ok)published={response,data:await response.json()};
+ }catch(error){
+  if(signal.aborted)throw error;
+ }
+ const expected=expectedDraw('loto');
+ const dated=data=>Array.isArray(data?.draws)?data.draws.find(row=>row?.date===expected):null;
+ const current=dated(published?.data);
+ if(current?.payouts)return published;
+ try{
+  const origin='https://raw.githubusercontent.com/garagefevre17/-IA-LOTO-V53./test-autonomie-v53-4/';
+  const response=await fetch(origin+path+'?refresh='+Math.floor(Date.now()/300000),{signal,cache:'no-store'});
+  if(response.ok){
+   const data=await response.json();
+   if(Array.isArray(data?.draws)&&data.draws.length&&
+      (!published||(!current&&dated(data))||dated(data)?.payouts))return {response,data};
+  }
+ }catch{}
+ if(published)return published;
+ throw Error('Archives LOTO indisponibles.');
+}
+
+function retainArchivePayouts(previous,current){
+ if(!previous)return current;
+ if(!current)return previous;
+ if(current.payouts||!previous.payouts||
+    previous.nums.some((number,i)=>number!==current.nums[i])||
+    JSON.stringify(previous.extras)!==JSON.stringify(current.extras))return current;
+ return {...current,payouts:previous.payouts};
+}
+
 function validateManualGrid(row){
  if(!row||typeof row!=='object')throw Error('Entrée de grille invalide.');
  const game={LOTO:'loto',EM:'euromillions'}[row.game]??row.game;
@@ -3314,11 +3348,16 @@ async function showArchiveAudit(event,online=false){
   const timer=setTimeout(()=>controller.abort(),cacheOnly?350:4000);
   try{
    const path='automatisation/donnees/'+game+'.json';
-   const response=cacheOnly?
-    await fetch('./'+path,{mode:'same-origin',cache:'only-if-cached',signal:controller.signal}):
-    await (window.fetchLotoArchive||((url,options)=>fetch('./'+url,options)))(path,{cache:'no-store',signal:controller.signal});
-   if(!response.ok)throw Error('Archives indisponibles');
-   const {draws,retrieved_at}=await response.json();
+   const fetchPublished=()=>cacheOnly?
+    fetch('./'+path,{mode:'same-origin',cache:'only-if-cached',signal:controller.signal}):
+    (window.fetchLotoArchive||((url,options)=>fetch('./'+url,options)))(path,{cache:'no-store',signal:controller.signal});
+   const load=async()=>{
+    if(game==='loto'&&!cacheOnly)return loadCurrentLotoArchive(path,controller.signal,fetchPublished);
+    const response=await fetchPublished();
+    if(!response.ok)throw Error('Archives indisponibles');
+    return {response,data:await response.json()};
+   };
+   const {response,data:{draws,retrieved_at}}=await load();
    const valid=(values,count,max)=>Array.isArray(values)&&values.length===count&&
     new Set(values).size===count&&values.every(n=>Number.isInteger(n)&&n>=1&&n<=max);
    if(!Array.isArray(draws)||!draws.length)throw Error('Archives vides');
@@ -3344,7 +3383,9 @@ async function showArchiveAudit(event,online=false){
   const added=Boolean(previous&&[...map.keys()].some(date=>!previous.has(date)));
   const older=lastCollection[game]&&(!Number.isFinite(timestamp)||timestamp<+lastCollection[game]);
   if(previous){
-   for(const [date,row] of previous)if(older||!map.has(date))map.set(date,row);
+   for(const [date,row] of previous){
+    map.set(date,older?row:retainArchivePayouts(row,map.get(date)));
+   }
   }
   resultMaps[game]=map;
   if(!cached)lastOnline[game]=new Date();
@@ -3796,7 +3837,7 @@ function ticketGrid(game,text){
 
 function parseGroupAuditLot(game,text){
  const lines=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
- if(lines.length<1||lines.length>20)throw Error('Saisis entre 1 et 20 grilles par lot.');
+ if(lines.length<1||lines.length>50)throw Error('Saisis entre 1 et 50 grilles par lot.');
  return lines.map((line,i)=>{
   try{return ticketGrid(game,line);}
   catch(error){throw Error('Grille '+(i+1)+' : '+error.message);}
@@ -3871,7 +3912,7 @@ function wireGroupAudit(){
  $('groupAuditLoad').addEventListener('click',()=>report(()=>{
   const grids=groupLot?.grids??simulationLot;
   if(!grids.length)throw Error('Génère d’abord un lot dans le générateur, le réducteur ou le jeu en groupe.');
-  if(grids.length>20)throw Error('L’audit accepte jusqu’à 20 grilles par lot.');
+  if(grids.length>50)throw Error('L’audit accepte jusqu’à 50 grilles par lot.');
   game.value=grids[0].game;
   a.value=toText(grids);
   b.value='';
@@ -4030,7 +4071,7 @@ function lotoSecondTicketEstimate(ticket,report,baseStake){
     baseStake!==ticket.grids.length*220||ticket.optionStakes?.second!==ticket.grids.length*80)return null;
  let sum=0;
  for(const grid of ticket.grids){
-  const rank=intersections(grid.numbers,report.numbers);
+  const rank=intersections(grid.numbers,report.nums);
   if(rank<2)continue;
   const amount=report.payouts[rank];
   if(!validTicketAmount(amount)||amount===0)return null;
@@ -4182,7 +4223,7 @@ function wireTickets(){
      const official=resultMaps[ticket.game]?.get(ticket.date);
      const main=official?{numbers:official.nums,extras:official.extras}:ticket.mainDraw;
      const secondReport=loto?secondArchive?.get(ticket.date):null;
-     const second=secondReport?.numbers??ticket.secondDraw;
+     const second=secondReport?.nums??ticket.secondDraw;
      const mainEstimate=loto?lotoMainTicketEstimate(ticket,official,baseStake):computed?.main;
      card.append(ticketDrawSection(ticket,'Tirage principal',main,
       official?'Résultat FDJ':main?'Résultat saisi':'Résultat en attente',baseStake,gains.main,mainEstimate));
@@ -4254,20 +4295,23 @@ function wireTickets(){
   }catch{return;}
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),4000);
-  waiting=fetch('./automatisation/donnees/loto-second-tirage.json',{signal:controller.signal,cache:'no-store'})
-   .then(async response=>{
-    if(!response.ok)throw Error('Archive indisponible');
-    const {draws}=await response.json();
+  const path='automatisation/donnees/loto-second-tirage.json';
+  waiting=loadCurrentLotoArchive(path,controller.signal,()=>fetch('./'+path,{signal:controller.signal,cache:'no-store'}))
+   .then(({data:{draws}})=>{
     if(!Array.isArray(draws)||!draws.length)throw Error('Archive invalide');
     const map=new Map();
+    const {year,month,day}=parisParts();
+    const today=year+'-'+month+'-'+day;
     for(const row of draws){
      if(!drawDate(row.date,'loto')||map.has(row.date))throw Error('Archive invalide');
+     if(row.date>today)continue;
      const numbers=validateManualGrid({game:'loto',numbers:row.nums,extras:[1]}).numbers;
      const payouts=row.payouts;
      const valid=payouts&&typeof payouts==='object'&&Object.keys(payouts).length===4&&
       [2,3,4,5].every(rank=>Object.hasOwn(payouts,rank)&&validTicketAmount(payouts[rank]));
-     map.set(row.date,{numbers,payouts:valid?payouts:null});
+     map.set(row.date,{nums:numbers,payouts:valid?payouts:null});
     }
+    for(const [date,report] of secondArchive??[])map.set(date,retainArchivePayouts(report,map.get(date)));
     secondArchive=map;
     render();
    }).catch(()=>{}).finally(()=>{clearTimeout(timer);waiting=null;});
