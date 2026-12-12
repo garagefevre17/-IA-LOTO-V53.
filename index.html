@@ -2668,19 +2668,31 @@ function wireManualGrids(){
  $('manualGridImportPaste').addEventListener('click',()=>importBackup(()=>$('manualGridImportText').value));
  async function importGridLink(){
   const fragment=location.hash;
-  const prefix='#my-grids?grilles=';
-  if(!fragment.startsWith(prefix))return;
+  const prefix=['#my-grids?grilles=','#my-grids?ticket='].find(value=>fragment.startsWith(value));
+  if(!prefix)return;
   if(await window.LotoVault?.ready)return;
   if(location.hash!==fragment)return;
-  const imported=await importBackup(()=>{
+  const ticketLink=prefix==='#my-grids?ticket=';
+  const imported=await importBackup(async()=>{
    const encoded=fragment.slice(prefix.length);
    if(encoded.length>16000)throw Error('Le lien contient trop de données.');
-   const rows=JSON.parse(decodeURIComponent(encoded));
+   const content=decodeURIComponent(encoded);
+   if(ticketLink)return JSON.stringify(await lotoTicketBackupFromLink(content));
+   const rows=JSON.parse(content);
    if(!Array.isArray(rows))throw Error('Le lien doit contenir une liste de grilles.');
    return JSON.stringify(rows);
   });
   if(imported&&location.hash===fragment)history.replaceState(null,'','#my-grids');
-  if(location.hash===fragment||location.hash==='#my-grids')importStatus.scrollIntoView({block:'center'});
+  if(imported&&ticketLink){
+   const panel=$('ticketForm').closest('details.card');
+   panel.open=true;
+   const ticket=$('ticketList').querySelector('details');
+   if(ticket){
+    ticket.open=true;
+    ticket.querySelector('article details')?.setAttribute('open','');
+   }
+   $('ticketList').scrollIntoView({block:'start'});
+  }else if(location.hash===fragment||location.hash==='#my-grids')importStatus.scrollIntoView({block:'center'});
  }
  window.addEventListener('hashchange',importGridLink);
  document.addEventListener('DOMContentLoaded',importGridLink);
@@ -3873,6 +3885,24 @@ function wireGroupAudit(){
   b.value=toText(replacement);
   render();
  }));
+}
+
+async function lotoTicketBackupFromLink(content){
+ const [metadata,...lines]=content.split('~');
+ const [date,time,stake,second,seven,...rest]=metadata.split(',');
+ if(rest.length||!drawDate(date,'loto')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||
+    ![stake,second,seven].every(value=>/^\d+$/.test(value??''))||!lines.length||lines.length>100){
+  throw Error('Lien de ticket LOTO invalide.');
+ }
+ const grids=lines.map(line=>ticketGrid('loto',line.replaceAll(',',' ')));
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(content));
+ const id='lien-loto-'+Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+ const gains={main:null,code:null};
+ const optionStakes={};
+ if(Number(second)>0){gains.second=null;optionStakes.second=Number(second);}
+ if(Number(seven)>0){gains.seven=null;optionStakes.seven=Number(seven);}
+ return {format:'ia-loto-journaux-v3',manual:grids.map(grid=>({...grid,target:date})),automatic:[],
+  tickets:[{id,name:'LOTO '+date+' à '+time,game:'loto',date,stake:Number(stake),gains,optionStakes,grids}]};
 }
 
 function ticketSecondNumbers(text){
