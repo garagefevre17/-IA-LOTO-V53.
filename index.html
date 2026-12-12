@@ -455,6 +455,13 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <button class="btn alt" type="button" id="manualGridExport">Exporter les grilles et les tickets (JSON)</button>
  <label for="manualGridImport">Importer une sauvegarde JSON</label>
  <input id="manualGridImport" type="file" accept=".json,application/json">
+ <details>
+  <summary>Coller le contenu d’une sauvegarde JSON</summary>
+  <label for="manualGridImportText">Contenu JSON</label>
+  <textarea id="manualGridImportText" rows="4" spellcheck="false"></textarea>
+  <button class="btn alt" type="button" id="manualGridImportPaste">Importer le texte</button>
+ </details>
+ <p id="manualGridImportStatus" role="status"></p>
  <button class="btn alt" type="button" id="manualGridClear">Vider les grilles sauvegardées</button>
 </div>
 
@@ -2502,12 +2509,15 @@ function wireManualGrids(){
  $('manualGridExport').addEventListener('click',()=>report(()=>{
   exportFile('IA-LOTO-grilles.json',JSON.stringify({format:'ia-loto-journaux-v3',manual:readManualGrids(),automatic:readAutomaticGrids(),tickets:readTickets()}),'application/json');
  }));
- $('manualGridImport').addEventListener('change',event=>report(async()=>{
-  const file=event.target.files[0];
-  if(!file)return;
+ const importStatus=$('manualGridImportStatus');
+ async function importBackup(readText){
+  importStatus.textContent='Lecture de la sauvegarde…';
   try{
-   if(file.size>5_000_000)throw Error('La sauvegarde dépasse 5 Mo.');
-   const payload=JSON.parse(await file.text());
+   const content=await readText();
+   if(content.length>5_000_000)throw Error('La sauvegarde dépasse 5 Mo.');
+   let payload;
+   try{payload=JSON.parse(content.replace(/^\uFEFF/,''));}
+   catch{throw Error('Le contenu de la sauvegarde doit être du JSON valide.');}
    const restore=()=>{
     const result=prepareJournalImport(payload,readManualGrids(),Array.isArray(payload)?[]:readAutomaticGrids(),
      payload?.format==='ia-loto-journaux-v3'?readTickets():[]);
@@ -2518,14 +2528,27 @@ function wireManualGrids(){
     renderManualGrids(result.manual);
     if(result.automatic)window.dispatchEvent(new Event('loto-journal-restored'));
     if(result.tickets)window.dispatchEvent(new Event('loto-tickets-restored'));
-    status.textContent=result.manual.length+' grille(s) manuelle(s)'+
+    importStatus.textContent='Import terminé. '+result.manual.length+' grille(s) manuelle(s)'+
      (result.automatic?' et '+result.automatic.length+' automatique(s)':'')+
      (result.tickets?' · '+result.tickets.length+' ticket(s)':'')+' dans la sauvegarde locale.';
    };
    if(navigator.locks?.request)await navigator.locks.request(autoJournalKey,restore);
    else restore();
+  }catch(error){
+   importStatus.textContent='Import impossible. '+error.message;
+  }
+ }
+ $('manualGridImport').addEventListener('change',async event=>{
+  const file=event.target.files[0];
+  if(!file)return;
+  try{
+   await importBackup(()=>{
+    if(file.size>5_000_000)throw Error('La sauvegarde dépasse 5 Mo.');
+    return file.text();
+   });
   }finally{event.target.value='';}
- }));
+ });
+ $('manualGridImportPaste').addEventListener('click',()=>importBackup(()=>$('manualGridImportText').value));
  $('manualGridClear').addEventListener('click',()=>report(()=>{
   if(!window.confirm('Vider les grilles sauvegardées manuellement ?'))return;
   saveManualGrids([]);
