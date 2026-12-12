@@ -668,7 +668,7 @@ function loadTicketPayoutReports(reports){
    const main=parseRankPayouts(row.rates,false);
    if(main.size!==12)continue;
    const star=typeof row.starRates==='string'?parseStarReport(row.starRates):null;
-   ticketPayoutReports.set(row.date,{main,star});
+   ticketPayoutReports.set(row.date,{main,star:star??ticketPayoutReports.get(row.date)?.star??null});
   }catch{}
  }
  window.dispatchEvent(new Event('loto-payout-reports-updated'));
@@ -2444,7 +2444,7 @@ function renderManualGrids(rows,draw){
   if(!draw){
    if(row.target){
     li.append(row.target+' · '+(known?
-     intersections(row.numbers,known.nums)+' bon(s) numéro(s) · '+intersections(row.extras,known.extras)+' complément(s)':
+     intersections(row.numbers,known.nums)+' bon(s) numéro(s) · '+intersections(row.extras,known.extras)+(row.game==='euromillions'?' bonne(s) étoile(s)':' sur 1 au numéro Chance'):
      'Résultat en attente dans les archives'));
     if(known&&row.game==='euromillions'){
      const report=ticketPayoutReports.get(row.target);
@@ -3733,16 +3733,21 @@ function euroGridPayout(grid,draw,report){
 function euroTicketAssessment(ticket,draw,report){
  if(ticket.game!=='euromillions'||!draw||!report||!ticket.grids.length)return null;
  const starPlayed=Object.hasOwn(ticket.gains,'star');
+ const fullBaseStake=ticket.grids.length*250;
+ const starStake=ticket.optionStakes?.star??(ticket.stake-fullBaseStake);
+ const fullStarCoverage=starStake===ticket.grids.length*100&&ticket.stake===fullBaseStake+starStake;
  const rows=ticket.grids.map(grid=>{
   const payout=euroGridPayout(grid,draw,report);
-  return starPlayed?payout:{...payout,star:0};
+  return {...payout,star:!starPlayed||starStake===0?0:fullStarCoverage||payout.star===0?payout.star:null};
  });
  const subtotal=kind=>rows.some(row=>row[kind]===null)?null:rows.reduce((sum,row)=>sum+row[kind],0);
  const main=subtotal('main'),star=subtotal('star');
  const code=ticket.gains.code;
  const calculated=[ticket.gains.main??main,ticket.gains.star??star,code];
- const complete=ticket.stake===ticket.grids.length*(starPlayed?350:250)&&calculated.every(amount=>amount!=null);
- return {main,star,starPlayed,rows,total:ticket.gains.total??(complete?calculated.reduce((sum,amount)=>sum+amount,0):null)};
+ const complete=ticket.stake===fullBaseStake+(starPlayed?starStake:0)&&
+  (!starPlayed||(starStake>=0&&starStake%100===0&&starStake<=ticket.grids.length*100))&&
+  calculated.every(amount=>amount!=null);
+ return {main,star,starPlayed,mixedStarCoverage:starPlayed&&starStake>0&&!fullStarCoverage,rows,total:ticket.gains.total??(complete?calculated.reduce((sum,amount)=>sum+amount,0):null)};
 }
 
 function wireTickets(){
@@ -3859,6 +3864,7 @@ function wireTickets(){
       const amount=value=>value===null?'à vérifier':euroAmount(value/100);
       assessment.textContent='Sur les grilles saisies, selon les rapports FDJ · EuroMillions '+amount(computed.main)+
        (computed.starPlayed?' · Étoile+ '+amount(computed.star):'')+'.'+
+       (computed.mixedStarCoverage?' Option Étoile+ sur une partie du ticket. Les grilles avec option doivent être vérifiées sur le reçu FDJ.':'')+
        (gains.total==null&&gains.code==null?' My Million à vérifier.':'')+
        (computed.total!==null?' Total '+amount(computed.total)+' · Solde '+euroAmount((computed.total-ticket.stake)/100)+'.':'');
       card.append(heading,summary,amounts,assessment);
