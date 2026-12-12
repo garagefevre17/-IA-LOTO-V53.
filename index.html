@@ -188,8 +188,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <option value="refund">Récupération de la mise · jusqu’à 5 grilles</option>
   <option value="coverage">Couverture du lot</option>
   <option value="balanced">Équilibrée · parité, somme et entropie</option>
-  <option value="cold" disabled>Pondération des retards · analyser une archive FDJ</option>
-  <option value="hot" disabled>Pondération des fréquences · analyser une archive FDJ</option>
+  <option value="cold" disabled>Retards observés · expérimental</option>
+  <option value="hot" disabled>Fréquences observées · expérimental</option>
  </select>
  </div>
  </div>
@@ -1407,7 +1407,7 @@ function randomGrid(game){
  const archive=quickArchives.get(game);
  const historical=strategy==='cold'||strategy==='hot';
  if(historical&&!archive){
-  output.textContent='Importe un CSV FDJ de ce jeu dans Audit FDJ pour utiliser cette stratégie.';
+  output.textContent='L’archive FDJ est encore indisponible. Actualise les résultats ou importe un CSV dans Audit FDJ.';
   return;
  }
  const spread=strategy!=='jackpot'&&(optimizeRefund||$('quickCoverExtras').checked);
@@ -1640,6 +1640,13 @@ function randomGrid(game){
   riskPanel.append(proof,comparison);
  }
  riskPanel.append(odds,button,riskLink,status);
+ if(historical){
+  const source=document.createElement('p');
+  source.className='note';
+  source.textContent=archive.source+' · '+format.format(archive.count)+' tirages principaux, du '+archive.first.split('-').reverse().join('/')+' au '+
+   archive.cutoff.split('-').reverse().join('/')+' · Aucun avantage prédictif démontré.';
+  riskPanel.append(source);
+ }
  output.replaceChildren(title,riskPanel,list,matches,coverage,
   gridReceiptButton(game,$('quickStrategy').selectedOptions[0].textContent,grids.map(({numbers,extras},index)=>({numbers,extras,...lot.metrics[index]})),
    {strategy,candidates,...(bestThree?{threeMatchCoverage:bestThree,mainRankBreakdown:rankBreakdown,uniformThreeChance:uniformThree}:optimizeFive?{mainRankBreakdown:rankBreakdown}:{}),...(optimizeRefund?{payoutRates:refundText,refund:bestRisk.refund,baselineRefund:baselineRisk.refund}:
@@ -2912,6 +2919,40 @@ async function discreteUniformAudit(stats,sampleSize){
  return {distance:observed/(maximum*sampleSize*5),p:(1+asExtreme)/(repetitions+1)};
 }
 
+function officialQuickArchive(game){
+ const loto=game==='loto';
+ const draws=resultMaps[game];
+ if(!draws?.size)return null;
+ const firstDate=loto?'2008-10-06':'2016-09-27';
+ const rows=[...draws.values()].filter(row=>row.date>=firstDate)
+  .map(({date,nums,extras})=>({date,main:nums,extras}))
+  .sort((a,b)=>a.date.localeCompare(b.date));
+ if(!rows.length)return null;
+ return {game:loto?'LOTO':'EuroMillions',maximum:loto?49:50,extraMaximum:loto?10:12,
+  extraCount:loto?1:2,weekdays:loto?[1,3,6]:[2,5],rows};
+}
+
+function setQuickArchive(game,result,source,windowSize){
+ quickArchives.set(game,{
+  frequencies:result.main.stats.map(item=>item.hits),
+  gaps:result.main.stats.map(item=>item.gap??result.sample.length),
+  first:result.sample.at(-1).date,cutoff:result.sample[0].date,
+  count:result.sample.length,source,windowSize
+ });
+}
+
+function syncOfficialQuickArchives(){
+ for(const game of ['loto','euromillions']){
+  const previous=quickArchives.get(game);
+  if(previous?.source==='CSV importé')continue;
+  const archive=officialQuickArchive(game);
+  if(!archive)continue;
+  const windowSize=previous?.windowSize??0;
+  setQuickArchive(game,analyzeDrawArchive(archive,windowSize),'Archive FDJ du site',windowSize);
+ }
+ updateQuickStrategy();
+}
+
 async function showArchiveAudit(event,online=false){
  event.preventDefault();
  const button=$('archiveCsvRun'),onlineButton=$('archiveOnlineRun'),output=$('archiveCsvOutput');
@@ -2921,19 +2962,15 @@ async function showArchiveAudit(event,online=false){
  try{
   let archive;
   if(online){
-   const game=activeGame,loto=game==='loto';
-   const draws=resultMaps[game];
-   if(!draws?.size)throw Error('Archive du site indisponible. Actualise les tirages dans le Générateur ou importe un CSV FDJ.');
-   const rows=[...draws.values()].map(({date,nums,extras})=>({date,main:nums,extras}))
-    .sort((a,b)=>a.date.localeCompare(b.date));
-   archive={game:loto?'LOTO':'EuroMillions',maximum:loto?49:50,extraMaximum:loto?10:12,
-    extraCount:loto?1:2,weekdays:loto?[1,3,6]:[2,5],rows};
+   archive=officialQuickArchive(activeGame);
+   if(!archive)throw Error('Archive du site indisponible. Actualise les tirages ou importe un CSV FDJ.');
   }else{
    const file=$('archiveCsvFile').files[0];
    if(!file||file.size>8_000_000)throw Error('Choisis un CSV décompressé de 8 Mo maximum.');
    archive=parseDrawArchive(await file.text());
   }
-  const result=analyzeDrawArchive(archive,Number($('archiveCsvWindow').value));
+  const windowSize=Number($('archiveCsvWindow').value);
+  const result=analyzeDrawArchive(archive,windowSize);
   const summary=document.createElement('p');
   summary.textContent=archive.game+(online?' · Archive FDJ du site':' · CSV importé')+' · '+result.sample.length+' tirages, du '+result.sample.at(-1).date+
    ' au '+result.sample[0].date+' · '+result.missing+' date(s) ordinaire(s) absente(s) dans la période.';
@@ -2969,14 +3006,8 @@ async function showArchiveAudit(event,online=false){
    details.append(title,grid);
    return details;
   }
-  quickArchives.set(archive.extraCount===1?'loto':'euromillions',{
-   frequencies:result.main.stats.map(item=>item.hits),
-   gaps:result.main.stats.map(item=>item.gap??result.sample.length),
-   cutoff:result.sample[0].date
-  });
+  setQuickArchive(archive.extraCount===1?'loto':'euromillions',result,online?'Archive FDJ du site':'CSV importé',windowSize);
   updateQuickStrategy();
-  $('quickArchiveStatus').textContent='Fréquences et retards disponibles pour : '+[...quickArchives.keys()]
-   .map(game=>game==='loto'?'LOTO':'EuroMillions').join(', ')+'. Archives conservées pendant cette session.';
   const pairs=Array.from({length:archive.maximum+1},()=>new Uint32Array(archive.maximum+1));
   for(const {main} of result.sample){
    for(let i=0;i<main.length;i++){
@@ -4572,6 +4603,7 @@ window.addEventListener('loto-second-results-updated',()=>{
  if(lookupGame.value==='loto-second-tirage')refreshDrawLookup();
 });
 window.addEventListener('loto-results-updated',()=>refreshDrawLookup());
+window.addEventListener('loto-results-updated',syncOfficialQuickArchives);
 refreshDrawLookup();
 
 function tabFromHash(){
@@ -4677,7 +4709,12 @@ document.querySelectorAll('[data-game]').forEach(button=>button.addEventListener
 $('quickStrategy').addEventListener('change',updateQuickStrategy);
 function updateQuickStrategy(){
  const field=$('quickStrategy');
- const history=quickArchives.has(activeGame);
+ const source=quickArchives.get(activeGame);
+ const history=Boolean(source);
+ $('quickArchiveStatus').textContent=source?
+  source.source+' · '+source.count.toLocaleString('fr-FR')+' tirages principaux, du '+
+   source.first.split('-').reverse().join('/')+' au '+source.cutoff.split('-').reverse().join('/')+'.':
+  'Les modes historiques seront disponibles au chargement de l’archive FDJ.';
  for(const option of field.options){
   if(option.value==='cold'||option.value==='hot')option.disabled=!history;
  }
@@ -4692,6 +4729,8 @@ function updateQuickStrategy(){
   'Maximise la couverture de trois bons numéros sur une même grille. Optimum prouvé jusqu’à 10 grilles pour les deux jeux. Au-delà, il limite les recoupements entre grilles et affiche la couverture exacte du lot.':five?
   'Chaque grille couvre une combinaison principale différente. La probabilité exacte est le nombre de grilles divisé par le nombre de combinaisons possibles. Aucun avantage prédictif.':
   two?'Compare la couverture exacte de plusieurs répartitions pour obtenir au moins deux bons numéros principaux sur une même grille, avec le même nombre de grilles.':
+  field.value==='cold'||field.value==='hot'?
+  'Ce mode utilise les fréquences ou les écarts observés dans la période indiquée. Aucun avantage prédictif n’a été démontré.':
   'L’indice de 0 à 100 pénalise les dates, les terminaisons 3 et 7, les multiples de 5 et de 10, les suites, les motifs du bulletin et les numéros du dernier résultat disponible. Les répétitions de ces motifs sur une même grille accentuent la pénalité. Les poids sont des hypothèses et ne changent pas les chances au tirage.';
 }
 updateQuickStrategy();
