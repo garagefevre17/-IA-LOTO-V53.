@@ -1293,6 +1293,15 @@ function lowOverlapGrids(numbers,count){
  return grids.map(grid=>grid.sort((a,b)=>a-b));
 }
 
+function spreadEuroStars(pairs,count,take){
+ const stars=take(Array.from({length:12},(_,i)=>i+1),12);
+ const initial=Array.from({length:Math.min(count,6)},(_,i)=>
+  [stars[2*i],stars[2*i+1]].sort((a,b)=>a-b));
+ if(count<=6)return initial;
+ const used=new Set(initial.map(pair=>pair.join(',')));
+ return [...initial,...take(pairs.filter(pair=>!used.has(pair.join(','))),count-6)];
+}
+
 function randomGrid(game){
  const loto=game==='loto';
  const max=loto?49:50, extraMax=loto?10:12, extraCount=loto?1:2;
@@ -1352,7 +1361,9 @@ function randomGrid(game){
   return picked.sort((a,b)=>a-b);
  }
  function buildLot(pattern,mainPlan){
-  const planned=(pattern?pattern.extras===0:spread)?take(possibleExtras.slice(),Math.min(count,possibleExtras.length)):[];
+  const spreadLot=pattern?pattern.extras===0:spread;
+  const planned=!spreadLot?[]:!loto&&!optimizeRefund?spreadEuroStars(possibleExtras,count,take):
+   take(possibleExtras.slice(),Math.min(count,possibleExtras.length));
   const sharedExtras=pattern?.extras===1?sample(extraMax,extraCount):null;
   const sharedNumbers=pattern?sample(max,pattern.shared):[];
   const freeNumbers=pattern?Array.from({length:max},(_,i)=>i+1).filter(n=>!sharedNumbers.includes(n)):[];
