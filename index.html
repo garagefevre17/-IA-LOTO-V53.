@@ -168,6 +168,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <div>
  <label class="label" for="quickStrategy">Stratégie de sélection</label>
  <select id="quickStrategy" aria-describedby="quickStrategyNote">
+  <option value="two">Au moins 2 bons numéros sur une grille</option>
   <option value="three">Au moins 3 bons numéros sur une grille</option>
   <option value="five" selected>5 bons numéros principaux sur une grille</option>
   <option value="antishare">Anti-partage · dates et motifs courants</option>
@@ -517,14 +518,14 @@ function lnGamma(z){const p=[.99999999999980993,676.5203681218851,-1259.13921672
 function gammaQ(a,x){if(x<=0)return 1;const gl=lnGamma(a),eps=1e-12;if(x<a+1){let term=1/a,sum=term,ap=a;for(let k=1;k<1000;k++){ap++;term*=x/ap;sum+=term;if(Math.abs(term)<Math.abs(sum)*eps)break}return Math.min(1,Math.max(0,1-sum*Math.exp(-x+a*Math.log(x)-gl)))}let b=x+1-a,c=1e300,d=1/b,h=d;for(let k=1;k<1000;k++){let an=-k*(k-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;let del=d*c;h*=del;if(Math.abs(del-1)<eps)break}return Math.min(1,Math.max(0,h*Math.exp(-x+a*Math.log(x)-gl)))}
 function chiSquareP(stat,df){return gammaQ(df/2,stat/2)}
 function intersections(a,b){let s=new Set(b);return a.reduce((n,x)=>n+(s.has(x)?1:0),0)}
-function mainMatchOdds(max, grids, extraKeys, loto){
+function mainMatchOdds(max, grids, extraKeys, loto, includePaid=true){
  // At most 20 grids, so each distinct EuroMillions star pair fits in one bit.
  const extraMasks=new Uint32Array(max+1);
  const distinctExtras=new Map();
  for(let i=0;i<grids.length;i++){
   const key=extraKeys[i];
   if(!distinctExtras.has(key))distinctExtras.set(key,distinctExtras.size);
-  if(!loto){
+  if(!loto&&includePaid){
    const bit=1<<distinctExtras.get(key);
    for(const n of grids[i])extraMasks[n]|=bit;
   }
@@ -560,7 +561,7 @@ function mainMatchOdds(max, grids, extraKeys, loto){
     const rowC=adjacency[c];
     for(let d=c+1;d<max;d++){
      if(rowA[d]||rowB[d]||rowC[d])continue;
-     if(loto){
+     if(loto||!includePaid){
       // Count all admissible last numbers at once in the two 32-bit words.
       const blockedLow=pairLow[a]|pairLow[b]|pairLow[c]|pairLow[d];
       const blockedHigh=pairHigh[a]|pairHigh[b]|pairHigh[c]|pairHigh[d];
@@ -587,7 +588,7 @@ function mainMatchOdds(max, grids, extraKeys, loto){
  const withPair=total-withoutPair;
  const winningExtraOutcomes=loto?withoutPair*distinctExtras.size:starPairWins;
  return {covered:covered.size,one:1-noSingle,two:withPair/total,
-  paid:(withPair*extraOutcomes+winningExtraOutcomes)/(total*extraOutcomes)};
+  paid:includePaid?(withPair*extraOutcomes+winningExtraOutcomes)/(total*extraOutcomes):null};
 }
 const quickArchives=new Map();
 const jackpotDenominator={
@@ -1306,13 +1307,13 @@ function threeMatchOverlap(costs,grids){
  return collisions;
 }
 
-function lowOverlapGrids(numbers,count){
+function lowOverlapGrids(numbers,count,offsets=[0,1,2,3,4]){
  // Two partitions of a 10 × 5 matrix. A row and a shifted row can meet
  // in at most one cell because their five column offsets are distinct.
  const width=5,rows=10;
  const first=Array.from({length:rows},(_,row)=>numbers.slice(row*width,row*width+width));
  const second=Array.from({length:count-rows},(_,row)=>Array.from({length:width},(_,col)=>
-  numbers[((row+col)%rows)*width+col]).filter(Boolean));
+  numbers[((row+offsets[col])%rows)*width+col]).filter(Boolean));
  const grids=[...first,...second];
  if(numbers.length<50){
   const replacements=new Set();
@@ -1361,6 +1362,7 @@ function randomGrid(game){
  const strategy=$('quickStrategy').value;
  const optimizeRefund=strategy==='refund';
  const optimizeThree=strategy==='three';
+ const optimizeTwo=strategy==='two';
  const optimizeFive=strategy==='five';
  if(optimizeRefund&&count>exactRiskGridLimit){
   output.textContent='Choisis entre 1 et 5 grilles pour comparer exactement la récupération de la mise.';
@@ -1387,7 +1389,7 @@ function randomGrid(game){
   if(loto)possibleExtras.push([first]);
   else for(let second=first+1;second<=extraMax;second++)possibleExtras.push([first,second]);
  }
- const spreadMain=strategy!=='jackpot'&&(optimizeRefund||optimizeThree||$('quickCoverMain').checked);
+ const spreadMain=strategy!=='jackpot'&&(optimizeRefund||optimizeThree||optimizeTwo||$('quickCoverMain').checked);
  function spreadNumbers(usage){
   const buckets=Array.from({length:count+1},()=>[]);
   for(let n=1;n<=max;n++)buckets[usage[n]].push(n);
@@ -1440,10 +1442,20 @@ function randomGrid(game){
  }
  const toGrids=lot=>lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
  const limit=Number($('quickSearchDepth').value);
- const plan=(optimizeThree||(optimizeFive&&spreadMain))&&count>10?lowOverlapGrids(take(Array.from({length:max},(_,i)=>i+1),max),count):null;
- const candidates=optimizeThree?(count<=10||plan?1:12):optimizeRefund?(count===1?1:13):optimizeFive||strategy==='coverage'||strategy==='jackpot'||![4,32,128].includes(limit)?1:limit;
- let lot=buildLot(null,plan),bestRisk,baselineRisk,bestThree;
- if(optimizeThree){
+ const plan=(optimizeThree||optimizeTwo||(optimizeFive&&spreadMain))&&count>10?lowOverlapGrids(take(Array.from({length:max},(_,i)=>i+1),max),count):null;
+ const candidates=optimizeTwo?(5*count<=max?1:6):optimizeThree?(count<=10||plan?1:12):optimizeRefund?(count===1?1:13):optimizeFive||strategy==='coverage'||strategy==='jackpot'||![4,32,128].includes(limit)?1:limit;
+ let lot=buildLot(null,plan),bestRisk,baselineRisk,bestThree,baselineTwo;
+ if(optimizeTwo){
+  let best=baselineTwo=mainMatchOdds(max,lot.mainGrids,lot.extraKeys,loto,false).two;
+  const layouts=[[0,1,3,6,8],[0,2,4,6,8],[0,1,2,5,7]];
+  for(let i=1;i<candidates;i++){
+   const alternative=count>10&&layouts[i-1]?
+    lowOverlapGrids(take(Array.from({length:max},(_,j)=>j+1),max),count,layouts[i-1]):null;
+   const candidate=buildLot(null,alternative);
+   const chance=mainMatchOdds(max,candidate.mainGrids,candidate.extraKeys,loto,false).two;
+   if(chance>best){lot=candidate;best=chance;}
+  }
+ }else if(optimizeThree){
   if(candidates===1){
    bestThree=threeMatchCoverage(max,lot.mainGrids);
   }else{
@@ -1570,6 +1582,13 @@ function randomGrid(game){
  riskLink.textContent='Barème et simulation détaillée';
  riskLink.addEventListener('click',selectLot);
  riskPanel.append(metrics,mainProof,outcomes);
+ if(optimizeTwo){
+  const comparison=document.createElement('p');
+  comparison.className='note';
+  comparison.textContent='Au moins 2 bons numéros principaux sur la même grille, à mise égale · Lot de départ '+
+   percent.format(baselineTwo)+' · Lot retenu '+percent.format(main.two)+'.';
+  riskPanel.append(comparison);
+ }
  if(bestThree){
   const proof=document.createElement('p');
   proof.className='note';
@@ -4322,15 +4341,16 @@ function updateQuickStrategy(){
   if(option.value==='cold'||option.value==='hot')option.disabled=!history;
  }
  if(field.selectedOptions[0]?.disabled)field.value='antishare';
- const jackpot=field.value==='jackpot',refund=field.value==='refund',three=field.value==='three',five=field.value==='five';
- $('quickSearchDepth').disabled=jackpot||refund||three||five||field.value==='coverage';
- $('quickCoverMain').disabled=jackpot||refund||three;
+ const jackpot=field.value==='jackpot',refund=field.value==='refund',three=field.value==='three',five=field.value==='five',two=field.value==='two';
+ $('quickSearchDepth').disabled=jackpot||refund||three||five||two||field.value==='coverage';
+ $('quickCoverMain').disabled=jackpot||refund||three||two;
  $('quickCoverExtras').disabled=jackpot||refund;
  $('quickStrategyNote').textContent=jackpot?
   'Chaque combinaison complète est tirée au hasard avec la même probabilité. Les doublons sont écartés dans le lot. Aucun avantage prédictif.':refund?
   'Compare jusqu’à 13 lots de 1 à 5 grilles au même prix selon le barème utilisé dans Monte-Carlo. Le calcul du remboursement exclut le jackpot, les codes et les options.':three?
   'Maximise la couverture de trois bons numéros sur une même grille. Optimum prouvé jusqu’à 10 grilles pour les deux jeux. Au-delà, il limite les recoupements entre grilles et affiche la couverture exacte du lot.':five?
   'Chaque grille couvre une combinaison principale différente. La probabilité exacte est le nombre de grilles divisé par le nombre de combinaisons possibles. Aucun avantage prédictif.':
+  two?'Compare la couverture exacte de plusieurs répartitions pour obtenir au moins deux bons numéros principaux sur une même grille, avec le même nombre de grilles.':
   'L’indice de 0 à 100 pénalise les dates, les terminaisons 3 et 7, les multiples de 5 et de 10, les suites, les motifs du bulletin et les numéros du dernier résultat disponible. Les répétitions de ces motifs sur une même grille accentuent la pénalité. Les poids sont des hypothèses et ne changent pas les chances au tirage.';
 }
 updateQuickStrategy();
