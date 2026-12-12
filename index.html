@@ -1179,9 +1179,12 @@ function renderBalls(container,game,numbers,extras,bases=[],draw){
 function threeMatchCoverage(max,grids){
  const total=combinationsCount(max,5);
  const single=10*combinationsCount(max-5,2)+5*(max-5)+1;
- // If the pool is too small for disjoint grids, at least one pair shares
- // a number. Such a pair has at least 36 common successful draws.
- const bound=Math.min(total,grids.length*single-(5*grids.length>max?36:0));
+ // With pairwise overlaps of at most one, every repeated placement costs
+ // at least 36 distinct duplicate outcomes. With larger overlaps, the
+ // worst overlapping pair alone gives a separate lower bound on duplicates.
+ const linearLoss=36*Math.max(0,5*grids.length-max);
+ const nonlinearLoss=linearLoss?Math.min(...threeMatchPairCosts(max).slice(2)):0;
+ const bound=Math.min(total,grids.length*single-Math.min(linearLoss,nonlinearLoss));
  if(new Set(grids.flat()).size===5*grids.length)return {covered:bound,bound,total};
  // With at most one shared number per pair, three grids cannot each match
  // three numbers in the same five-number draw. Each intersecting pair
@@ -1235,9 +1238,10 @@ function mainRankBreakdown(max,grids){
  return {four:four.size,five:five.size,total:combinationsCount(max,5)};
 }
 
-function uniformThreeChance(game,max,count){
+function uniformMainChance(game,max,count,minimum){
  const total=jackpotDenominator[game];
- const successful=(10*combinationsCount(max-5,2)+5*(max-5)+1)*(game==='loto'?10:66);
+ const perGrid=1+Number(minimum<=4)*5*(max-5)+Number(minimum<=3)*10*combinationsCount(max-5,2);
+ const successful=perGrid*(game==='loto'?10:66);
  let noHit=1;
  for(let index=0;index<count;index++)noHit*=1-successful/(total-index);
  return 1-noHit;
@@ -1462,7 +1466,7 @@ function randomGrid(game){
   '.';
  const grids=toGrids(lot);
  const rankBreakdown=bestThree?mainRankBreakdown(max,lot.mainGrids):null;
- const uniformThree=bestThree?uniformThreeChance(game,max,grids.length):null;
+ const uniformThree=bestThree?uniformMainChance(game,max,grids.length,3):null;
  odds.textContent=jackpotSummary(game,grids);
  odds.className='note';
  const riskPanel=document.createElement('section');
@@ -1483,7 +1487,7 @@ function randomGrid(game){
  if(bestThree){
   metric('Au moins 3 bons numéros sur une grille',percent.format(bestThree.covered/bestThree.total));
   metric('Au moins 4 bons numéros sur une grille',percent.format(rankBreakdown.four/rankBreakdown.total));
-  metric('Les 5 numéros principaux sur une grille',percent.format(rankBreakdown.five/rankBreakdown.total));
+  metric('Les 5 numéros principaux sur une grille',new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:4}).format(rankBreakdown.five/rankBreakdown.total));
  }
  const refund=metric('Mise récupérée','—');
  const net=metric('Résultat net moyen','—');
@@ -1528,8 +1532,14 @@ function randomGrid(game){
      .format(100*(bestThree.bound-bestThree.covered)/bestThree.total)+' point(s).';
   const comparison=document.createElement('p');
   comparison.className='note';
-  comparison.textContent='Au moins 3 bons numéros avec '+grids.length+' grilles aléatoires distinctes : '+
-   percent.format(uniformThree)+' au même coût. Les taux ci-dessus concernent les numéros principaux.';
+  const uniformRates=[uniformThree,...[4,5].map(rank=>uniformMainChance(game,max,grids.length,rank))];
+  const formatRare=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:4});
+  comparison.textContent='À mise égale, avec '+grids.length+' grilles aléatoires distinctes · 3 ou plus : '+
+   percent.format(uniformRates[0])+' · 4 ou plus : '+formatRare.format(uniformRates[1])+
+   ' · 5 : '+formatRare.format(uniformRates[2])+'.';
+  if(rankBreakdown.four===grids.length*(1+5*(max-5))&&rankBreakdown.five===grids.length){
+   comparison.append(' Le lot atteint aussi le maximum de couverture pour 4 et 5 numéros principaux.');
+  }
   riskPanel.append(proof,comparison);
  }
  riskPanel.append(odds,button,riskLink,status);
