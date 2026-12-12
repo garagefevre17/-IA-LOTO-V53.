@@ -38,6 +38,9 @@ const LotoSimulation=(()=>{
    return value%bound;
   }
   const distribution=new Map();
+  // Small, common returns use direct indexing. Keep rare large payouts in the map.
+  const denseGains=withPayouts&&rankPayout.every(value=>Number.isSafeInteger(value)&&value>=0)
+   ? new Uint32Array(8192):null;
   let atLeastThree=0,paid=0,jackpots=0,returned=0,recovered=0,profitable=0;
   for(let trial=0;trial<trials;trial++){
    if(trial%4096===0){
@@ -76,7 +79,13 @@ const LotoSimulation=(()=>{
     returned+=gain;
     recovered+=Number(gain>=stake);
     profitable+=Number(gain>stake);
-    distribution.set(gain,(distribution.get(gain)??0)+1);
+    if(denseGains&&gain<denseGains.length)denseGains[gain]++;
+    else distribution.set(gain,(distribution.get(gain)??0)+1);
+   }
+  }
+  if(denseGains){
+   for(let gain=0;gain<denseGains.length;gain++){
+    if(denseGains[gain])distribution.set(gain,denseGains[gain]);
    }
   }
   return {distribution,atLeastThree,paid,jackpots,returned,recovered,profitable};
