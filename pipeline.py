@@ -496,6 +496,105 @@ def fetch_recent_euromillions(expected, now):
     return result, source
 
 
+LOTO_RESULTS_PAGE = 'https://www.fdj.fr/jeux-de-tirage/loto/resultats'
+
+
+def loto_live_payouts(shares, second=False):
+    ranks = ['5', '4', '3', '2'] if second else [
+        '5:1', '5:0', '4:1', '4:0', '3:1', '3:0', '2:1', '2:0', '0/1:1']
+    amounts = {}
+    if not isinstance(shares, list):
+        return {}
+    for entry in shares:
+        if not isinstance(entry, dict):
+            return {}
+        rank = entry.get('divisionId')
+        if type(rank) is not int or rank < 1:
+            return {}
+        if rank > len(ranks):
+            continue
+        key = ranks[rank - 1]
+        ball_count = entry.get('number')
+        position = ball_count if second else f"{ball_count}:{entry.get('chance', '0')}"
+        if position != key or entry.get('winsetId') != int(second) or key in amounts:
+            return {}
+        amount = payout_cents(str(entry.get('amount', '')))
+        if amount is None:
+            return {}
+        amounts[key] = amount
+    if len(amounts) != len(ranks):
+        return {}
+    if not second:
+        amounts['0:1'] = amounts['1:1'] = amounts.pop('0/1:1')
+        jackpot = next(entry for entry in shares if entry['divisionId'] == 1)
+        if type(jackpot.get('winners')) is not int or jackpot['winners'] <= 0:
+            amounts.pop('5:1')
+    return {'payouts': amounts}
+
+
+def latest_loto_results(payload, expected, now):
+    page = payload.decode('utf-8').replace(r'\"', '"')
+    decoder = json.JSONDecoder()
+    results = {}
+    for match in re.finditer(r'\{"id":"[^"]+","gameName":"loto","date":"'
+                             + re.escape(expected) + r'T', page):
+        try:
+            draw, _ = decoder.raw_decode(page, match.start())
+            published = datetime.fromisoformat(draw['date'])
+            day = published.astimezone(PARIS)
+            if (published.tzinfo is None or published > now or day.date().isoformat() != expected
+                    or day.weekday() not in CONFIG['loto']['weekdays']
+                    or draw.get('gameExternalId') != 'draw-13' or draw.get('lotoType') != 'loto'):
+                continue
+            numbers = sorted(int(n) for n in draw['numbers'])
+            extras = [int(n) for n in draw['complementariesNumbers']]
+            if len(set(numbers)) != 5 or len(numbers) != 5 or not all(1 <= n <= 49 for n in numbers):
+                continue
+            if len(extras) != 1 or not 1 <= extras[0] <= 10:
+                continue
+        except (ValueError, KeyError, TypeError):
+            continue
+        shares = draw.get('shares')
+        if not isinstance(shares, list):
+            shares = []
+        main = {'date': expected, 'nums': numbers, 'extras': extras,
+                **loto_live_payouts(shares[0] if shares else None)}
+        results['loto'] = merge_draw_rows(results.get('loto'), main)
+        options = draw.get('options')
+        try:
+            second = sorted(int(n) for n in options.get('numbers', [])) if isinstance(options, dict) else []
+        except (ValueError, TypeError):
+            continue
+        if len(set(second)) == len(second) == 5 and all(1 <= n <= 49 for n in second):
+            row = {'date': expected, 'nums': second,
+                   **loto_live_payouts(shares[1] if len(shares) > 1 else None, second=True)}
+            results['loto-second-tirage'] = merge_draw_rows(results.get('loto-second-tirage'), row)
+    return results
+
+
+def collect_live_loto(now=None):
+    now = (now or datetime.now(PARIS)).astimezone(PARIS)
+    if now.weekday() not in CONFIG['loto']['weekdays'] or (now.hour, now.minute) < (20, 45):
+        return {'status': 'outside_window'}
+    expected = now.date().isoformat()
+    payload = get(LOTO_RESULTS_PAGE)
+    results = latest_loto_results(payload, expected, now)
+    source = {'url': LOTO_RESULTS_PAGE, 'html_sha256': hashlib.sha256(payload).hexdigest(),
+              'draw_date': expected, 'parsed_rows': 1}
+    updates = {}
+    for game, row in results.items():
+        path = DATA_DIR / (game + '.json')
+        previous = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'draws': []}
+        old = next((item for item in previous['draws'] if item['date'] == expected), None)
+        merged = merge_draw_rows(old, row)
+        if merged != old:
+            updates[game] = merged
+    for game, row in updates.items():
+        save_history(game, [row], [source])
+    return {'date': expected, 'published': list(updates),
+            'reports': {game: 'payouts' in row for game, row in results.items()}}
+
+
 def collect_results(now=None, include_jackpots=False, include_recent_results=False):
     """Refresh official histories even if prospective certification is unavailable."""
     now = (now or datetime.now(PARIS)).astimezone(PARIS)
@@ -746,10 +845,16 @@ def main():
     ap.add_argument('--date', help='date de simulation (YYYY-MM-DD), test local seulement')
     ap.add_argument('--check', action='store_true', help='Code retour non-zéro en cas de blocage')
     ap.add_argument('--results-only', action='store_true', help='Actualiser uniquement les résultats FDJ')
+    ap.add_argument('--loto-live-only', action='store_true', help='Actualiser le LOTO depuis la page de résultats FDJ')
     args = ap.parse_args()
     if args.date and os.getenv('GITHUB_ACTIONS'):
         raise SystemExit('Interdit de simuler une date dans GitHub Actions')
     today = date.fromisoformat(args.date) if args.date else None
+    if args.loto_live_only:
+        if args.date:
+            ap.error('--loto-live-only utilise la date réelle')
+        print(json.dumps(collect_live_loto(), ensure_ascii=False))
+        return
     if args.results_only:
         if args.date:
             ap.error('--results-only utilise la date réelle')
