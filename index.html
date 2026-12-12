@@ -304,6 +304,22 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   </form>
   <div id="groupOutput" class="status" role="status">Génère ou calcule un lot pour commencer.</div>
  </div>
+ <div class="card">
+  <h2>Audit des grilles du groupe</h2>
+  <form id="groupAudit">
+   <label for="groupAuditGame">Jeu</label>
+   <select id="groupAuditGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
+   <label for="groupAuditA">Lot A</label>
+   <textarea id="groupAuditA" rows="4" placeholder="1 12 23 34 45 + 6" required></textarea>
+   <p class="note">Une grille par ligne, jusqu’à 20. Écris les 5 numéros puis le numéro Chance ou les 2 étoiles après le signe +.</p>
+   <button id="groupAuditLoad" type="button" class="btn alt">Utiliser le lot généré</button>
+   <label for="groupAuditB">Lot B à comparer (facultatif)</label>
+   <textarea id="groupAuditB" rows="4"></textarea>
+   <button id="groupAuditPropose" type="button" class="btn alt">Proposer des remplacements dans le lot B</button>
+   <button type="submit" class="btn">Auditer les lots</button>
+  </form>
+  <div id="groupAuditOutput" class="status" role="status"></div>
+ </div>
 </section>
 <section class="page" id="p-tools" aria-label="Audit et simulation" hidden>
  <section id="p-audit"><div class="card">
@@ -3753,6 +3769,112 @@ function ticketGrid(game,text){
  return validateManualGrid({game,numbers:values.slice(0,5),extras:values.slice(5)});
 }
 
+function parseGroupAuditLot(game,text){
+ const lines=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ if(lines.length<1||lines.length>20)throw Error('Saisis entre 1 et 20 grilles par lot.');
+ return lines.map((line,i)=>{
+  try{return ticketGrid(game,line);}
+  catch(error){throw Error('Grille '+(i+1)+' : '+error.message);}
+ });
+}
+
+function auditGroupLot(game,grids){
+ const loto=game==='loto',max=loto?49:50;
+ const numbers=grids.map(grid=>grid.numbers),extras=grids.map(grid=>grid.extras.join(','));
+ const mainSeen=new Map(),fullSeen=new Map(),repeats=[];
+ for(const [i,grid] of numbers.entries()){
+  const main=grid.join(','),full=main+'|'+extras[i];
+  if(mainSeen.has(main)){
+   const exact=fullSeen.has(full);
+   repeats.push({line:i+1,previous:exact?fullSeen.get(full):mainSeen.get(main),exact});
+  }else mainSeen.set(main,i+1);
+  if(!fullSeen.has(full))fullSeen.set(full,i+1);
+ }
+ const two=mainMatchOdds(max,numbers,extras,loto,false).two;
+ const three=threeMatchCoverage(max,numbers);
+ const higher=mainRankBreakdown(max,numbers);
+ return {main:mainSeen.size,full:fullSeen.size,repeats,
+  chances:[two,three.covered/three.total,higher.four/higher.total,higher.five/higher.total,fullSeen.size/jackpotDenominator[game]]};
+}
+
+function wireGroupAudit(){
+ const form=$('groupAudit'),game=$('groupAuditGame'),a=$('groupAuditA'),b=$('groupAuditB'),output=$('groupAuditOutput');
+ const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:5});
+ const toText=grids=>grids.map(grid=>grid.numbers.join(' ')+' + '+grid.extras.join(' ')).join('\n');
+ function render(){
+  const first=parseGroupAuditLot(game.value,a.value);
+  const second=b.value.trim()?parseGroupAuditLot(game.value,b.value):null;
+  if(second&&first.length!==second.length)throw Error('Les deux lots doivent contenir le même nombre de grilles.');
+  const audit=auditGroupLot(game.value,first);
+  const headers=['Au moins 2 bons numéros','Au moins 3 bons numéros','Au moins 4 bons numéros','Les 5 numéros principaux','Jackpot'];
+  const comparison=second?auditGroupLot(game.value,second):null;
+  output.replaceChildren();
+  const status=document.createElement('p');
+  status.textContent=first.length+' grille(s) par lot · Probabilités exactes sous tirage uniforme. Les bons numéros sont comptés sur une même grille.';
+  const metrics=document.createElement('dl');
+  for(const [i,label] of headers.entries()){
+   const term=document.createElement('dt'),data=document.createElement('dd');
+   term.textContent=label;
+   data.textContent='Lot A '+percent.format(audit.chances[i])+
+    (comparison?' · Lot B '+percent.format(comparison.chances[i]):'');
+   metrics.append(term,data);
+  }
+  output.append(status,metrics);
+  for(const [label,result] of [['Lot A',audit],['Lot B',comparison]]){
+   if(!result)continue;
+   const note=document.createElement('p');
+   note.textContent=label+' · '+result.main+' combinaisons principales distinctes · '+result.full+' combinaisons complètes distinctes.';
+   output.append(note);
+   if(!result.repeats.length)continue;
+   const duplicates=document.createElement('ul');
+   for(const {line,previous,exact} of result.repeats){
+    const row=document.createElement('li');
+    row.textContent='Grille '+line+' · '+(exact?'identique à la grille ':'mêmes numéros principaux que la grille ')+previous+'.';
+    duplicates.append(row);
+   }
+   output.append(duplicates);
+  }
+ }
+ function report(action){
+  try{action();}catch(error){output.textContent=error.message;}
+ }
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  report(render);
+ });
+ form.addEventListener('input',()=>output.replaceChildren());
+ $('groupAuditLoad').addEventListener('click',()=>report(()=>{
+  const grids=groupLot?.grids??simulationLot;
+  if(!grids.length)throw Error('Génère d’abord un lot dans le générateur, le réducteur ou le jeu en groupe.');
+  if(grids.length>20)throw Error('L’audit accepte jusqu’à 20 grilles par lot.');
+  game.value=grids[0].game;
+  a.value=toText(grids);
+  b.value='';
+  render();
+ }));
+ $('groupAuditPropose').addEventListener('click',()=>report(()=>{
+  const grids=parseGroupAuditLot(game.value,a.value);
+  const used=new Set(grids.map(grid=>grid.numbers.join(',')));
+  const kept=new Set();
+  const max=game.value==='loto'?49:50;
+  const pool=Array.from({length:max},(_,i)=>i+1);
+  const sample=cryptographicSample();
+  const replacement=grids.map(grid=>{
+   const original=grid.numbers.join(',');
+   if(!kept.has(original)){kept.add(original);return grid;}
+   let numbers,key;
+   do{
+    numbers=sample(pool.slice(),5).sort((a,b)=>a-b);
+    key=numbers.join(',');
+   }while(used.has(key));
+   used.add(key);
+   return {...grid,numbers};
+  });
+  b.value=toText(replacement);
+  render();
+ }));
+}
+
 function ticketSecondNumbers(text){
  return ticketGrid('loto',text+' + 1').numbers;
 }
@@ -4437,6 +4559,7 @@ $('archiveCsvForm').addEventListener('submit',showArchiveAudit);
 $('archiveOnlineRun').addEventListener('click',event=>showArchiveAudit(event,true));
 wireManualGrids();
 wireTickets();
+wireGroupAudit();
 renderProspective();
 for(const [game,config] of Object.entries(fixedProtocols)){
  $(config.button).addEventListener('click',()=>refreshFixedProtocol(game,true));
