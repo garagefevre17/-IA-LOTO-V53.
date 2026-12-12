@@ -4007,17 +4007,20 @@ function euroTicketAssessment(ticket,draw,report){
 }
 
 function lotoMainTicketEstimate(ticket,official,baseStake){
+ if(ticket.game!=='loto'||!official||!ticket.grids.length||baseStake!==ticket.grids.length*220)return null;
+ const report=official.payouts;
  const reference=payoutReferences.loto;
- if(ticket.game!=='loto'||!official||!ticket.grids.length||baseStake!==ticket.grids.length*220||
-    reference.date.split('/').reverse().join('-')!==ticket.date)return null;
- const rates=parseRankPayouts(reference.rates,true);
- if(rates.size!==9)return null;
+ const fallback=reference.date.split('/').reverse().join('-')===ticket.date?
+  parseRankPayouts(reference.rates,true):null;
  let sum=0;
  for(const grid of ticket.grids){
   const main=intersections(grid.numbers,official.nums);
   const chance=intersections(grid.extras,official.extras);
-  if(main===5&&chance===1)return null;
-  sum+=rates.get(main+':'+chance)??0;
+  if(!isPaidRank(true,main,chance))continue;
+  const rank=main+':'+chance;
+  const amount=report?.[rank]??fallback?.get(rank);
+  if(!validTicketAmount(amount)||amount===0)return null;
+  sum+=amount;
  }
  return sum;
 }
@@ -4183,10 +4186,19 @@ function wireTickets(){
      const mainEstimate=loto?lotoMainTicketEstimate(ticket,official,baseStake):computed?.main;
      card.append(ticketDrawSection(ticket,'Tirage principal',main,
       official?'Résultat FDJ':main?'Résultat saisi':'Résultat en attente',baseStake,gains.main,mainEstimate));
-     if(gains.second!==undefined)card.append(ticketDrawSection(ticket,'Second tirage · option jouée',
-      second?{numbers:second,extras:[]}:null,
-      secondReport?'Résultat FDJ':second?'Résultat saisi':'Résultat en attente',
-      stakes.second,gains.second,lotoSecondTicketEstimate(ticket,secondReport,baseStake)));
+     if(gains.second!==undefined){
+      const secondEstimate=lotoSecondTicketEstimate(ticket,secondReport,baseStake);
+      card.append(ticketDrawSection(ticket,'Second tirage · option jouée',
+       second?{numbers:second,extras:[]}:null,
+       secondReport?'Résultat FDJ':second?'Résultat saisi':'Résultat en attente',
+       stakes.second,gains.second,secondEstimate));
+      const firstGain=gains.main??mainEstimate,secondGain=gains.second??secondEstimate;
+      const subtotal=document.createElement('p');
+      subtotal.className='ticket-money';
+      subtotal.textContent='Total des deux tirages · '+(firstGain==null||secondGain==null?
+       'En attente':euroAmount((firstGain+secondGain)/100))+' · Hors Code LOTO et Numéro7';
+      card.append(subtotal);
+     }
      if(gains.seven!==undefined)card.append(ticketDrawSection(ticket,'Numéro7 · option jouée',null,'',stakes.seven,gains.seven));
      if(gains.star!==undefined)card.append(ticketDrawSection(ticket,'Étoile+ · option jouée',null,
       computed?.mixedStarCoverage?'Option partielle, détail à vérifier sur le reçu FDJ.':'',stakes.star,gains.star,computed?.star));
