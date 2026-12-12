@@ -166,16 +166,37 @@ def star_payout_rates(raw, mapping):
     return '\n'.join(rates)
 
 
+def payout_cents(amount):
+    match = re.fullmatch(r'([0-9]{1,8})(?:[.,]([0-9]{1,2}))?', (amount or '').strip())
+    if not match:
+        return None
+    euros, cents = match.groups()
+    return int(euros) * 100 + int((cents or '').ljust(2, '0'))
+
+
+def loto_draw_payouts(raw, mapping):
+    main = payout_rates(raw, mapping, 'loto')
+    if not main:
+        return {}
+    rates = {}
+    for line in main.splitlines():
+        count, chance, amount = line.split()
+        rates[f'{count}:{chance}'] = payout_cents(amount)
+    jackpot = payout_cents(raw.get(mapping.get('rapport_du_rang1')))
+    winners = (raw.get(mapping.get('nombre_de_gagnant_au_rang1')) or '').strip()
+    if jackpot and winners.isdigit() and int(winners) > 0:
+        rates['5:1'] = jackpot
+    return {'payouts': rates}
+
+
 def second_draw_payouts(raw, mapping):
     amounts = {}
     for rank in range(1, 5):
         column = mapping.get(f'rapport_du_rang{rank}_second_tirage')
-        amount = (raw.get(column) or '').strip()
-        match = re.fullmatch(r'([0-9]{1,8})(?:[.,]([0-9]{1,2}))?', amount)
-        if not match:
+        amount = payout_cents(raw.get(column))
+        if amount is None:
             return {}
-        euros, cents = match.groups()
-        amounts[str(6 - rank)] = int(euros) * 100 + int((cents or '').ljust(2, '0'))
+        amounts[str(6 - rank)] = amount
     return {'payouts': amounts}
 
 
@@ -184,7 +205,7 @@ def merge_draw_rows(old, current):
         return current
     for key in old.keys() & current.keys():
         if old[key] != current[key]:
-            raise ValueError('Tirages FDJ contradictoires : ' + current['date'])
+            raise ValueError('Contradiction entre tirages FDJ : ' + current['date'])
     return {**old, **current}
 
 
@@ -251,11 +272,15 @@ def parse_csv(content, game, *, payouts=None):
         if date.fromisoformat(dt).weekday() not in config['weekdays']:
             raise ValueError('Jour inattendu pour ' + dt)
         entry = {'date': dt, 'nums': sorted(nums)}
-        if second:
-            entry.update(second_draw_payouts(raw, mapping))
+        if not second:
+            entry['extras'] = sorted(extras)
+        if second or game == 'loto':
+            if second:
+                entry.update(second_draw_payouts(raw, mapping))
+            elif dt >= '2019-11-06':
+                entry.update(loto_draw_payouts(raw, mapping))
             seen[dt] = merge_draw_rows(seen.get(dt), entry)
         else:
-            entry['extras'] = sorted(extras)
             if dt in seen and seen[dt] != entry:
                 raise ValueError('Tirages contradictoires dans le CSV : '+dt)
             if dt not in seen:
@@ -272,7 +297,7 @@ def parse_csv(content, game, *, payouts=None):
                 payouts[dt] = rates
             elif rates:
                 payouts[dt] = None
-    return list(seen.values()) if second else results
+    return list(seen.values()) if second or game == 'loto' else results
 
 
 def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True, payout_reference=None, payout_reports=None):
@@ -326,7 +351,7 @@ def fetch_history(game, as_of=None, now=None, *, require_forecast_window=True, p
             continue
         for item in parsed:
             old = rows.get(item['date'])
-            if game == 'loto-second-tirage':
+            if game in ('loto', 'loto-second-tirage'):
                 rows[item['date']] = merge_draw_rows(old, item)
             else:
                 if old is not None and old != item:
@@ -375,7 +400,7 @@ def save_history(game, data, sources):
         previous_sources = previous['source']
     for row in data:
         old = rows.get(row['date'])
-        if game == 'loto-second-tirage':
+        if game in ('loto', 'loto-second-tirage'):
             rows[row['date']] = merge_draw_rows(old, row)
         else:
             if old is not None and old != row:
