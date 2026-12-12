@@ -4069,43 +4069,78 @@ function openTab(name){
 }
 for(const button of tabButtons)button.addEventListener('click',()=>openTab(button.dataset.tab));
 const lookupGame=$('drawLookupGame'),lookupDate=$('drawLookupDate'),lookupResult=$('drawLookupResult');
-function updateLookupRange(reset=false){
- const dates=[...(resultMaps[lookupGame.value]?.keys()??[])].sort();
- if(!dates.length){
-  lookupDate.removeAttribute('min');
-  lookupDate.removeAttribute('max');
-  if(reset)lookupDate.value='';
-  return;
+function neighboringDrawDates(dates,date){
+ let low=0,high=dates.length;
+ while(low<high){
+  const middle=(low+high)>>>1;
+  if(dates[middle]<date)low=middle+1;
+  else high=middle;
  }
- lookupDate.min=dates[0];
- lookupDate.max=dates.at(-1);
- if(reset||!lookupDate.value)lookupDate.value=dates.at(-1);
+ return {previous:dates[low-1],next:dates[low+Number(dates[low]===date)]};
 }
-lookupGame.addEventListener('change',()=>{
- lookupResult.replaceChildren();
- updateLookupRange(true);
-});
-lookupDate.addEventListener('input',()=>lookupResult.replaceChildren());
-$('drawLookup').addEventListener('submit',event=>{
- event.preventDefault();
+
+let lookupDates=[],lookupActive=false;
+function refreshDrawLookup(reset=false){
+ lookupDates=[...(resultMaps[lookupGame.value]?.keys()??[])].sort();
+ if(reset||!lookupDate.value)lookupDate.value=lookupDates.at(-1)??'';
+ if(lookupActive||reset)showDrawLookup();
+}
+
+function showDrawLookup(){
+ lookupActive=true;
  const game=lookupGame.value,date=lookupDate.value;
  const draw=resultMaps[game]?.get(date);
  lookupResult.replaceChildren();
- if(!draw){
-  lookupResult.textContent=resultMaps[game]?.size?'Aucun tirage dans l’archive à cette date.':
-   'Archive indisponible. Essaie d’actualiser les tirages.';
-  return;
+ const format=date=>date.split('-').reverse().join('/');
+ if(!lookupDates.length)lookupResult.textContent='Archive indisponible. Actualise les tirages.';
+ else if(draw){
+  const heading=document.createElement('strong');
+  heading.textContent=(game==='loto'?'LOTO':'EuroMillions')+' · '+format(date);
+  lookupResult.append(heading);
+  renderBalls(lookupResult,game,draw.nums,draw.extras);
+  const source=document.createElement('small');
+  source.className='note';
+  source.textContent='Source : archive FDJ du site.';
+  lookupResult.append(source);
+ }else{
+  const message=document.createElement('p');
+  if(!date)message.textContent='Choisis une date.';
+  else if(!drawDate(date,game))message.textContent='Aucun tirage ordinaire de ce jeu le '+format(date)+'.';
+  else if(date>expectedDraw(game))message.textContent='Le tirage du '+format(date)+' n’est pas encore attendu.';
+  else if(date>lookupDates.at(-1))message.textContent='Le tirage du '+format(date)+' est en attente dans l’archive. Actualise les tirages.';
+  else if(date<lookupDates[0])message.textContent='L’archive commence le '+format(lookupDates[0])+'.';
+  else message.textContent='Aucun résultat archivé pour le '+format(date)+'.';
+  lookupResult.append(message);
  }
- const heading=document.createElement('strong');
- heading.textContent=(game==='loto'?'LOTO':'EuroMillions')+' · '+date.split('-').reverse().join('/');
- lookupResult.append(heading);
- renderBalls(lookupResult,game,draw.nums,draw.extras);
- const source=document.createElement('small');
- source.className='note';
- source.textContent='Source : archive FDJ du site.';
- lookupResult.append(source);
+ const {previous,next}=neighboringDrawDates(lookupDates,date);
+ const latest=lookupDates.at(-1);
+ const navigation=document.createElement('div');
+ for(const [label,target] of [['Précédent',previous],['Suivant',next],['Dernier tirage',latest===date||latest===next?null:latest]]){
+  if(!target)continue;
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='btn alt';
+  button.textContent=label+' · '+format(target);
+  button.addEventListener('click',()=>{
+   lookupDate.value=target;
+   showDrawLookup();
+   lookupResult.querySelector('button')?.focus();
+  });
+  navigation.append(button);
+ }
+ if(navigation.childElementCount)lookupResult.append(navigation);
+}
+lookupGame.addEventListener('change',()=>refreshDrawLookup(true));
+lookupDate.addEventListener('input',()=>{
+ lookupActive=false;
+ lookupResult.replaceChildren();
 });
-window.addEventListener('loto-results-updated',()=>updateLookupRange());
+$('drawLookup').addEventListener('submit',event=>{
+ event.preventDefault();
+ showDrawLookup();
+});
+window.addEventListener('loto-results-updated',()=>refreshDrawLookup());
+refreshDrawLookup();
 
 function tabFromHash(){
  return location.hash.slice(1).split('?')[0];
