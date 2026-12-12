@@ -343,7 +343,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    </details>
    <button class="btn" type="submit">Recalculer le seuil</button>
   </form>
-  <p id="quickJackpotResult" class="status" role="status"></p>
+  <div id="quickJackpotResult" class="status" role="status"></div>
   <p class="note">Le seuil dépend des gains par rang et de la part de jackpot supposée. Même au-dessus du seuil, tu peux perdre toute la mise.</p>
  </div>
  <div class="card">
@@ -367,7 +367,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <input id="jackpotCoWinners" type="number" min="0" max="10000" step="any" inputmode="decimal" aria-describedby="jackpotCoWinnersHelp">
    <p class="note" id="jackpotCoWinnersHelp">Si tu renseignes cette moyenne, le calcul estime la part moyenne reçue et remplace la fraction manuelle. Cette moyenne est une hypothèse, à tester avec plusieurs valeurs.</p>
    <button id="quickReturnRun" class="btn alt" type="button" disabled>Calculer le retour et le seuil du jackpot</button>
-   <p id="quickReturnOutput" role="status"></p>
+   <div id="quickReturnOutput" role="status"></div>
   </details>
   <p id="quickSimStake" class="note"></p>
   <label for="quickSimTrials">Nombre de tirages à simuler</label>
@@ -798,6 +798,37 @@ function jackpotEconomics(game,payouts,share,price){
  return {perEuro,other,threshold:Math.max(0,(price-other)/perEuro)};
 }
 
+function jackpotSharingScenarios(game,amount,price,other,count){
+ const denominator=jackpotDenominator[game];
+ return [0,1,2].map(others=>{
+  const share=others+1;
+  const received=amount/share;
+  const net=other===null?null:count*(other+received/denominator-price);
+  return {others,received,net};
+ });
+}
+
+function appendJackpotSharingScenarios(output,rows,count){
+ const section=document.createElement('details');
+ const title=document.createElement('summary');
+ title.textContent='Comparer 0, 1 ou 2 autres grilles gagnantes';
+ section.append(title);
+ const list=document.createElement('ul');
+ for(const {others,received,net} of rows){
+  const line=document.createElement('li');
+  line.textContent=others+(others===1?' autre grille gagnante':' autres grilles gagnantes')+
+   ' · Part si une grille gagne '+euroAmount(received)+
+   (net===null?'':' · Résultat moyen '+(count===1?'de la grille ':'du lot ')+euroAmount(net));
+  list.append(line);
+ }
+ section.append(list);
+ const note=document.createElement('small');
+ note.className='note';
+ note.textContent='Scénarios hypothétiques, hors codes et options. Le résultat moyen tient compte de la probabilité de toucher le jackpot.';
+ section.append(note);
+ output.append(section);
+}
+
 const jackpotSources={
  loto:'https://www.fdj.fr/jeux-de-tirage/loto',
  euromillions:'https://www.fdj.fr/jeux-de-tirage/euromillions-my-million'
@@ -858,6 +889,7 @@ function calculateQuickJackpot(){
   estimate.textContent=' Résultat net moyen par grille '+euroAmount(net)+' · Rendement estimé '+roi.format(net/price)+
    (net<0?' · Sous le seuil':net>0?' · Au-dessus du seuil':' · Au seuil')+'.';
   output.append(estimate);
+  appendJackpotSharingScenarios(output,jackpotSharingScenarios(game,amount,price,other,1),1);
  }
 }
 
@@ -888,6 +920,8 @@ function theoreticalReturn(){
   }
   output.textContent=parts.join(' · ')+'. Mise du lot '+euroAmount(price*count)+
    '. Estimation par tirage, hors options et codes, selon le barème et le partage saisis. Un net moyen positif ne garantit aucun bénéfice sur un tirage.';
+  if(hasJackpot)appendJackpotSharingScenarios(output,
+   jackpotSharingScenarios(game,amount,price,payouts.size?other:null,count),count);
  }catch(error){output.textContent=error.message;}
 }
 
