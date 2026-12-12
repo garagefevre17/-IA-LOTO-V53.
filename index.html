@@ -1406,7 +1406,7 @@ function randomGrid(game){
  }
  const toGrids=lot=>lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
  const limit=Number($('quickSearchDepth').value);
- const plan=optimizeThree&&count>10?lowOverlapGrids(take(Array.from({length:max},(_,i)=>i+1),max),count):null;
+ const plan=(optimizeThree||(optimizeFive&&spreadMain))&&count>10?lowOverlapGrids(take(Array.from({length:max},(_,i)=>i+1),max),count):null;
  const candidates=optimizeThree?(count<=10||plan?1:12):optimizeRefund?(count===1?1:13):optimizeFive||strategy==='coverage'||strategy==='jackpot'||![4,32,128].includes(limit)?1:limit;
  let lot=buildLot(null,plan),bestRisk,baselineRisk,bestThree;
  if(optimizeThree){
@@ -1470,7 +1470,7 @@ function randomGrid(game){
   ' · Au moins deux bons numéros sur une même grille : '+percent.format(main.two)+
   '.';
  const grids=toGrids(lot);
- const rankBreakdown=bestThree||optimizeFive?mainRankBreakdown(max,lot.mainGrids):null;
+ const rankBreakdown=mainRankBreakdown(max,lot.mainGrids);
  const uniformThree=bestThree?uniformMainChance(game,max,grids.length,3):null;
  odds.textContent=jackpotSummary(game,grids);
  odds.className='note';
@@ -1488,24 +1488,21 @@ function randomGrid(game){
   return data;
  }
  metric('Mise au tarif de base',euroAmount(basicGridPrice[game]*grids.length));
- metric('Au moins un lot',percent.format(main.paid));
+ metric('Au moins une grille à un rang gagnant',percent.format(main.paid));
  if(bestThree){
   metric('Au moins 3 bons numéros sur une grille',percent.format(bestThree.covered/bestThree.total));
   metric('Au moins 4 bons numéros sur une grille',percent.format(rankBreakdown.four/rankBreakdown.total));
-  metric('Les 5 numéros principaux sur une grille',new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:4}).format(rankBreakdown.five/rankBreakdown.total));
  }
- let outcomesForFive;
- if(optimizeFive){
-  const {five,total}=rankBreakdown;
-  metric('Les 5 numéros principaux sur une grille',
-   percent.format(five/total)+' · environ 1 sur '+format.format(Math.round(total/five)));
-  const proof=document.createElement('p');
-  proof.className='note';
-  proof.textContent=format.format(five)+' combinaisons principales distinctes sur '+format.format(total)+
-   '. Couverture maximale pour '+count+(count===1?' grille.':' grilles.')+
-   ' Calcul sous tirage uniforme. Les compléments interviennent dans la probabilité du jackpot, indiquée séparément.';
-  outcomesForFive=proof;
- }
+ const {five,total}=rankBreakdown;
+ metric('Les 5 numéros principaux sur une grille',
+  percent.format(five/total)+' · environ 1 sur '+format.format(Math.round(total/five)));
+ const mainProof=document.createElement('p');
+ mainProof.className='note';
+ const repeats=count-five;
+ mainProof.textContent=format.format(five)+' combinaisons principales distinctes sur '+format.format(total)+
+  (repeats===0?'. Couverture maximale pour '+count+(count===1?' grille.':' grilles.'):
+   '. '+repeats+(repeats===1?' grille répète':' grilles répètent')+' une combinaison principale du lot.')+
+  ' Calcul sous tirage uniforme. Les compléments interviennent dans la probabilité du jackpot, indiquée séparément.';
  const refund=metric('Mise récupérée','—');
  const net=metric('Résultat net moyen','—');
  const status=document.createElement('p');
@@ -1538,8 +1535,7 @@ function randomGrid(game){
  riskLink.href='#simulation';
  riskLink.textContent='Barème et simulation détaillée';
  riskLink.addEventListener('click',selectLot);
- riskPanel.append(metrics,outcomes);
- if(outcomesForFive)riskPanel.append(outcomesForFive);
+ riskPanel.append(metrics,mainProof,outcomes);
  if(bestThree){
   const proof=document.createElement('p');
   proof.className='note';
