@@ -223,6 +223,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <div class="card" id="latestDrawCard">
   <h2>Derniers tirages disponibles</h2>
   <div id="latestDraws" role="status">Chargement des archives…</div>
+  <div id="latestSecondDraw" role="status"></div>
   <button class="btn" id="latestRefresh" type="button">Actualiser les tirages</button>
   <p class="note" id="latestRefreshStatus" role="status"></p>
   <p class="note">Les nouveaux numéros sont affichés après leur publication et leur collecte. Le statut de l’archive est indicatif, en heure de Paris.</p>
@@ -232,7 +233,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <h2>Retrouver un tirage</h2>
   <form id="drawLookup">
    <div class="quick-fields">
-    <div><label for="drawLookupGame">Jeu</label><select id="drawLookupGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select></div>
+    <div><label for="drawLookupGame">Jeu</label><select id="drawLookupGame"><option value="loto">LOTO · tirage principal</option><option value="loto-second-tirage">LOTO · second tirage</option><option value="euromillions">EuroMillions</option></select></div>
     <div><label for="drawLookupDate">Date du tirage</label><input id="drawLookupDate" type="date" required></div>
    </div>
    <button class="btn" type="submit">Rechercher le tirage</button>
@@ -4104,7 +4105,7 @@ function ticketDrawSection(ticket,label,draw,source,cost,gain,estimate=null){
 
 function wireTickets(){
  const form=$('ticketForm'),status=$('ticketStatus'),list=$('ticketList');
- let editing=null,secondArchive=null,waiting=null;
+ let editing=null,waiting=null;
  const value=id=>$(id).value.trim();
  function toggles(){
   const loto=value('ticketGame')==='loto';
@@ -4222,7 +4223,7 @@ function wireTickets(){
       ticket.stake-ticketOptionStakeTotal(stakes):null;
      const official=resultMaps[ticket.game]?.get(ticket.date);
      const main=official?{numbers:official.nums,extras:official.extras}:ticket.mainDraw;
-     const secondReport=loto?secondArchive?.get(ticket.date):null;
+     const secondReport=loto?resultMaps['loto-second-tirage']?.get(ticket.date):null;
      const second=secondReport?.nums??ticket.secondDraw;
      const mainEstimate=loto?lotoMainTicketEstimate(ticket,official,baseStake):computed?.main;
      card.append(ticketDrawSection(ticket,'Tirage principal',main,
@@ -4290,9 +4291,6 @@ function wireTickets(){
  function refreshSecond(){
   render();
   if(waiting)return;
-  try{
-   if(!readTickets().some(ticket=>ticket.gains.second!==undefined))return;
-  }catch{return;}
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),4000);
   const path='automatisation/donnees/loto-second-tirage.json';
@@ -4311,10 +4309,14 @@ function wireTickets(){
       [2,3,4,5].every(rank=>Object.hasOwn(payouts,rank)&&validTicketAmount(payouts[rank]));
      map.set(row.date,{nums:numbers,payouts:valid?payouts:null});
     }
-    for(const [date,report] of secondArchive??[])map.set(date,retainArchivePayouts(report,map.get(date)));
-    secondArchive=map;
+    const key='loto-second-tirage';
+    for(const [date,report] of resultMaps[key]??[])map.set(date,retainArchivePayouts(report,map.get(date)));
+    resultMaps[key]=map;
     render();
-   }).catch(()=>{}).finally(()=>{clearTimeout(timer);waiting=null;});
+    window.dispatchEvent(new Event('loto-second-results-updated'));
+   }).catch(()=>{
+    window.dispatchEvent(new Event('loto-second-results-updated'));
+   }).finally(()=>{clearTimeout(timer);waiting=null;});
  }
  form.addEventListener('change',toggles);
  $('ticketFilters').addEventListener('change',render);
@@ -4472,15 +4474,18 @@ function refreshDrawLookup(reset=false){
 function showDrawLookup(){
  lookupActive=true;
  const game=lookupGame.value,date=lookupDate.value;
+ const second=game==='loto-second-tirage';
+ const calendar=second?'loto':game;
  const draw=resultMaps[game]?.get(date);
  lookupResult.replaceChildren();
  const format=date=>date.split('-').reverse().join('/');
  if(!lookupDates.length)lookupResult.textContent='Archive indisponible. Actualise les tirages.';
  else if(draw){
   const heading=document.createElement('strong');
-  heading.textContent=(game==='loto'?'LOTO':'EuroMillions')+' · '+format(date);
+  heading.textContent=(second?'LOTO · Second tirage':game==='loto'?'LOTO':'EuroMillions')+' · '+format(date);
   lookupResult.append(heading);
-  renderBalls(lookupResult,game,draw.nums,draw.extras);
+  renderBalls(lookupResult,calendar,draw.nums,draw.extras??[]);
+  if(second)renderSecondDrawPayouts(lookupResult,draw);
   const source=document.createElement('small');
   source.className='note';
   source.textContent='Source : archive FDJ du site.';
@@ -4488,8 +4493,8 @@ function showDrawLookup(){
  }else{
   const message=document.createElement('p');
   if(!date)message.textContent='Choisis une date.';
-  else if(!drawDate(date,game))message.textContent='Aucun tirage ordinaire de ce jeu le '+format(date)+'.';
-  else if(date>expectedDraw(game))message.textContent='Le tirage du '+format(date)+' n’est pas encore attendu.';
+  else if(!drawDate(date,calendar))message.textContent='Aucun tirage ordinaire de ce jeu le '+format(date)+'.';
+  else if(date>expectedDraw(calendar))message.textContent='Le tirage du '+format(date)+' n’est pas encore attendu.';
   else if(date>lookupDates.at(-1))message.textContent='Le tirage du '+format(date)+' est en attente dans l’archive. Actualise les tirages.';
   else if(date<lookupDates[0])message.textContent='L’archive commence le '+format(lookupDates[0])+'.';
   else message.textContent='Aucun résultat archivé pour le '+format(date)+'.';
@@ -4521,6 +4526,50 @@ lookupDate.addEventListener('input',()=>{
 $('drawLookup').addEventListener('submit',event=>{
  event.preventDefault();
  showDrawLookup();
+});
+function renderSecondDrawPayouts(container,draw){
+ if(!draw.payouts){
+  const note=document.createElement('p');
+  note.className='note';
+  note.textContent='Barème du second tirage en attente.';
+  container.append(note);
+  return;
+ }
+ const details=document.createElement('details');
+ const title=document.createElement('summary');
+ title.textContent='Gains par rang au second tirage';
+ details.append(title);
+ const list=document.createElement('ul');
+ for(const rank of [5,4,3,2]){
+  const item=document.createElement('li');
+  item.textContent=rank+' bons numéros · '+euroAmount(draw.payouts[rank]/100);
+  list.append(item);
+ }
+ details.append(list);
+ container.append(details);
+}
+
+function showLatestSecondDraw(){
+ const box=$('latestSecondDraw');
+ const map=resultMaps['loto-second-tirage'];
+ const date=map&&[...map.keys()].reduce((last,day)=>day>last?day:last,'');
+ const heading=document.createElement('h3');
+ heading.textContent='LOTO · Second tirage'+(date?' · '+date.split('-').reverse().join('/'):'');
+ box.replaceChildren(heading);
+ if(date){
+  const draw=map.get(date);
+  renderBalls(box,'loto',draw.nums,[]);
+  renderSecondDrawPayouts(box,draw);
+ }
+ const status=document.createElement('p');
+ status.className='note';
+ status.textContent=date?drawFreshness('loto',date):'Archive du second tirage indisponible.';
+ box.append(status);
+}
+
+window.addEventListener('loto-second-results-updated',()=>{
+ showLatestSecondDraw();
+ if(lookupGame.value==='loto-second-tirage')refreshDrawLookup();
 });
 window.addEventListener('loto-results-updated',()=>refreshDrawLookup());
 refreshDrawLookup();
@@ -4568,7 +4617,7 @@ function groupQuote(){
 function updateGroupQuote(){
  const quote=groupQuote();
  $('groupBudgetEstimate').textContent=quote?
-  euroAmount(quote.available/100)+' disponibles · '+quote.count+' grille(s) · Mise '+euroAmount(quote.count*quote.price/100)+
+  euroAmount(quote.available/100)+' disponibles · '+quote.count+' grille(s) au tarif de base, hors options · Mise '+euroAmount(quote.count*quote.price/100)+
   ' · Solde '+euroAmount((quote.available-quote.count*quote.price)/100)+'. Maximum 50 grilles par lot.':
   'Renseigne le nombre de joueurs et la mise par joueur.';
 }
