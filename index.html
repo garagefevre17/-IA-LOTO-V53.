@@ -4022,6 +4022,20 @@ function lotoMainTicketEstimate(ticket,official,baseStake){
  return sum;
 }
 
+function lotoSecondTicketEstimate(ticket,report,baseStake){
+ if(ticket.game!=='loto'||!report?.payouts||!ticket.grids.length||
+    baseStake!==ticket.grids.length*220||ticket.optionStakes?.second!==ticket.grids.length*80)return null;
+ let sum=0;
+ for(const grid of ticket.grids){
+  const rank=intersections(grid.numbers,report.numbers);
+  if(rank<2)continue;
+  const amount=report.payouts[rank];
+  if(!validTicketAmount(amount)||amount===0)return null;
+  sum+=amount;
+ }
+ return sum;
+}
+
 function ticketDrawSection(ticket,label,draw,source,cost,gain,estimate=null){
  const section=document.createElement('section');
  section.className='ticket-sheet-section';
@@ -4164,14 +4178,15 @@ function wireTickets(){
       ticket.stake-ticketOptionStakeTotal(stakes):null;
      const official=resultMaps[ticket.game]?.get(ticket.date);
      const main=official?{numbers:official.nums,extras:official.extras}:ticket.mainDraw;
-     const second=secondArchive?.get(ticket.date)??ticket.secondDraw;
+     const secondReport=loto?secondArchive?.get(ticket.date):null;
+     const second=secondReport?.numbers??ticket.secondDraw;
      const mainEstimate=loto?lotoMainTicketEstimate(ticket,official,baseStake):computed?.main;
      card.append(ticketDrawSection(ticket,'Tirage principal',main,
       official?'Résultat FDJ':main?'Résultat saisi':'Résultat en attente',baseStake,gains.main,mainEstimate));
      if(gains.second!==undefined)card.append(ticketDrawSection(ticket,'Second tirage · option jouée',
       second?{numbers:second,extras:[]}:null,
-      secondArchive?.has(ticket.date)?'Résultat FDJ':second?'Résultat saisi':'Résultat en attente',
-      stakes.second,gains.second));
+      secondReport?'Résultat FDJ':second?'Résultat saisi':'Résultat en attente',
+      stakes.second,gains.second,lotoSecondTicketEstimate(ticket,secondReport,baseStake)));
      if(gains.seven!==undefined)card.append(ticketDrawSection(ticket,'Numéro7 · option jouée',null,'',stakes.seven,gains.seven));
      if(gains.star!==undefined)card.append(ticketDrawSection(ticket,'Étoile+ · option jouée',null,
       computed?.mixedStarCoverage?'Option partielle, détail à vérifier sur le reçu FDJ.':'',stakes.star,gains.star,computed?.star));
@@ -4235,7 +4250,11 @@ function wireTickets(){
     const map=new Map();
     for(const row of draws){
      if(!drawDate(row.date,'loto')||map.has(row.date))throw Error('Archive invalide');
-     map.set(row.date,validateManualGrid({game:'loto',numbers:row.nums,extras:[1]}).numbers);
+     const numbers=validateManualGrid({game:'loto',numbers:row.nums,extras:[1]}).numbers;
+     const payouts=row.payouts;
+     const valid=payouts&&typeof payouts==='object'&&Object.keys(payouts).length===4&&
+      [2,3,4,5].every(rank=>Object.hasOwn(payouts,rank)&&validTicketAmount(payouts[rank]));
+     map.set(row.date,{numbers,payouts:valid?payouts:null});
     }
     secondArchive=map;
     render();
