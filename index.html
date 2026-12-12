@@ -233,7 +233,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <form id="reducedForm">
    <label class="label" for="reducedGame">Jeu</label>
    <select id="reducedGame" name="reducedGame"><option value="loto">LOTO</option><option value="euromillions">EuroMillions</option></select>
-   <label class="label" for="reducedNumbers">Sélection de 8 à 30 numéros, séparés par des espaces</label>
+   <label class="label" for="reducedNumbers">Sélection de 5 à 30 numéros, séparés par des espaces</label>
    <input id="reducedNumbers" name="reducedNumbers" type="text" placeholder="4 11 19 23 28 33 37 41 45 49" required>
    <button class="btn alt" type="button" id="reducedRandom">Sélectionner 10 numéros au hasard</button>
    <label class="label" for="reducedBases">Numéros de base (facultatif, deux maximum)</label>
@@ -246,7 +246,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <label class="label" for="reducedMethod">Méthode de calcul</label>
    <select id="reducedMethod"><option value="covering">Couverture combinatoire</option><option value="anneal">Recuit simulé (jusqu’à 13 numéros)</option><option value="fast">Calcul rapide</option></select>
    <label class="label" for="reducedMinimum">Nombre de bons numéros visé sur une grille</label>
-   <select id="reducedMinimum" name="reducedMinimum"><option value="3">Au moins 3</option><option value="4">Au moins 4</option></select>
+   <select id="reducedMinimum" name="reducedMinimum"><option value="3">Au moins 3</option><option value="4">Au moins 4</option><option value="5">Les 5 numéros</option></select>
    <label class="label" for="reducedObjective">Optimiser pour</label>
    <select id="reducedObjective">
     <option value="ordinary">Un tirage ordinaire</option>
@@ -2168,9 +2168,9 @@ async function showReducedGrids(event){
   const fields=$('reducedNumbers').value.trim().split(/[\s,;]+/);
   const numbers=fields.map(Number).sort((a,b)=>a-b);
   const minimum=Number($('reducedMinimum').value);
-  if(fields.length<8||fields.length>30||new Set(numbers).size!==numbers.length||
+  if(fields.length<5||fields.length>30||new Set(numbers).size!==numbers.length||
      fields.some(field=>!/^\d{1,2}$/.test(field)||Number(field)<1||Number(field)>maximum)){
-   throw Error('Saisis entre 8 et 30 numéros distincts de 1 à '+maximum+'.');
+   throw Error('Saisis entre 5 et 30 numéros distincts de 1 à '+maximum+'.');
   }
   const basesText=$('reducedBases')?.value.trim()??'';
   const baseFields=basesText?basesText.split(/[\s,;]+/):[];
@@ -2179,7 +2179,7 @@ async function showReducedGrids(event){
      baseFields.some((field,i)=>!/^\d{1,2}$/.test(field)||!numbers.includes(bases[i]))){
    throw Error('Les bases doivent être 1 ou 2 numéros distincts de ta sélection.');
   }
-  if(![3,4].includes(minimum))throw Error('Choisis un objectif de 3 ou 4 bons numéros.');
+  if(![3,4,5].includes(minimum))throw Error('Choisis un objectif de 3, 4 ou 5 bons numéros.');
   if(!globalThis.crypto?.getRandomValues)throw Error('Le générateur sécurisé est indisponible.');
   const {price,budget,cap}=reducerBudget(game);
   const anneal=$('reducedMethod').value==='anneal';
@@ -2190,7 +2190,7 @@ async function showReducedGrids(event){
    run:Number($('reducedRun').value||5),mixed:$('reducedMixed').checked};
   if(filters.min>filters.max)throw Error('La somme minimale doit être inférieure ou égale à la somme maximale.');
   const filtered=filters.mixed||filters.min>15||filters.max<240||filters.run<5;
-  const covering=$('reducedMethod').value==='covering'||numbers.length>13||filtered||drawSize!==5;
+  const covering=$('reducedMethod').value==='covering'||numbers.length<8||numbers.length>13||minimum===5||filtered||drawSize!==5;
   async function search(bases,limit,parallel){
    const input={numbers,minimum,budget:limit,maximum,bases,ordinary,drawSize,filters,
     sampleSize:$('reducedMethod').value==='fast'?128:320};
@@ -2237,6 +2237,9 @@ async function showReducedGrids(event){
   if(covering)summary.append(' '+result.considered.toLocaleString('fr-FR')+' grilles examinées par recherche · '+
    result.eligible.toLocaleString('fr-FR')+' admissibles sur '+combinationsCount(numbers.length,5).toLocaleString('fr-FR')+
    ' avant bases et filtres.');
+  if(numbers.length===7&&drawSize===5&&minimum===4&&rows.length===3&&result.covered===result.total){
+   summary.append(' Trois grilles sont le minimum pour cette garantie. Avec deux grilles, retirer du tirage deux numéros communs laisse au plus trois bons numéros sur chacune.');
+  }
   if(cap!==null)summary.append(' Budget restant : '+euroAmount((cap-rows.length*Math.round(price*100))/100)+'.');
   summary.append(ordinary?' Objectif d’optimisation : tirage ordinaire.':' Objectif d’optimisation : exactement '+drawSize+' boules dans la sélection.');
   if(result.optimalCoverage)summary.append(' Optimum prouvé pour cet objectif et ce budget.');
