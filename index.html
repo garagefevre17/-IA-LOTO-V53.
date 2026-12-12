@@ -2534,6 +2534,7 @@ function wireManualGrids(){
    };
    if(navigator.locks?.request)await navigator.locks.request(autoJournalKey,restore);
    else restore();
+   return true;
   }catch(error){
    importStatus.textContent='Import impossible. '+error.message;
   }
@@ -2549,6 +2550,24 @@ function wireManualGrids(){
   }finally{event.target.value='';}
  });
  $('manualGridImportPaste').addEventListener('click',()=>importBackup(()=>$('manualGridImportText').value));
+ async function importGridLink(){
+  const fragment=location.hash;
+  const prefix='#my-grids?grilles=';
+  if(!fragment.startsWith(prefix))return;
+  if(await window.LotoVault?.ready)return;
+  if(location.hash!==fragment)return;
+  const imported=await importBackup(()=>{
+   const encoded=fragment.slice(prefix.length);
+   if(encoded.length>16000)throw Error('Le lien contient trop de données.');
+   const rows=JSON.parse(decodeURIComponent(encoded));
+   if(!Array.isArray(rows))throw Error('Le lien doit contenir une liste de grilles.');
+   return JSON.stringify(rows);
+  });
+  if(imported&&location.hash===fragment)history.replaceState(null,'','#my-grids');
+  if(location.hash===fragment||location.hash==='#my-grids')importStatus.scrollIntoView({block:'center'});
+ }
+ window.addEventListener('hashchange',importGridLink);
+ document.addEventListener('DOMContentLoaded',importGridLink);
  $('manualGridClear').addEventListener('click',()=>report(()=>{
   if(!window.confirm('Vider les grilles sauvegardées manuellement ?'))return;
   saveManualGrids([]);
