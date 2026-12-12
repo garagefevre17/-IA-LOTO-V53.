@@ -684,7 +684,7 @@ function refreshPayoutReferences(){
     'automatisation/donnees/baremes.json',{signal:AbortSignal.timeout(4500)});
    if(!response.ok)return;
    const data=await response.json();
-   loadTicketPayoutReports(data?.euromillionsReports);
+   loadTicketPayoutReports([...(Array.isArray(data?.euromillionsReports)?data.euromillionsReports:[]),data?.euromillions]);
    for(const game of Object.keys(payoutReferences)){
     const row=data?.[game];
     if(!row||!drawDate(row.date,game)||row.date>new Date().toISOString().slice(0,10)||
@@ -2426,6 +2426,8 @@ function saveManualGrids(rows){
  (globalThis.LotoVault||localStorage).setItem(manualGridKey,JSON.stringify(rows));
 }
 
+const gridGainCurrency=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
+
 function renderManualGrids(rows,draw){
  const box=$('manualGridList');
  $('manualGridReset').hidden=!draw;
@@ -2444,6 +2446,13 @@ function renderManualGrids(rows,draw){
     li.append(row.target+' · '+(known?
      intersections(row.numbers,known.nums)+' bon(s) numéro(s) · '+intersections(row.extras,known.extras)+' complément(s)':
      'Résultat en attente dans les archives'));
+    if(known&&row.game==='euromillions'){
+     const report=ticketPayoutReports.get(row.target);
+     const payout=report&&euroGridPayout(row,known,report);
+     li.append(payout?' · Tirage principal '+(payout.main===null?'jackpot à confirmer':gridGainCurrency.format(payout.main/100))+
+      ' · Étoile+ si jouée '+(payout.star===null?'barème indisponible':gridGainCurrency.format(payout.star/100)):
+      ' · Barème du tirage indisponible');
+    }
    }else li.append('Tirage non associé · comparaison manuelle disponible');
   }
   if(draw)li.append(' · '+intersections(row.numbers,draw.numbers)+' bon(s) numéro(s), '+
@@ -2587,6 +2596,9 @@ function wireManualGrids(){
    renderManualGrids(rows,draw);
    status.textContent=rows.length+' grille(s) du même jeu comparée(s).';
   });
+ });
+ window.addEventListener('loto-payout-reports-updated',()=>{
+  if(!$('manualGridList').dataset.manualCheck)report(()=>renderManualGrids(readManualGrids()));
  });
  report(()=>renderManualGrids(readManualGrids()));
 }
@@ -3710,14 +3722,20 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden)showMonthlyLossLimit();
 });
 
+function euroGridPayout(grid,draw,report){
+ const main=intersections(grid.numbers,draw.nums);
+ const stars=intersections(grid.extras,draw.extras);
+ const key=main+':'+stars;
+ return {main:main===5&&stars===2?null:(report.main.get(key)??0),
+  star:report.star?(report.star.get(key)??0):null};
+}
+
 function euroTicketAssessment(ticket,draw,report){
  if(ticket.game!=='euromillions'||!draw||!report||!ticket.grids.length)return null;
  const starPlayed=Object.hasOwn(ticket.gains,'star');
  const rows=ticket.grids.map(grid=>{
-  const main=intersections(grid.numbers,draw.nums),stars=intersections(grid.extras,draw.extras);
-  const key=main+':'+stars;
-  return {main:main===5&&stars===2?null:(report.main.get(key)??0),
-   star:starPlayed?(report.star?report.star.get(key)??0:null):0};
+  const payout=euroGridPayout(grid,draw,report);
+  return starPlayed?payout:{...payout,star:0};
  });
  const subtotal=kind=>rows.some(row=>row[kind]===null)?null:rows.reduce((sum,row)=>sum+row[kind],0);
  const main=subtotal('main'),star=subtotal('star');
