@@ -4405,6 +4405,24 @@ function compareJointLotoProjects(six,nine){
  return {previousThree,nextThree,previousFour,nextFour,proposed};
 }
 
+function spreadProjectChance(six,nine){
+ const first=new Set(six.map(grid=>grid.extras[0]));
+ const used=new Set(nine.map(grid=>grid.extras[0]));
+ const pool=Array.from({length:10},(_,index)=>index+1);
+ const missing=pool.filter(n=>!used.has(n));
+ missing.sort((a,b)=>Number(first.has(a))-Number(first.has(b)));
+ const seen=new Set();
+ const extras=nine.map(grid=>{
+  const chance=grid.extras[0];
+  if(seen.has(chance))return missing.shift();
+  seen.add(chance);
+  return chance;
+ });
+ const uncovered=pool.find(n=>!first.has(n)&&!extras.includes(n));
+ if(uncovered!==undefined)extras[extras.findIndex(n=>first.has(n))]=uncovered;
+ return extras;
+}
+
 function jointLotoProjectPanel(six,nine){
  const panel=document.createElement('details');
  panel.className='ticket-sheet-section';
@@ -4425,24 +4443,39 @@ function jointLotoProjectPanel(six,nine){
    (nextThree.covered>previousThree.covered||nextFour.four>previousFour.four);
   const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:5});
   const odds=(old,value,total)=>percent.format(old/total)+' → '+percent.format(value/total);
-  if(!improved){
-   note.textContent='La proposition ne permet pas d’améliorer un seuil sans réduire l’autre.';
-   panel.append(note);
-   return;
-  }
+  const first=improved?proposed:six.grids;
+  const chance=spreadProjectChance(first,nine.grids);
+  const oldGrids=[...six.grids,...nine.grids],newGrids=[...first,...nine.grids];
+  const paid=(grids,extras)=>mainMatchOdds(49,grids.map(grid=>grid.numbers),extras,true).paid;
+  const previousPaid=paid(oldGrids,oldGrids.map(grid=>grid.extras[0]));
+  const nextPaid=paid(newGrids,[...first.map(grid=>grid.extras[0]),...chance]);
   note.textContent='Si les deux lots sont joués au même tirage · Probabilité sur une même grille parmi les 15.';
-  const metrics=document.createElement('p');
-  metrics.textContent='Au moins 3 bons numéros : '+odds(previousThree.covered,nextThree.covered,nextThree.total)+
-   ' · Au moins 4 : '+odds(previousFour.four,nextFour.four,nextFour.total)+'.';
-  const label=document.createElement('p');
-  label.textContent='Proposition pour les 6 grilles · Même mise et mêmes numéros Chance. Conserve le lot de 9 grilles.';
-  const rows=document.createElement('ol');
-  for(const grid of proposed){
-   const row=document.createElement('li');
-   renderBalls(row,grid.game,grid.numbers,grid.extras);
-   rows.append(row);
+  panel.append(note);
+  if(improved){
+   const metrics=document.createElement('p');
+   metrics.textContent='Au moins 3 bons numéros : '+odds(previousThree.covered,nextThree.covered,nextThree.total)+
+    ' · Au moins 4 : '+odds(previousFour.four,nextFour.four,nextFour.total)+'.';
+   const label=document.createElement('p');
+   label.textContent='Proposition pour les 6 grilles · Même mise et mêmes numéros Chance.';
+   const rows=document.createElement('ol');
+   for(const grid of proposed){
+    const row=document.createElement('li');
+    renderBalls(row,grid.game,grid.numbers,grid.extras);
+    rows.append(row);
+   }
+   panel.append(metrics,label,rows);
   }
-  panel.append(note,metrics,label,rows);
+  if(nextPaid>previousPaid){
+   const gain=document.createElement('p');
+   const oldNine=paid(nine.grids,nine.grids.map(grid=>grid.extras[0]));
+   const newNine=paid(nine.grids,chance);
+   gain.textContent='Au moins un gain au tirage principal · Les deux lots : '+odds(previousPaid,nextPaid,1)+
+    ' · Le lot de 9 seul : '+odds(oldNine,newNine,1)+'. Un gain peut être inférieur à la mise totale.';
+   const label=document.createElement('p');
+   label.textContent='Conserve les numéros principaux du lot de 9 et utilise ces numéros Chance, dans l’ordre des grilles : '+
+    chance.join(' – ')+'.';
+   panel.append(gain,label);
+  }
  });
  return panel;
 }
