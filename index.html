@@ -4129,7 +4129,7 @@ function lotoSecondTicketEstimate(ticket,report,baseStake){
  return sum;
 }
 
-function ticketDrawSection(ticket,label,draw,source,cost,gain,estimate=null){
+function ticketDrawSection(ticket,label,draw,source,cost,gain,estimate=null,project=false){
  const section=document.createElement('section');
  section.className='ticket-sheet-section';
  const heading=document.createElement('h5');
@@ -4146,7 +4146,8 @@ function ticketDrawSection(ticket,label,draw,source,cost,gain,estimate=null){
  money.className='ticket-money';
  money.textContent=(cost==null?'':'Mise '+euroAmount(cost/100)+' · ')+
   (gain!=null?'Gain confirmé '+euroAmount(gain/100):
-   estimate!=null?'Gain calculé '+euroAmount(estimate/100):'Gain à confirmer');
+   estimate!=null?(project?'Gain théorique ':'Gain calculé ')+euroAmount(estimate/100):
+   project?'Gain en attente':'Gain à confirmer');
  section.append(money);
  return section;
 }
@@ -4224,16 +4225,40 @@ function wireTickets(){
      heading.textContent=ticket.name;
      const options=document.createElement('p');
      const {second=0,seven=0}=ticket.optionStakes??{};
+     const baseStake=ticket.stake-second-seven;
      options.textContent=ticket.date.split('-').reverse().join('/')+' · Mise prévue '+euroAmount(ticket.stake/100)+
-      ' · LOTO '+euroAmount((ticket.stake-second-seven)/100)+
-      ' · 2ᵉ tirage '+euroAmount(second/100)+' · Numéro7 '+euroAmount(seven/100);
+      (seven?' · Numéro7 '+euroAmount(seven/100):'');
+     const main=resultMaps.loto?.get(ticket.date);
+     const secondReport=second?resultMaps['loto-second-tirage']?.get(ticket.date):null;
+     const mainGain=lotoMainTicketEstimate(ticket,main,baseStake);
+     const secondGain=second?lotoSecondTicketEstimate(ticket,secondReport,baseStake):0;
+     const drawStatus=(draw,gain)=>!draw?'Résultat FDJ en attente':
+      gain==null?'Résultat FDJ · Rapport de gains en attente':'Résultat FDJ';
+     card.append(heading,options,ticketDrawSection(ticket,'Tirage principal',
+      main?{numbers:main.nums,extras:main.extras}:null,
+      drawStatus(main,mainGain),baseStake,null,mainGain,true));
+     if(second){
+      card.append(ticketDrawSection(ticket,'Second tirage',
+       secondReport?{numbers:secondReport.nums,extras:[]}:null,
+       drawStatus(secondReport,secondGain),second,null,secondGain,true));
+     }
+     const total=document.createElement('p');
+     total.className='ticket-money';
+     total.textContent=(second?'Total théorique des deux tirages':'Total théorique')+' · '+
+      (mainGain==null||secondGain==null?'En attente':euroAmount((mainGain+secondGain)/100))+
+      ' · Hors Code LOTO et Numéro7';
+     const grids=document.createElement('details');
+     grids.open=true;
+     const caption=document.createElement('summary');
+     caption.textContent=ticket.grids.length+' grilles du lot';
      const rows=document.createElement('ol');
      for(const grid of ticket.grids){
       const row=document.createElement('li');
       renderBalls(row,grid.game,grid.numbers,grid.extras);
       rows.append(row);
      }
-     card.append(heading,options,rows);
+     grids.append(caption,rows);
+     card.append(total,grids);
      planned.append(card);
     }
     list.append(planned);
