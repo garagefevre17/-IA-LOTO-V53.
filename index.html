@@ -4379,6 +4379,74 @@ function ticketDrawSection(ticket,label,draw,source,cost,gain,estimate=null,proj
  return section;
 }
 
+function compareJointLotoProjects(six,nine){
+ const fixed=nine.grids.map(grid=>grid.numbers);
+ const original=six.grids.map(grid=>grid.numbers);
+ if(six.date!==nine.date||original.length!==6||fixed.length!==9||
+    new Set(original.flat()).size!==30||new Set(fixed.flat()).size!==45)return null;
+ const used=new Set(fixed.flat());
+ const free=Array.from({length:49},(_,index)=>index+1).filter(n=>!used.has(n));
+ let slot=0;
+ const proposed=six.grids.map(grid=>{
+  const numbers=free.length?[free.shift()]:[];
+  while(numbers.length<5){
+   // Cycle across the nine original grids, using each of their numbers
+   // at most once. A new grid draws at most one number from each.
+   numbers.push(fixed[slot%9][Math.floor(slot/9)]);
+   slot++;
+  }
+  return {...grid,numbers:numbers.sort((a,b)=>a-b)};
+ });
+ const before=[...fixed,...original],after=[...fixed,...proposed.map(grid=>grid.numbers)];
+ const previousThree=threeMatchCoverage(49,before);
+ const nextThree=threeMatchCoverage(49,after);
+ const previousFour=mainRankBreakdown(49,before);
+ const nextFour=mainRankBreakdown(49,after);
+ return {previousThree,nextThree,previousFour,nextFour,proposed};
+}
+
+function jointLotoProjectPanel(six,nine){
+ const panel=document.createElement('details');
+ panel.className='ticket-sheet-section';
+ const caption=document.createElement('summary');
+ caption.textContent='Comparer les lots de 6 et 9 grilles au même tirage';
+ panel.append(caption);
+ panel.addEventListener('toggle',()=>{
+  if(!panel.open||panel.childElementCount>1)return;
+  const result=compareJointLotoProjects(six,nine);
+  const note=document.createElement('p');
+  if(!result){
+   note.textContent='La comparaison complémentaire est disponible pour deux lots sans répétition interne des numéros principaux.';
+   panel.append(note);
+   return;
+  }
+  const {previousThree,nextThree,previousFour,nextFour,proposed}=result;
+  const improved=nextThree.covered>=previousThree.covered&&nextFour.four>=previousFour.four&&
+   (nextThree.covered>previousThree.covered||nextFour.four>previousFour.four);
+  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:5});
+  const odds=(old,value,total)=>percent.format(old/total)+' → '+percent.format(value/total);
+  if(!improved){
+   note.textContent='La proposition ne permet pas d’améliorer un seuil sans réduire l’autre.';
+   panel.append(note);
+   return;
+  }
+  note.textContent='Si les deux lots sont joués au même tirage · Probabilité sur une même grille parmi les 15.';
+  const metrics=document.createElement('p');
+  metrics.textContent='Au moins 3 bons numéros : '+odds(previousThree.covered,nextThree.covered,nextThree.total)+
+   ' · Au moins 4 : '+odds(previousFour.four,nextFour.four,nextFour.total)+'.';
+  const label=document.createElement('p');
+  label.textContent='Proposition pour les 6 grilles · Même mise et mêmes numéros Chance. Conserve le lot de 9 grilles.';
+  const rows=document.createElement('ol');
+  for(const grid of proposed){
+   const row=document.createElement('li');
+   renderBalls(row,grid.game,grid.numbers,grid.extras);
+   rows.append(row);
+  }
+  panel.append(note,metrics,label,rows);
+ });
+ return panel;
+}
+
 function wireTickets(){
  const form=$('ticketForm'),status=$('ticketStatus'),list=$('ticketList');
  let editing=null,waiting=null;
@@ -4487,6 +4555,11 @@ function wireTickets(){
      grids.append(caption,rows);
      card.append(total,grids);
      planned.append(card);
+    }
+    for(const date of new Set(projects.map(ticket=>ticket.date))){
+     const six=projects.filter(ticket=>ticket.date===date&&ticket.grids.length===6);
+     const nine=projects.filter(ticket=>ticket.date===date&&ticket.grids.length===9);
+     if(six.length===1&&nine.length===1)planned.append(jointLotoProjectPanel(six[0],nine[0]));
     }
     list.append(planned);
    }
