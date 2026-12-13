@@ -2956,16 +2956,21 @@ function wireManualGrids(){
    const separator=item.indexOf('~');
    const digest=item.slice(0,separator);
    if(!/^[a-f0-9]{64}$/.test(digest))throw Error('Identifiant de projet invalide.');
-   const {tickets:[ticket]}=await lotoTicketBackupFromLink(item.slice(separator+1));
+   const payload=item.slice(separator+1);
+   const spread=payload.split('~',1)[0].split(',')[1]==='projet-reparti';
+   const {tickets:[ticket]}=await lotoTicketBackupFromLink(payload);
    const grids=ticket.grids;
    const count=grids.length;
+   const validNumbers=spread?new Set(grids.flatMap(grid=>grid.numbers)).size===5*count:
+    new Set(grids.map(grid=>grid.numbers.join(','))).size===1;
    if(!ticket.id.startsWith('projet-loto-')||![6,9].includes(count)||
       ticket.stake!==300*count+200||ticket.optionStakes.second!==80*count||ticket.optionStakes.seven!==200||
-      new Set(grids.map(grid=>grid.numbers.join(','))).size!==1||
+      !validNumbers||
       new Set(grids.map(grid=>grid.extras[0])).size!==count){
     throw Error('Variante de projet LOTO invalide.');
    }
-   return {...ticket,id:'projet-loto-'+digest,name:'Projet LOTO · 5 numéros communs · '+count+' grilles'};
+   const name=spread?'Projet LOTO · Grilles complémentaires':'Projet LOTO · 5 numéros communs';
+   return {...ticket,id:'projet-loto-'+digest,name:name+' · '+count+' grilles',...(spread?{projectVariant:'spread'}:{})};
   }));
   const ids=new Set(replacements.map(ticket=>ticket.id));
   if(ids.size!==replacements.length||ids.size>20)throw Error('Liste de projets invalide.');
@@ -2973,6 +2978,9 @@ function wireManualGrids(){
    const tickets=readTickets();
    for(const ticket of replacements){
     const previous=tickets.find(row=>row.id===ticket.id);
+    if(previous?.projectVariant==='spread'&&ticket.projectVariant!=='spread'){
+     throw Error('Ce lien vise une ancienne variante du projet.');
+    }
     if(previous&&(previous.date!==ticket.date||previous.stake!==ticket.stake||
        previous.grids.length!==ticket.grids.length||previous.optionStakes?.second!==ticket.optionStakes.second||
        previous.optionStakes?.seven!==ticket.optionStakes.seven)){
@@ -4393,7 +4401,7 @@ function wireGroupAudit(){
 async function lotoTicketBackupFromLink(content){
  const [metadata,...lines]=content.split('~');
  const [date,time,stake,second,seven,...rest]=metadata.split(',');
- const draft=time==='projet';
+ const draft=time==='projet'||time==='projet-reparti';
  if(rest.length||!drawDate(date,'loto')||!draft&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||
     ![stake,second,seven].every(value=>/^\d+$/.test(value??''))||!lines.length||lines.length>100){
   throw Error('Lien de ticket LOTO invalide.');
