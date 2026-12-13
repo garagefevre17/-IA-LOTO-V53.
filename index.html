@@ -2943,14 +2943,60 @@ function wireManualGrids(){
   }finally{event.target.value='';}
  });
  $('manualGridImportPaste').addEventListener('click',()=>importBackup(()=>$('manualGridImportText').value));
+ async function replaceProjectLink(content){
+  const replacements=await Promise.all(content.split('!').map(async item=>{
+   const separator=item.indexOf('~');
+   const digest=item.slice(0,separator);
+   if(!/^[a-f0-9]{64}$/.test(digest))throw Error('Identifiant de projet invalide.');
+   const {tickets:[ticket]}=await lotoTicketBackupFromLink(item.slice(separator+1));
+   const grids=ticket.grids;
+   const count=grids.length;
+   if(!ticket.id.startsWith('projet-loto-')||![6,9].includes(count)||
+      ticket.stake!==300*count+200||ticket.optionStakes.second!==80*count||ticket.optionStakes.seven!==200||
+      new Set(grids.map(grid=>grid.numbers.join(','))).size!==1||
+      new Set(grids.map(grid=>grid.extras[0])).size!==count){
+    throw Error('Variante de projet LOTO invalide.');
+   }
+   return {...ticket,id:'projet-loto-'+digest,name:'Projet LOTO · 5 numéros communs · '+count+' grilles'};
+  }));
+  const ids=new Set(replacements.map(ticket=>ticket.id));
+  if(ids.size!==replacements.length||ids.size>20)throw Error('Liste de projets invalide.');
+  const restore=()=>{
+   const tickets=readTickets();
+   for(const ticket of replacements){
+    const previous=tickets.find(row=>row.id===ticket.id);
+    if(previous&&(previous.date!==ticket.date||previous.stake!==ticket.stake||
+       previous.grids.length!==ticket.grids.length||previous.optionStakes?.second!==ticket.optionStakes.second||
+       previous.optionStakes?.seven!==ticket.optionStakes.seven)){
+     throw Error('Le projet local ne correspond pas à la variante.');
+    }
+   }
+   const next=restoreTicketBackup(replacements,tickets.filter(ticket=>!ids.has(ticket.id)));
+   window.LotoVault.setItems([[ticketKey,JSON.stringify(next)]]);
+   window.dispatchEvent(new Event('loto-tickets-restored'));
+   importStatus.textContent='Projets mis à jour sur cet appareil.';
+  };
+  if(navigator.locks?.request)await navigator.locks.request(autoJournalKey,restore);
+  else restore();
+ }
+
  async function importGridLink(){
   const fragment=location.hash;
-  const prefix=['#my-grids?grilles=','#my-grids?ticket='].find(value=>fragment.startsWith(value));
+  const prefix=['#my-grids?grilles=','#my-grids?ticket=','#my-grids?projets='].find(value=>fragment.startsWith(value));
   if(!prefix)return;
   if(await window.LotoVault?.ready)return;
   if(location.hash!==fragment)return;
+  const projectLink=prefix==='#my-grids?projets=';
   const ticketLink=prefix==='#my-grids?ticket=';
-  const imported=await importBackup(async()=>{
+  let imported;
+  if(projectLink){
+   try{
+    const encoded=fragment.slice(prefix.length);
+    if(encoded.length>16000)throw Error('Le lien contient trop de données.');
+    await replaceProjectLink(decodeURIComponent(encoded));
+    imported=true;
+   }catch(error){importStatus.textContent='Import impossible. '+error.message;}
+  }else imported=await importBackup(async()=>{
    const encoded=fragment.slice(prefix.length);
    if(encoded.length>16000)throw Error('Le lien contient trop de données.');
    const content=decodeURIComponent(encoded);
@@ -2968,13 +3014,13 @@ function wireManualGrids(){
    return JSON.stringify(rows);
   });
   if(imported&&location.hash===fragment)history.replaceState(null,'','#my-grids');
-  if(imported&&ticketLink){
+  if(imported&&(ticketLink||projectLink)){
    const panel=$('ticketForm').closest('details.card');
    panel.open=true;
    $('ticketPeriod').value='all';
    $('ticketFilterGame').value='loto';
    $('ticketPeriod').dispatchEvent(new Event('change',{bubbles:true}));
-   const importedDate=decodeURIComponent(fragment.slice(prefix.length)).split(',')[0];
+   const importedDate=ticketLink?decodeURIComponent(fragment.slice(prefix.length)).split(',')[0]:null;
    const ticket=[...$('ticketList').querySelectorAll('details[data-ticket-group]')]
     .find(node=>node.dataset.ticketGroup===importedDate+'|loto');
    if(ticket){
