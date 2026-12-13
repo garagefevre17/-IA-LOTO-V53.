@@ -328,7 +328,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <button id="groupAuditLoad" type="button" class="btn alt">Utiliser le lot généré</button>
    <label for="groupAuditB">Lot B à comparer (facultatif)</label>
    <textarea id="groupAuditB" rows="4"></textarea>
-   <button id="groupAuditPropose" type="button" class="btn alt">Proposer des remplacements dans le lot B</button>
+   <button id="groupAuditPropose" type="button" class="btn alt">Optimiser le lot B pour 3 et 4 bons numéros</button>
    <button type="submit" class="btn">Auditer les lots</button>
   </form>
   <div id="groupAuditOutput" class="status" role="status"></div>
@@ -1329,14 +1329,6 @@ function threeMatchPairCosts(maximum){
  });
 }
 
-function threeMatchOverlap(costs,grids){
- let collisions=0;
- for(let a=0;a<grids.length;a++){
-  for(let b=0;b<a;b++)collisions+=costs[intersections(grids[a],grids[b])];
- }
- return collisions;
-}
-
 function lowOverlapGrids(numbers,count,offsets=[0,1,2,3,4]){
  // Two partitions of a 10 × 5 matrix. A row and a shifted row can meet
  // in at most one cell because their five column offsets are distinct.
@@ -1361,6 +1353,25 @@ function lowOverlapGrids(numbers,count,offsets=[0,1,2,3,4]){
   }
  }
  return grids.map(grid=>grid.sort((a,b)=>a-b));
+}
+
+function mainCoveragePlan(max,count,take){
+ const numbers=take(Array.from({length:max},(_,index)=>index+1),max);
+ if(count<=Math.floor(max/5)){
+  return Array.from({length:count},(_,index)=>numbers.slice(index*5,index*5+5).sort((a,b)=>a-b));
+ }
+ if(count<=20){
+  const plan=lowOverlapGrids(numbers,count);
+  if(plan)return plan;
+ }
+ // Lines of different slopes in a 7 × 7 grid intersect at most once.
+ // Five columns per line give legal grids with the same overlap bound.
+ return Array.from({length:count},(_,index)=>{
+  const slope=Math.floor(index/7);
+  const row=index%7;
+  if(slope===7)return numbers.slice(7*row,7*row+5).sort((a,b)=>a-b);
+  return Array.from({length:5},(_,column)=>numbers[7*column+(row+slope*column)%7]).sort((a,b)=>a-b);
+ });
 }
 
 function spreadEuroStars(pairs,count,take){
@@ -1472,8 +1483,10 @@ function randomGrid(game){
  }
  const toGrids=lot=>lot.mainGrids.map((numbers,i)=>({game,numbers,extras:lot.extraKeys[i].split(' – ').map(Number)}));
  const limit=Number($('quickSearchDepth').value);
- const plan=(optimizeThree||optimizeTwo||(optimizeFive&&spreadMain))&&count>10?lowOverlapGrids(take(Array.from({length:max},(_,i)=>i+1),max),count):null;
- const candidates=optimizeTwo?(5*count<=max?1:6):optimizeThree?(count<=10||plan?1:12):optimizeRefund?(count===1?1:13):optimizeFive||strategy==='coverage'||strategy==='jackpot'||![4,32,128].includes(limit)?1:limit;
+ const plan=optimizeThree?mainCoveragePlan(max,count,take):
+  (optimizeTwo||(optimizeFive&&spreadMain))&&count>10?lowOverlapGrids(take(Array.from({length:max},(_,i)=>i+1),max),count):null;
+ const candidates=optimizeTwo?(5*count<=max?1:6):optimizeRefund?(count===1?1:13):
+  optimizeThree||optimizeFive||strategy==='coverage'||strategy==='jackpot'||![4,32,128].includes(limit)?1:limit;
  let lot=buildLot(null,plan),bestRisk,baselineRisk,bestThree,baselineTwo;
  if(optimizeTwo){
   let best=baselineTwo=mainMatchOdds(max,lot.mainGrids,lot.extraKeys,loto,false).two;
@@ -1486,20 +1499,7 @@ function randomGrid(game){
    if(chance>best){lot=candidate;best=chance;}
   }
  }else if(optimizeThree){
-  if(candidates===1){
-   bestThree=threeMatchCoverage(max,lot.mainGrids);
-  }else{
-   const proposed=[lot];
-   for(let i=1;i<candidates;i++)proposed.push(buildLot());
-   const costs=threeMatchPairCosts(max);
-   const finalists=proposed.map(candidate=>({
-    candidate,overlap:threeMatchOverlap(costs,candidate.mainGrids)
-   })).sort((a,b)=>a.overlap-b.overlap).slice(0,3);
-   for(const {candidate} of finalists){
-    const result=threeMatchCoverage(max,candidate.mainGrids);
-    if(!bestThree||result.covered>bestThree.covered){lot=candidate;bestThree=result;}
-   }
-  }
+  bestThree=threeMatchCoverage(max,lot.mainGrids);
  }else if(optimizeRefund){
   const vector=payoutVector(refundPayouts),stake=Math.round(basicGridPrice[game]*100)*count;
   bestRisk=baselineRisk=exactLotRisk(toGrids(lot),vector,stake);
@@ -3908,6 +3908,18 @@ function auditGroupLot(game,grids){
   chances:[two,three.covered/three.total,higher.four/higher.total,higher.five/higher.total,fullSeen.size/jackpotDenominator[game]]};
 }
 
+function optimizeGroupMainCoverage(max,grids,take){
+ const plan=mainCoveragePlan(max,grids.length,take);
+ const original=grids.map(grid=>grid.numbers);
+ const before=threeMatchCoverage(max,original);
+ const after=threeMatchCoverage(max,plan);
+ const beforeFour=mainRankBreakdown(max,original).four;
+ const afterFour=mainRankBreakdown(max,plan).four;
+ if(after.covered<before.covered||afterFour<beforeFour||
+    (after.covered===before.covered&&afterFour===beforeFour))return grids;
+ return grids.map((grid,index)=>({...grid,numbers:plan[index]}));
+}
+
 function wireGroupAudit(){
  const form=$('groupAudit'),game=$('groupAuditGame'),a=$('groupAuditA'),b=$('groupAuditB'),output=$('groupAuditOutput');
  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:5});
@@ -3931,6 +3943,11 @@ function wireGroupAudit(){
    metrics.append(term,data);
   }
   output.append(status,metrics);
+  if(comparison&&[1,2].every(index=>comparison.chances[index]===audit.chances[index])){
+   const note=document.createElement('p');
+   note.textContent='Même probabilité pour les deux lots aux seuils de 3 et de 4 bons numéros.';
+   output.append(note);
+  }
   for(const [label,result] of [['Lot A',audit],['Lot B',comparison]]){
    if(!result)continue;
    const note=document.createElement('p');
@@ -3965,22 +3982,8 @@ function wireGroupAudit(){
  }));
  $('groupAuditPropose').addEventListener('click',()=>report(()=>{
   const grids=parseGroupAuditLot(game.value,a.value);
-  const used=new Set(grids.map(grid=>grid.numbers.join(',')));
-  const kept=new Set();
   const max=game.value==='loto'?49:50;
-  const pool=Array.from({length:max},(_,i)=>i+1);
-  const sample=cryptographicSample();
-  const replacement=grids.map(grid=>{
-   const original=grid.numbers.join(',');
-   if(!kept.has(original)){kept.add(original);return grid;}
-   let numbers,key;
-   do{
-    numbers=sample(pool.slice(),5).sort((a,b)=>a-b);
-    key=numbers.join(',');
-   }while(used.has(key));
-   used.add(key);
-   return {...grid,numbers};
-  });
+  const replacement=optimizeGroupMainCoverage(max,grids,cryptographicSample());
   b.value=toText(replacement);
   render();
  }));
