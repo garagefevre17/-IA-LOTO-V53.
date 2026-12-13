@@ -181,8 +181,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <label class="label" for="quickStrategy">Stratégie de sélection</label>
  <select id="quickStrategy" aria-describedby="quickStrategyNote">
   <option value="two">Au moins 2 bons numéros sur une grille</option>
-  <option value="three">Couverture de 3 ou 4 bons numéros sur une grille</option>
-  <option value="five" selected>5 bons numéros principaux sur une grille</option>
+  <option value="three" selected>Couverture de 3 ou 4 bons numéros sur une grille</option>
+  <option value="five">5 bons numéros principaux sur une grille</option>
   <option value="antishare">Anti-partage · dates et motifs courants</option>
   <option value="jackpot">Jackpot · aléatoire uniforme, sans doublons</option>
   <option value="refund">Récupération de la mise · jusqu’à 5 grilles</option>
@@ -302,6 +302,11 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <input id="groupPlayers" type="number" min="2" max="50" value="2" required>
    <label for="groupBudget">Mise maximale par joueur (€)</label>
    <input id="groupBudget" type="number" min="0.01" max="10000" step="0.01" value="10" required>
+   <label for="groupGridStrategy">Répartition des grilles</label>
+   <select id="groupGridStrategy">
+    <option value="coverage">Couverture de 3 ou 4 bons numéros</option>
+    <option value="uniform">Aléatoire uniforme</option>
+   </select>
    <p class="note" id="groupBudgetEstimate" aria-live="polite"></p>
    <button class="btn" type="submit">Générer les grilles du groupe</button>
   </form>
@@ -5169,15 +5174,28 @@ $('groupBudgetForm').addEventListener('submit',event=>{
   guardMonthlyLossLimit();
   const quote=groupQuote();
   if(!quote?.count)throw Error('Le budget ne permet aucune grille.');
-  const game=activeGame,loto=game==='loto';
+  const game=activeGame,loto=game==='loto',max=loto?49:50;
   const take=cryptographicSample();
-  const pool=Array.from({length:loto?49:50},(_,i)=>i+1);
+  const pool=Array.from({length:max},(_,i)=>i+1);
   const extrasPool=Array.from({length:loto?10:12},(_,i)=>i+1);
+  const optimized=$('groupGridStrategy').value==='coverage';
+  const mainPlan=optimized?mainCoveragePlan(max,quote.count,take):null;
+  let extraPlan=[];
+  if(optimized){
+   if(loto){
+    const chances=take(extrasPool.slice(),10);
+    extraPlan=mainPlan.map((_,index)=>[chances[index%chances.length]]);
+   }else{
+    const pairs=extrasPool.flatMap((first,index)=>extrasPool.slice(index+1).map(second=>[first,second]));
+    extraPlan=spreadEuroStars(pairs,quote.count,take);
+   }
+  }
   const seen=new Set(),grids=[];
   const list=document.createElement('ol');
   while(grids.length<quote.count){
-   const numbers=take(pool.slice(),5).sort((a,b)=>a-b);
-   const extras=take(extrasPool.slice(),loto?1:2).sort((a,b)=>a-b);
+   const index=grids.length;
+   const numbers=mainPlan?.[index]??take(pool.slice(),5).sort((a,b)=>a-b);
+   const extras=extraPlan[index]??take(extrasPool.slice(),loto?1:2).sort((a,b)=>a-b);
    const key=numbers.join(',')+'|'+extras.join(',');
    if(seen.has(key))continue;
    seen.add(key);
@@ -5190,7 +5208,20 @@ $('groupBudgetForm').addEventListener('submit',event=>{
   odds.textContent=jackpotSummary(game,grids)+' Les gains sont partagés entre les joueurs.';
   setSimulationLot(grids,quote.price/100);
   groupLot={grids,price:quote.price,players:quote.players};
-  output.replaceChildren(odds,list);
+  output.replaceChildren(odds);
+  const numbers=grids.map(grid=>grid.numbers);
+  const three=threeMatchCoverage(max,numbers);
+  const four=mainRankBreakdown(max,numbers);
+  const format=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:5});
+  const coverage=document.createElement('p');
+  coverage.textContent='Sur une même grille · Au moins 3 bons numéros : '+format.format(three.covered/three.total)+
+   ' · Au moins 4 : '+format.format(four.four/four.total)+'.';
+  const proof=document.createElement('p');
+  proof.className='note';
+  proof.textContent=(three.covered===three.bound?'Maximum prouvé pour 3 bons numéros.':
+   'Borne supérieure pour 3 bons numéros : '+format.format(three.bound/three.total)+'.')+
+   (four.four===grids.length*(1+5*(max-5))?' Maximum prouvé pour 4 bons numéros.':'');
+  output.append(coverage,proof,list);
   LotoGridExport.attach(output,grids);
   attachGridSave(output,grids);
  }catch(error){output.textContent=error.message;}
@@ -5226,7 +5257,7 @@ function updateQuickStrategy(){
  for(const option of field.options){
   if(option.value==='cold'||option.value==='hot')option.disabled=!history;
  }
- if(field.selectedOptions[0]?.disabled)field.value='antishare';
+ if(field.selectedOptions[0]?.disabled)field.value='three';
  const jackpot=field.value==='jackpot',refund=field.value==='refund',three=field.value==='three',five=field.value==='five',two=field.value==='two';
  $('quickSearchDepth').disabled=jackpot||refund||three||five||two||field.value==='coverage';
  $('quickCoverMain').disabled=jackpot||refund||three||two;
@@ -5248,9 +5279,8 @@ $('generateExpress').addEventListener('click',()=>{
 });
 $('quickSolo').addEventListener('click',()=>{
  openTab('home');
- $('quickStrategy').value='antishare';
- $('quickSearchDepth').value='128';
- $('quickCoverMain').checked=false;
+ $('quickStrategy').value='three';
+ $('quickCoverMain').checked=true;
  $('quickCoverExtras').checked=true;
  updateQuickStrategy();
  $('generateExpress').click();
