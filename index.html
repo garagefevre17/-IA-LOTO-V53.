@@ -4482,32 +4482,45 @@ function jointLotoProjectPanel(six,nine){
 
 function lotoProfitProjectPanel(ticket){
  const count=ticket.grids.length;
- const evidence=count===6?['5,15 %','8,22 %']:['5,04 %','8,92 %'];
+ const evidence=count===6?['8,22 %','11,69 %']:['8,97 %','13,72 %'];
  const panel=document.createElement('details');
  panel.className='ticket-sheet-section';
  const heading=document.createElement('summary');
  heading.textContent='Variante pour dépasser la mise';
  const note=document.createElement('p');
- note.textContent='Sur 390 tirages de validation FDJ, les lots de cette taille ont dépassé la mise dans '+
-  evidence[0]+' des cas avec la répartition initiale et '+evidence[1]+
-  ' avec quatre numéros communs et des numéros Chance distincts. Moyennes sur des lots simulés, hors Code LOTO et Numéro7.';
+ note.textContent='Sur les mêmes 390 tirages de validation FDJ, les lots simulés ont dépassé la mise dans '+
+  evidence[0]+' des cas avec quatre numéros communs et '+evidence[1]+
+  ' avec cinq. Les numéros Chance sont distincts. Gains hors Code LOTO et Numéro7.';
  const caveat=document.createElement('p');
- caveat.textContent='Même mise et mêmes options. Les résultats des grilles deviennent plus liés et la couverture de trois bons numéros diminue.';
+ caveat.textContent='Même mise et mêmes options. Avec cinq numéros communs, la chance de trouver au moins trois bons numéros est de 0,508 % par tirage pour le lot.';
+ const label=document.createElement('label');
+ label.textContent='Répartition des numéros principaux';
+ const mode=document.createElement('select');
+ for(const [value,text] of [['5','Cinq numéros communs'],['4','Quatre numéros communs']]){
+  const option=document.createElement('option');
+  option.value=value;
+  option.textContent=text;
+  mode.append(option);
+ }
+ label.append(mode);
  const button=document.createElement('button');
  button.type='button';
  button.className='btn alt';
  button.textContent='Générer une variante à la même mise';
  const rows=document.createElement('ol');
  rows.setAttribute('aria-live','polite');
+ mode.addEventListener('change',()=>rows.replaceChildren());
  button.addEventListener('click',()=>{
   try{
    const take=cryptographicSample();
-   const numbers=take(Array.from({length:49},(_,index)=>index+1),count+4);
+   const shared=Number(mode.value);
+   const numbers=take(Array.from({length:49},(_,index)=>index+1),shared+(shared===4?count:0));
    const chances=take(Array.from({length:10},(_,index)=>index+1),count);
-   const common=numbers.slice(0,4);
-   rows.replaceChildren(...numbers.slice(4).map((number,index)=>{
+   const common=numbers.slice(0,shared);
+   rows.replaceChildren(...chances.map((chance,index)=>{
     const row=document.createElement('li');
-    renderBalls(row,'loto',[...common,number].sort((a,b)=>a-b),[chances[index]]);
+    const main=shared===5?common.slice():[...common,numbers[shared+index]];
+    renderBalls(row,'loto',main.sort((a,b)=>a-b),[chance]);
     return row;
    }));
   }catch(error){
@@ -4517,7 +4530,7 @@ function lotoProfitProjectPanel(ticket){
    rows.append(message);
   }
  });
- panel.append(heading,note,caveat,button,rows);
+ panel.append(heading,note,caveat,label,button,rows);
  return panel;
 }
 
