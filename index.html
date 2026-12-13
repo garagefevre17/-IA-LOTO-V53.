@@ -1283,19 +1283,58 @@ function threeMatchCoverage(max,grids){
  return {covered:matched.size,bound,total};
 }
 
+function balancedPairCount(placements,numbers){
+ const usage=Math.floor(placements/numbers);
+ return numbers*usage*(usage-1)/2+usage*(placements%numbers);
+}
+
+function threeMatchCoreOverlapBounds(max){
+ const pairCosts=threeMatchPairCosts(max);
+ const double=pairCosts[2],higher=Math.min(...pairCosts.slice(3));
+ // A number can occur at most this often in a core: each use needs four
+ // distinct partners. The five numbers of an outside grid obey this bound.
+ const largest=5*Math.floor((max-1)/4);
+ const bounds=Array(largest+2).fill(Infinity);
+ for(let incidences=largest;incidences>=2;incidences--){
+  let lower=higher;
+  for(let doubles=1;doubles<=Math.floor(incidences/2);doubles++){
+   const singles=incidences-2*doubles;
+   let union=0;
+   // The singleton overlap sets are pairwise disjoint. Each chosen double
+   // overlaps another double's set in at most 36 draws, and a singleton's
+   // set in at most three draws (the two core grids share at most one number).
+   for(let chosen=1;chosen<=Math.min(doubles,12);chosen++){
+    union=Math.max(union,chosen*double-18*chosen*(chosen-1)+(36-3*chosen)*singles);
+   }
+   lower=Math.min(lower,union);
+  }
+  // An outside grid may have more incidences than the minimum inferred
+  // from the five least-used numbers of the core.
+  bounds[incidences]=Math.min(lower,bounds[incidences+1]);
+ }
+ bounds[0]=bounds[1]=bounds[2];
+ return bounds;
+}
+
+const threeMatchOverlapBounds=new Map();
+
 function threeMatchUpperBound(max,count,single,total){
  // Start with a maximal subset of grids whose pairwise overlaps are at most
- // one. Each grid outside the subset has a two-number overlap with at least
- // one grid already counted, so adding it loses at least that pair's overlap.
- const nonlinearLoss=Math.min(...threeMatchPairCosts(max).slice(2));
- let minimumLoss=Infinity;
- for(let core=1;core<=count;core++){
+ // one. Each remaining grid shares at least two numbers with a core grid.
+ if(!threeMatchOverlapBounds.has(max)){
+  threeMatchOverlapBounds.set(max,threeMatchCoreOverlapBounds(max));
+ }
+ const outsideLoss=threeMatchOverlapBounds.get(max);
+ let minimumLoss=36*balancedPairCount(5*count,max);
+ for(let core=1;core<count;core++){
   const placements=5*core;
-  const usage=Math.floor(placements/max),remainder=placements%max;
-  // Within the subset, overlaps of three coverage sets are impossible.
-  // Balanced number use minimizes the sum of pair overlaps.
-  const linearLoss=36*(max*usage*(usage-1)/2+usage*remainder);
-  minimumLoss=Math.min(minimumLoss,linearLoss+(count-core)*nonlinearLoss);
+  // Split the core placements between its five least-used numbers and all
+  // the other numbers. The split bounds both the core's duplicate draws
+  // and the number of core coincidences of every grid outside the core.
+  for(let least=0;least<=Math.floor(5*placements/max);least++){
+   const coreLoss=36*(balancedPairCount(least,5)+balancedPairCount(placements-least,max-5));
+   minimumLoss=Math.min(minimumLoss,coreLoss+(count-core)*outsideLoss[least]);
+  }
  }
  return Math.min(total,count*single-minimumLoss);
 }
