@@ -181,7 +181,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
  <label class="label" for="quickStrategy">Stratégie de sélection</label>
  <select id="quickStrategy" aria-describedby="quickStrategyNote">
   <option value="two">Au moins 2 bons numéros sur une grille</option>
-  <option value="three">Au moins 3 bons numéros sur une grille</option>
+  <option value="three">Couverture de 3 ou 4 bons numéros sur une grille</option>
   <option value="five" selected>5 bons numéros principaux sur une grille</option>
   <option value="antishare">Anti-partage · dates et motifs courants</option>
   <option value="jackpot">Jackpot · aléatoire uniforme, sans doublons</option>
@@ -1245,10 +1245,11 @@ function renderBalls(container,game,numbers,extras,bases=[],draw){
 function threeMatchCoverage(max,grids){
  const total=combinationsCount(max,5);
  const single=10*combinationsCount(max-5,2)+5*(max-5)+1;
- // With pairwise overlaps of at most one, every repeated placement costs
- // at least 36 distinct duplicate outcomes. With larger overlaps, the
- // worst overlapping pair alone gives a separate lower bound on duplicates.
- const linearLoss=36*Math.max(0,5*grids.length-max);
+ // The sum of pair overlaps is smallest when number usage is balanced.
+ // If a pair shares two or more numbers, use that pair alone for the bound.
+ const placements=5*grids.length;
+ const usage=Math.floor(placements/max),remainder=placements%max;
+ const linearLoss=36*(max*usage*(usage-1)/2+usage*remainder);
  const nonlinearLoss=linearLoss?Math.min(...threeMatchPairCosts(max).slice(2)):0;
  const bound=Math.min(total,grids.length*single-Math.min(linearLoss,nonlinearLoss));
  if(new Set(grids.flat()).size===5*grids.length)return {covered:bound,bound,total};
@@ -1355,6 +1356,41 @@ function lowOverlapGrids(numbers,count,offsets=[0,1,2,3,4]){
  return grids.map(grid=>grid.sort((a,b)=>a-b));
 }
 
+function balanceMainCoverage(grids,numbers){
+ const stride=numbers.length+1;
+ const usage=new Uint8Array(stride);
+ const pairs=new Uint8Array(stride*stride);
+ function record(grid,change){
+  for(const n of grid){
+   usage[n]+=change;
+   for(const other of grid){
+    if(n!==other)pairs[n*stride+other]+=change;
+   }
+  }
+ }
+ for(const grid of grids)record(grid,1);
+ // Each accepted replacement decreases the number of shared placements.
+ // Restricting every pair of grids to one common number preserves the
+ // maximum four-match coverage and makes the three-match gain exact.
+ let improved;
+ do{
+  improved=false;
+  for(const grid of grids){
+   record(grid,-1);
+   const candidates=numbers.slice().sort((a,b)=>usage[a]-usage[b]);
+   for(const [index,old] of grid.entries()){
+    const replacement=candidates.find(n=>usage[n]<usage[old]&&!grid.includes(n)&&
+     grid.every(other=>other===old||pairs[n*stride+other]===0));
+    if(replacement===undefined)continue;
+    grid[index]=replacement;
+    improved=true;
+   }
+   record(grid,1);
+  }
+ }while(improved);
+ return grids.map(grid=>grid.sort((a,b)=>a-b));
+}
+
 function mainCoveragePlan(max,count,take){
  const numbers=take(Array.from({length:max},(_,index)=>index+1),max);
  if(count<=Math.floor(max/5)){
@@ -1366,12 +1402,13 @@ function mainCoveragePlan(max,count,take){
  }
  // Lines of different slopes in a 7 × 7 grid intersect at most once.
  // Five columns per line give legal grids with the same overlap bound.
- return Array.from({length:count},(_,index)=>{
+ const plan=Array.from({length:count},(_,index)=>{
   const slope=Math.floor(index/7);
   const row=index%7;
   if(slope===7)return numbers.slice(7*row,7*row+5).sort((a,b)=>a-b);
-  return Array.from({length:5},(_,column)=>numbers[7*column+(row+slope*column)%7]).sort((a,b)=>a-b);
+  return Array.from({length:5},(_,column)=>numbers[7*column+(row+slope*column)%7]);
  });
+ return balanceMainCoverage(plan,numbers);
 }
 
 function spreadEuroStars(pairs,count,take){
@@ -3905,6 +3942,7 @@ function auditGroupLot(game,grids){
  const three=threeMatchCoverage(max,numbers);
  const higher=mainRankBreakdown(max,numbers);
  return {main:mainSeen.size,full:fullSeen.size,repeats,
+  optimalThree:three.covered===three.bound,optimalFour:higher.four===grids.length*(1+5*(max-5)),
   chances:[two,three.covered/three.total,higher.four/higher.total,higher.five/higher.total,fullSeen.size/jackpotDenominator[game]]};
 }
 
@@ -3952,6 +3990,8 @@ function wireGroupAudit(){
    if(!result)continue;
    const note=document.createElement('p');
    note.textContent=label+' · '+result.main+' combinaisons principales distinctes · '+result.full+' combinaisons complètes distinctes.';
+   if(result.optimalThree&&result.optimalFour)note.append(' Maximum prouvé pour 3 et 4 bons numéros.');
+   else if(result.optimalFour)note.append(' Maximum prouvé pour 4 bons numéros. Couverture à 3 calculée exactement.');
    output.append(note);
    if(!result.repeats.length)continue;
    const duplicates=document.createElement('ul');
@@ -4797,7 +4837,7 @@ function updateQuickStrategy(){
  $('quickStrategyNote').textContent=jackpot?
   'Chaque combinaison complète est tirée au hasard avec la même probabilité. Les doublons sont écartés dans le lot. Aucun avantage prédictif.':refund?
   'Compare jusqu’à 13 lots de 1 à 5 grilles au même prix selon le barème utilisé dans Monte-Carlo. Le calcul du remboursement exclut le jackpot, les codes et les options.':three?
-  'Maximise la couverture de trois bons numéros sur une même grille. Optimum prouvé jusqu’à 10 grilles pour les deux jeux. Au-delà, il limite les recoupements entre grilles et affiche la couverture exacte du lot.':five?
+  'Optimise la couverture d’au moins 3 ou 4 bons numéros sur une même grille. Les probabilités sont calculées exactement pour le lot. Un optimum est indiqué quand il est prouvé.':five?
   'Chaque grille couvre une combinaison principale différente. La probabilité exacte est le nombre de grilles divisé par le nombre de combinaisons possibles. Aucun avantage prédictif.':
   two?'Compare la couverture exacte de plusieurs répartitions pour obtenir au moins deux bons numéros principaux sur une même grille, avec le même nombre de grilles.':
   field.value==='cold'||field.value==='hot'?
