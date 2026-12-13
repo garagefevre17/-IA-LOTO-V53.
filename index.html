@@ -1586,7 +1586,7 @@ function mainCoveragePlan(max,count,take){
   return Array.from({length:count},(_,index)=>numbers.slice(index*5,index*5+5).sort((a,b)=>a-b));
  }
  if(count<=20){
-  const plan=lowOverlapGrids(numbers,count);
+  const plan=transversalCoveragePlan(numbers,count);
   if(plan)return plan;
  }
  // Lines of different slopes in a 7 × 7 grid intersect at most once.
