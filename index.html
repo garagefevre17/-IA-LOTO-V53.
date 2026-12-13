@@ -1245,13 +1245,7 @@ function renderBalls(container,game,numbers,extras,bases=[],draw){
 function threeMatchCoverage(max,grids){
  const total=combinationsCount(max,5);
  const single=10*combinationsCount(max-5,2)+5*(max-5)+1;
- // The sum of pair overlaps is smallest when number usage is balanced.
- // If a pair shares two or more numbers, use that pair alone for the bound.
- const placements=5*grids.length;
- const usage=Math.floor(placements/max),remainder=placements%max;
- const linearLoss=36*(max*usage*(usage-1)/2+usage*remainder);
- const nonlinearLoss=linearLoss?Math.min(...threeMatchPairCosts(max).slice(2)):0;
- const bound=Math.min(total,grids.length*single-Math.min(linearLoss,nonlinearLoss));
+ const bound=threeMatchUpperBound(max,grids.length,single,total);
  if(new Set(grids.flat()).size===5*grids.length)return {covered:bound,bound,total};
  // With at most one shared number per pair, three grids cannot each match
  // three numbers in the same five-number draw. Each intersecting pair
@@ -1287,6 +1281,23 @@ function threeMatchCoverage(max,grids){
   }
  }
  return {covered:matched.size,bound,total};
+}
+
+function threeMatchUpperBound(max,count,single,total){
+ // Start with a maximal subset of grids whose pairwise overlaps are at most
+ // one. Each grid outside the subset has a two-number overlap with at least
+ // one grid already counted, so adding it loses at least that pair's overlap.
+ const nonlinearLoss=Math.min(...threeMatchPairCosts(max).slice(2));
+ let minimumLoss=Infinity;
+ for(let core=1;core<=count;core++){
+  const placements=5*core;
+  const usage=Math.floor(placements/max),remainder=placements%max;
+  // Within the subset, overlaps of three coverage sets are impossible.
+  // Balanced number use minimizes the sum of pair overlaps.
+  const linearLoss=36*(max*usage*(usage-1)/2+usage*remainder);
+  minimumLoss=Math.min(minimumLoss,linearLoss+(count-core)*nonlinearLoss);
+ }
+ return Math.min(total,count*single-minimumLoss);
 }
 
 function mainRankBreakdown(max,grids){
@@ -1391,6 +1402,29 @@ function balanceMainCoverage(grids,numbers){
  return grids.map(grid=>grid.sort((a,b)=>a-b));
 }
 
+function transversalCoveragePlan(numbers,count){
+ // Each slope gives ten disjoint grids. Products of nonzero column differences
+ // and slope differences in the range 1–4 never vanish modulo 10.
+ const grids=Array.from({length:count},(_,index)=>{
+  const slope=Math.floor(index/10),row=index%10;
+  return Array.from({length:5},(_,column)=>numbers[10*column+(row+slope*column)%10]).filter(Boolean);
+ });
+ const usage=new Uint8Array(numbers.length+1);
+ for(const grid of grids)for(const number of grid)usage[number]++;
+ for(const grid of grids){
+  if(grid.length===5)continue;
+  const blocked=new Set(grid);
+  for(const other of grids){
+   if(other!==grid&&other.some(n=>grid.includes(n)))for(const n of other)blocked.add(n);
+  }
+  const replacement=numbers.slice().sort((a,b)=>usage[a]-usage[b]).find(n=>!blocked.has(n));
+  if(replacement===undefined)return null;
+  grid.push(replacement);
+  usage[replacement]++;
+ }
+ return balanceMainCoverage(grids,numbers);
+}
+
 function mainCoveragePlan(max,count,take){
  const numbers=take(Array.from({length:max},(_,index)=>index+1),max);
  if(count<=Math.floor(max/5)){
@@ -1408,7 +1442,10 @@ function mainCoveragePlan(max,count,take){
   if(slope===7)return numbers.slice(7*row,7*row+5).sort((a,b)=>a-b);
   return Array.from({length:5},(_,column)=>numbers[7*column+(row+slope*column)%7]);
  });
- return balanceMainCoverage(plan,numbers);
+ const incumbent=balanceMainCoverage(plan,numbers);
+ const candidate=transversalCoveragePlan(numbers,count);
+ if(!candidate)return incumbent;
+ return threeMatchCoverage(max,candidate).covered>=threeMatchCoverage(max,incumbent).covered?candidate:incumbent;
 }
 
 function spreadEuroStars(pairs,count,take){
@@ -3942,7 +3979,7 @@ function auditGroupLot(game,grids){
  const three=threeMatchCoverage(max,numbers);
  const higher=mainRankBreakdown(max,numbers);
  return {main:mainSeen.size,full:fullSeen.size,repeats,
-  optimalThree:three.covered===three.bound,optimalFour:higher.four===grids.length*(1+5*(max-5)),
+  threeBound:three.bound/three.total,optimalThree:three.covered===three.bound,optimalFour:higher.four===grids.length*(1+5*(max-5)),
   chances:[two,three.covered/three.total,higher.four/higher.total,higher.five/higher.total,fullSeen.size/jackpotDenominator[game]]};
 }
 
@@ -3991,7 +4028,8 @@ function wireGroupAudit(){
    const note=document.createElement('p');
    note.textContent=label+' · '+result.main+' combinaisons principales distinctes · '+result.full+' combinaisons complètes distinctes.';
    if(result.optimalThree&&result.optimalFour)note.append(' Maximum prouvé pour 3 et 4 bons numéros.');
-   else if(result.optimalFour)note.append(' Maximum prouvé pour 4 bons numéros. Couverture à 3 calculée exactement.');
+   else if(result.optimalFour)note.append(' Maximum prouvé pour 4 bons numéros.');
+   if(!result.optimalThree)note.append(' Borne supérieure à 3 bons numéros : '+percent.format(result.threeBound)+'.');
    output.append(note);
    if(!result.repeats.length)continue;
    const duplicates=document.createElement('ul');
