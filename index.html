@@ -1320,51 +1320,59 @@ const threeMatchOverlapBounds=new Map();
 
 const threeMatchMinimumLosses=new Map();
 
-function threeMatchUnusedNumberLoss(max,core,unused,ones,threeUnused,twoUnused){
- // Draws with at least three unused numbers cannot be covered by the core.
- // Count excess coverage independently for each possible number of unused
- // numbers in the draw. Each three-unused grid supplies one unused triple.
+function threeMatchUnusedNumberLoss(max,unused,ones,two,threeWithTwo,threeWithThree){
+ // These incidence-two and incidence-three grids use respectively two,
+ // two, and three numbers that appear in the core.
+ const threeUnused=two+threeWithTwo;
  let duplicates=0;
  for(let size=3;size<=Math.min(5,unused);size++){
   const excess=threeUnused*combinationsCount(unused-3,size-3)-combinationsCount(unused,size);
   duplicates+=Math.max(0,excess)*combinationsCount(max-unused,5-size);
  }
  if(unused<2)return duplicates;
- // For draws with exactly two unused numbers, count a grid when the pair
- // is among its unused numbers and at least one selected used number hits.
- // The core can remove at most ten used triples per core grid and pair.
  const sectors=combinationsCount(unused,2);
  const used=max-unused;
  const total=combinationsCount(used,3);
  const width=n=>total-combinationsCount(Math.max(0,used-n),3);
- const selected=Math.max(2,5-unused);
- const placements=6*threeUnused+selected*twoUnused;
- const perSector=Math.floor(placements/sectors),extra=placements%sectors;
- // Width is concave, so balanced placement maximizes the union bound.
- const union=(sectors-extra)*width(perSector)+extra*width(perSector+1);
- const incidences=3*threeUnused*(width(2)-10*core)+twoUnused*(width(selected)-10*core);
- // Every incidence-two or incidence-three grid contains a degree-one
- // number of the core. Selecting just one such number per witness yields
- // another union bound when there are few degree-one numbers.
- const witnesses=3*threeUnused+twoUnused;
- const restricted=Math.floor(witnesses/sectors),restrictedExtra=witnesses%sectors;
- const restrictedUnion=(sectors-restrictedExtra)*width(Math.min(ones,restricted))+
-  restrictedExtra*width(Math.min(ones,restricted+1));
- return duplicates+Math.max(0,incidences-union,witnesses*(width(1)-10*core)-restrictedUnion);
+ const balancedUnion=(placements,limit=used)=>{
+  const perSector=Math.floor(placements/sectors),extra=placements%sectors;
+  return (sectors-extra)*width(Math.min(limit,perSector))+extra*width(Math.min(limit,perSector+1));
+ };
+ // For exactly two unused numbers, the core can hit only by containing
+ // the other three. Each chosen used number belongs to at most six such
+ // triples per incidence in the core.
+ const hits=3*two*(width(2)-12)+3*threeWithTwo*(width(2)-18)+threeWithThree*(width(3)-18);
+ const union=balancedUnion(6*threeUnused+3*threeWithThree);
+ const degreeOneWitnesses=3*threeUnused+threeWithThree;
+ const restricted=degreeOneWitnesses*(width(1)-6)-balancedUnion(degreeOneWitnesses,ones);
+ const onlyDegreeOne=3*two*(width(2)-12)+threeWithThree*(width(3)-18)-
+  balancedUnion(6*two+3*threeWithThree,ones);
+ duplicates+=Math.max(0,hits-union,restricted,onlyDegreeOne);
+ // With exactly one unused number, repeat certificates consisting of an
+ // unused number and a pair of used numbers from the same core grid.
+ // Each degree-one number has at most four partners in its sole core grid.
+ // Two degree-one partners are counted twice in that bound.
+ const degreeOneKeys=2*ones*unused, mixedKeys=4*ones*unused;
+ const repeats=(witnesses,keys)=>keys?Math.max(0,Math.ceil(witnesses/keys)-1):0;
+ const outsideCore=combinationsCount(used-5,2);
+ return duplicates+Math.max(
+  repeats(3*two+2*threeWithThree,degreeOneKeys)*outsideCore,
+  repeats(3*threeWithTwo,mixedKeys)*Math.max(0,outsideCore-6)
+ );
 }
 
-function threeMatchOutsideLoss(max,core,unused,ones,remaining,outsideLoss,allowTwo){
- const threePositives=ones>=3;
+function threeMatchOutsideLoss(max,unused,ones,remaining,outsideLoss,allowTwo){
  let lower=remaining*outsideLoss[4];
  for(let two=0;two<=(allowTwo?remaining:0);two++){
-  const maxThree=ones>0&&(unused>=3||threePositives)?remaining-two:0;
-  for(let three=0;three<=maxThree;three++){
-   // Incidence two means exactly two used numbers. Incidence three
-   // can mean three used numbers only if all three have degree one.
-   const threeUnused=two+(threePositives?0:three),twoUnused=threePositives?three:0;
-   const added=two*outsideLoss[2]+three*outsideLoss[3]+(remaining-two-three)*outsideLoss[4];
-   if(added>=lower)continue;
-   lower=Math.min(lower,added+threeMatchUnusedNumberLoss(max,core,unused,ones,threeUnused,twoUnused));
+  const maxThreeWithTwo=ones>0&&unused>=3?remaining-two:0;
+  for(let threeWithTwo=0;threeWithTwo<=maxThreeWithTwo;threeWithTwo++){
+   const maxThreeWithThree=ones>=3&&unused>=2?remaining-two-threeWithTwo:0;
+   for(let threeWithThree=0;threeWithThree<=maxThreeWithThree;threeWithThree++){
+    const three=threeWithTwo+threeWithThree;
+    const added=two*outsideLoss[2]+three*outsideLoss[3]+(remaining-two-three)*outsideLoss[4];
+    if(added>=lower)continue;
+    lower=Math.min(lower,added+threeMatchUnusedNumberLoss(max,unused,ones,two,threeWithTwo,threeWithThree));
+   }
   }
  }
  return lower;
@@ -1406,7 +1414,7 @@ function threeMatchUpperBound(max,count,single,total){
       const allowTwo=unused>=3&&ones>=2&&least<=2;
       const scenario=Number(allowTwo)+2*ones;
       if(!cases.has(scenario)){
-       cases.set(scenario,threeMatchOutsideLoss(max,core,unused,ones,remaining,outsideLoss,allowTwo));
+       cases.set(scenario,threeMatchOutsideLoss(max,unused,ones,remaining,outsideLoss,allowTwo));
       }
       added=cases.get(scenario);
      }
@@ -4098,7 +4106,7 @@ function auditGroupLot(game,grids){
  const three=threeMatchCoverage(max,numbers);
  const higher=mainRankBreakdown(max,numbers);
  return {main:mainSeen.size,full:fullSeen.size,repeats,
-  threeBound:three.bound/three.total,optimalThree:three.covered===three.bound,optimalFour:higher.four===grids.length*(1+5*(max-5)),
+  threeBound:three.bound/three.total,threeGap:three.bound-three.covered,optimalThree:three.covered===three.bound,optimalFour:higher.four===grids.length*(1+5*(max-5)),
   chances:[two,three.covered/three.total,higher.four/higher.total,higher.five/higher.total,fullSeen.size/jackpotDenominator[game]]};
 }
 
@@ -4148,7 +4156,8 @@ function wireGroupAudit(){
    note.textContent=label+' · '+result.main+' combinaisons principales distinctes · '+result.full+' combinaisons complètes distinctes.';
    if(result.optimalThree&&result.optimalFour)note.append(' Maximum prouvé pour 3 et 4 bons numéros.');
    else if(result.optimalFour)note.append(' Maximum prouvé pour 4 bons numéros.');
-   if(!result.optimalThree)note.append(' Borne supérieure à 3 bons numéros : '+percent.format(result.threeBound)+'.');
+   if(!result.optimalThree)note.append(' Borne supérieure à 3 bons numéros : '+percent.format(result.threeBound)+
+    ' · Écart maximal : '+result.threeGap.toLocaleString('fr-FR')+' tirages possibles.');
    output.append(note);
    if(!result.repeats.length)continue;
    const duplicates=document.createElement('ul');
