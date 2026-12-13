@@ -2732,7 +2732,15 @@ function wireManualGrids(){
    const encoded=fragment.slice(prefix.length);
    if(encoded.length>16000)throw Error('Le lien contient trop de données.');
    const content=decodeURIComponent(encoded);
-   if(ticketLink)return JSON.stringify(await lotoTicketBackupFromLink(content));
+   if(ticketLink){
+    const inputs=content.split('!');
+    if(inputs.length>20)throw Error('Le lien peut contenir jusqu’à 20 tickets.');
+    const backups=await Promise.all(inputs.map(lotoTicketBackupFromLink));
+    const existing=new Set(readTickets().map(ticket=>ticket.id));
+    return JSON.stringify({format:'ia-loto-journaux-v3',automatic:[],
+     manual:backups.flatMap(backup=>backup.manual),
+     tickets:backups.flatMap(backup=>backup.tickets).filter(ticket=>!existing.has(ticket.id))});
+   }
    const rows=JSON.parse(content);
    if(!Array.isArray(rows))throw Error('Le lien doit contenir une liste de grilles.');
    return JSON.stringify(rows);
@@ -2741,12 +2749,17 @@ function wireManualGrids(){
   if(imported&&ticketLink){
    const panel=$('ticketForm').closest('details.card');
    panel.open=true;
-   const ticket=$('ticketList').querySelector('details');
+   $('ticketPeriod').value='all';
+   $('ticketFilterGame').value='loto';
+   $('ticketPeriod').dispatchEvent(new Event('change',{bubbles:true}));
+   const importedDate=decodeURIComponent(fragment.slice(prefix.length)).split(',')[0];
+   const ticket=[...$('ticketList').querySelectorAll('details[data-ticket-group]')]
+    .find(node=>node.dataset.ticketGroup===importedDate+'|loto');
    if(ticket){
     ticket.open=true;
     ticket.querySelector('article details')?.setAttribute('open','');
    }
-   $('ticketList').scrollIntoView({block:'start'});
+   (ticket??$('ticketList')).scrollIntoView({block:'start'});
   }else if(location.hash===fragment||location.hash==='#my-grids')importStatus.scrollIntoView({block:'center'});
  }
  window.addEventListener('hashchange',importGridLink);
