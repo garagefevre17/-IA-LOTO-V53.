@@ -3992,19 +3992,20 @@ function wireGroupAudit(){
 async function lotoTicketBackupFromLink(content){
  const [metadata,...lines]=content.split('~');
  const [date,time,stake,second,seven,...rest]=metadata.split(',');
- if(rest.length||!drawDate(date,'loto')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||
+ const draft=time==='projet';
+ if(rest.length||!drawDate(date,'loto')||!draft&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||
     ![stake,second,seven].every(value=>/^\d+$/.test(value??''))||!lines.length||lines.length>100){
   throw Error('Lien de ticket LOTO invalide.');
  }
  const grids=lines.map(line=>ticketGrid('loto',line.replaceAll(',',' ')));
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(content));
- const id='lien-loto-'+Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+ const id=(draft?'projet-loto-':'lien-loto-')+Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
  const gains={main:null,code:null};
  const optionStakes={};
  if(Number(second)>0){gains.second=null;optionStakes.second=Number(second);}
  if(Number(seven)>0){gains.seven=null;optionStakes.seven=Number(seven);}
  return {format:'ia-loto-journaux-v3',manual:grids.map(grid=>({...grid,target:date})),automatic:[],
-  tickets:[{id,name:'LOTO '+date+' à '+time,game:'loto',date,stake:Number(stake),gains,optionStakes,grids}]};
+  tickets:[{id,name:draft?'Projet LOTO optimisé · '+grids.length+' grilles':'LOTO '+date+' à '+time,game:'loto',date,stake:Number(stake),gains,optionStakes,grids}]};
 }
 
 function ticketSecondNumbers(text){
@@ -4024,7 +4025,7 @@ function monthlyLossLimit(now=new Date()){
  const setting=JSON.parse(localStorage.getItem(key)??'null');
  if(!setting)return {key,period};
  const {settledNet}=ticketTotals(readTickets().filter(ticket=>
-  ticket.date.startsWith(period+'-')&&ticket.date<=period+'-'+day));
+  !ticket.id.startsWith('projet-loto-')&&ticket.date.startsWith(period+'-')&&ticket.date<=period+'-'+day));
  const loss=Math.max(0,-settledNet);
  if(!setting.blocked&&loss>=setting.limit){
   setting.blocked=true;
@@ -4204,11 +4205,40 @@ function wireTickets(){
    if(from&&to&&from>to){total.textContent='La date de début doit précéder la date de fin.';return;}
    const tickets=readTickets().filter(ticket=>(!game||ticket.game===game)&&
     (!from||ticket.date>=from)&&(!to||ticket.date<=to));
-   const {stake,confirmed,pending,settledNet}=ticketTotals(tickets);
-   total.textContent=tickets.length+' ticket(s) · Mises '+euroAmount(stake/100)+' · Gains confirmés '+euroAmount(confirmed/100)+
+   const projects=tickets.filter(ticket=>ticket.id.startsWith('projet-loto-'));
+   const played=tickets.filter(ticket=>!ticket.id.startsWith('projet-loto-'));
+   const {stake,confirmed,pending,settledNet}=ticketTotals(played);
+   total.textContent=played.length+' ticket(s) · Mises '+euroAmount(stake/100)+' · Gains confirmés '+euroAmount(confirmed/100)+
     (pending?' · '+pending+' en attente · Solde des tickets clôturés '+euroAmount(settledNet/100):
      ' · Solde net '+euroAmount(settledNet/100));
-   for(const group of groupTicketBalances(tickets)){
+   if(projects.length){
+    const planned=document.createElement('section');
+    planned.className='ticket-group';
+    const title=document.createElement('h3');
+    title.textContent='Projets LOTO à jouer';
+    planned.append(title);
+    for(const ticket of projects){
+     const card=document.createElement('article');
+     card.className='ticket-sheet';
+     const heading=document.createElement('h4');
+     heading.textContent=ticket.name;
+     const options=document.createElement('p');
+     const {second=0,seven=0}=ticket.optionStakes??{};
+     options.textContent=ticket.date.split('-').reverse().join('/')+' · Mise prévue '+euroAmount(ticket.stake/100)+
+      ' · LOTO '+euroAmount((ticket.stake-second-seven)/100)+
+      ' · 2ᵉ tirage '+euroAmount(second/100)+' · Numéro7 '+euroAmount(seven/100);
+     const rows=document.createElement('ol');
+     for(const grid of ticket.grids){
+      const row=document.createElement('li');
+      renderBalls(row,grid.game,grid.numbers,grid.extras);
+      rows.append(row);
+     }
+     card.append(heading,options,rows);
+     planned.append(card);
+    }
+    list.append(planned);
+   }
+   for(const group of groupTicketBalances(played)){
     const section=document.createElement('section');
     section.className='ticket-group';
     const title=document.createElement('h3');
