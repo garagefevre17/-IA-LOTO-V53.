@@ -4215,6 +4215,79 @@ function complementMainGrids(max,fixed,grids){
  });
 }
 
+function enumerateMainDraws(max,grids){
+ // This independently visits every draw instead of generating only the
+ // outcomes covered by the lot. Separate 32-bit words encode 1–32 and 33–50.
+ const low=Array.from({length:max},(_,i)=>i<32?1<<i:0);
+ const high=Array.from({length:max},(_,i)=>i>=32?1<<(i-32):0);
+ const gridLow=grids.map(grid=>grid.reduce((mask,n)=>mask|low[n-1],0));
+ const gridHigh=grids.map(grid=>grid.reduce((mask,n)=>mask|high[n-1],0));
+ const counts=Array(6).fill(0);
+ for(let a=0;a<max-4;a++){
+  for(let b=a+1;b<max-3;b++){
+   for(let c=b+1;c<max-2;c++){
+    const low3=low[a]|low[b]|low[c],high3=high[a]|high[b]|high[c];
+    for(let d=c+1;d<max-1;d++){
+     const low4=low3|low[d],high4=high3|high[d];
+     for(let e=d+1;e<max;e++){
+      const drawLow=low4|low[e],drawHigh=high4|high[e];
+      let best=0;
+      for(let i=0;i<grids.length&&best<5;i++){
+       best=Math.max(best,popcount32(drawLow&gridLow[i])+popcount32(drawHigh&gridHigh[i]));
+      }
+      counts[best]++;
+     }
+    }
+   }
+  }
+ }
+ return counts;
+}
+
+function attachExhaustiveAudit(container,label,game,grids,audit){
+ const max=game==='loto'?49:50;
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='btn alt';
+ button.textContent='Vérifier tous les tirages possibles · '+label;
+ const status=document.createElement('p');
+ status.setAttribute('role','status');
+ button.addEventListener('click',()=>{
+  let worker,url;
+  const finish=()=>{
+   worker?.terminate();
+   if(url)URL.revokeObjectURL(url);
+   button.disabled=false;
+  };
+  const failed=()=>{
+   finish();
+   status.textContent='Le comptage exhaustif est indisponible dans ce navigateur.';
+  };
+  button.disabled=true;
+  status.textContent='Comptage de tous les tirages en arrière-plan…';
+  try{
+   const source=popcount32.toString()+'\n'+enumerateMainDraws.toString()+
+    '\nself.onmessage=({data})=>self.postMessage(enumerateMainDraws(data.max,data.grids));';
+   url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+   worker=new Worker(url);
+   worker.onerror=failed;
+   worker.onmessage=({data:counts})=>{
+    finish();
+    const total=counts.reduce((sum,n)=>sum+n,0);
+    const hits=[2,3,4,5].map(rank=>counts.slice(rank).reduce((sum,n)=>sum+n,0));
+    const format=new Intl.NumberFormat('fr-FR');
+    const agrees=total===combinationsCount(max,5)&&hits.every((count,index)=>
+     count===Math.round(total*audit.chances[index]));
+    status.textContent=(agrees?'Comptage confirmé':'Écart avec l’audit')+' sur '+format.format(total)+
+     ' tirages possibles · Au moins 2 : '+format.format(hits[0])+' · Au moins 3 : '+format.format(hits[1])+
+     ' · Au moins 4 : '+format.format(hits[2])+' · Les 5 : '+format.format(hits[3])+'.';
+   };
+   worker.postMessage({max,grids:grids.map(grid=>grid.numbers)});
+  }catch{failed();}
+ });
+ container.append(button,status);
+}
+
 function wireGroupAudit(){
  const form=$('groupAudit'),game=$('groupAuditGame'),a=$('groupAuditA'),b=$('groupAuditB'),output=$('groupAuditOutput');
  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:5});
@@ -4243,7 +4316,7 @@ function wireGroupAudit(){
    note.textContent='Même probabilité pour les deux lots aux seuils de 3 et de 4 bons numéros.';
    output.append(note);
   }
-  for(const [label,result] of [['Lot A',audit],['Lot B',comparison]]){
+  for(const [label,result,grids] of [['Lot A',audit,first],['Lot B',comparison,second]]){
    if(!result)continue;
    const note=document.createElement('p');
    note.textContent=label+' · '+result.main+' combinaisons principales distinctes · '+result.full+' combinaisons complètes distinctes.';
@@ -4252,6 +4325,7 @@ function wireGroupAudit(){
    if(!result.optimalThree)note.append(' Borne supérieure à 3 bons numéros : '+percent.format(result.threeBound)+
     ' · Écart maximal : '+result.threeGap.toLocaleString('fr-FR')+' tirages possibles.');
    output.append(note);
+   attachExhaustiveAudit(output,label,game.value,grids,result);
    if(!result.repeats.length)continue;
    const duplicates=document.createElement('ul');
    for(const {line,previous,exact} of result.repeats){
@@ -4311,6 +4385,7 @@ function wireGroupAudit(){
    'Maximum prouvé pour les deux seuils avec ce nombre de grilles.':
    'Probabilités calculées exactement pour les deux lots.';
   output.replaceChildren(note,metrics,proof);
+  attachExhaustiveAudit(output,'les deux lots',game.value,[...fixed,...(improved?replacement:original)],retained);
  }));
 
 }
