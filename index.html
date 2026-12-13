@@ -1410,6 +1410,27 @@ function threeMatchUpperBound(max,count,single,total){
      const least=leastOnes+split;
      if(coreLoss+remaining*outsideLoss[least]>=minimumLoss)continue;
      let added=remaining*outsideLoss[Math.max(4,least)];
+     if(unused<=1){
+      // A grid at minimum incidence must use all unused numbers and draw
+      // its remaining numbers only from degree-one numbers of the core.
+      // Once these distinct grids are exhausted, a repeat loses its entire
+      // coverage, even if it has different Chance numbers or stars.
+      const positive=5-unused;
+      const distinct=least<=positive?Math.min(remaining,combinationsCount(ones,positive)):0;
+      added=distinct*outsideLoss[positive]+(remaining-distinct)*outsideLoss[Math.max(positive+1,least)];
+     }
+     if(unused===2&&ones<4&&least>=4){
+      // At incidence four, these grids share the two unused numbers
+      // and use two degree-one numbers. Two such grids necessarily share
+      // a degree-one number. The draws with that triple overlap outside
+      // the core, except for at most six completions from its sole grid.
+      const cheap=least===4&&ones>=2?1:0;
+      const repeatLoss=combinationsCount(used-1,2)-6;
+      const next=Math.max(5,least);
+      if(repeatLoss>=outsideLoss[next]-outsideLoss[4]){
+       added=cheap*outsideLoss[4]+(remaining-cheap)*outsideLoss[next];
+      }
+     }
      if(unused>=2&&least<=3){
       const allowTwo=unused>=3&&ones>=2&&least<=2;
       const scenario=Number(allowTwo)+2*ones;
