@@ -1318,24 +1318,104 @@ function threeMatchCoreOverlapBounds(max){
 
 const threeMatchOverlapBounds=new Map();
 
+const threeMatchMinimumLosses=new Map();
+
+function threeMatchUnusedNumberLoss(max,core,unused,ones,threeUnused,twoUnused){
+ // Draws with at least three unused numbers cannot be covered by the core.
+ // Count excess coverage independently for each possible number of unused
+ // numbers in the draw. Each three-unused grid supplies one unused triple.
+ let duplicates=0;
+ for(let size=3;size<=Math.min(5,unused);size++){
+  const excess=threeUnused*combinationsCount(unused-3,size-3)-combinationsCount(unused,size);
+  duplicates+=Math.max(0,excess)*combinationsCount(max-unused,5-size);
+ }
+ if(unused<2)return duplicates;
+ // For draws with exactly two unused numbers, count a grid when the pair
+ // is among its unused numbers and at least one selected used number hits.
+ // The core can remove at most ten used triples per core grid and pair.
+ const sectors=combinationsCount(unused,2);
+ const used=max-unused;
+ const total=combinationsCount(used,3);
+ const width=n=>total-combinationsCount(Math.max(0,used-n),3);
+ const selected=Math.max(2,5-unused);
+ const placements=6*threeUnused+selected*twoUnused;
+ const perSector=Math.floor(placements/sectors),extra=placements%sectors;
+ // Width is concave, so balanced placement maximizes the union bound.
+ const union=(sectors-extra)*width(perSector)+extra*width(perSector+1);
+ const incidences=3*threeUnused*(width(2)-10*core)+twoUnused*(width(selected)-10*core);
+ // Every incidence-two or incidence-three grid contains a degree-one
+ // number of the core. Selecting just one such number per witness yields
+ // another union bound when there are few degree-one numbers.
+ const witnesses=3*threeUnused+twoUnused;
+ const restricted=Math.floor(witnesses/sectors),restrictedExtra=witnesses%sectors;
+ const restrictedUnion=(sectors-restrictedExtra)*width(Math.min(ones,restricted))+
+  restrictedExtra*width(Math.min(ones,restricted+1));
+ return duplicates+Math.max(0,incidences-union,witnesses*(width(1)-10*core)-restrictedUnion);
+}
+
+function threeMatchOutsideLoss(max,core,unused,ones,remaining,outsideLoss,allowTwo){
+ const threePositives=ones>=3;
+ let lower=remaining*outsideLoss[4];
+ for(let two=0;two<=(allowTwo?remaining:0);two++){
+  const maxThree=ones>0&&(unused>=3||threePositives)?remaining-two:0;
+  for(let three=0;three<=maxThree;three++){
+   // Incidence two means exactly two used numbers. Incidence three
+   // can mean three used numbers only if all three have degree one.
+   const threeUnused=two+(threePositives?0:three),twoUnused=threePositives?three:0;
+   const added=two*outsideLoss[2]+three*outsideLoss[3]+(remaining-two-three)*outsideLoss[4];
+   if(added>=lower)continue;
+   lower=Math.min(lower,added+threeMatchUnusedNumberLoss(max,core,unused,ones,threeUnused,twoUnused));
+  }
+ }
+ return lower;
+}
+
 function threeMatchUpperBound(max,count,single,total){
- // Start with a maximal subset of grids whose pairwise overlaps are at most
- // one. Each remaining grid shares at least two numbers with a core grid.
+ const key=max+':'+count;
+ if(threeMatchMinimumLosses.has(key)){
+  return Math.min(total,count*single-threeMatchMinimumLosses.get(key));
+ }
  if(!threeMatchOverlapBounds.has(max)){
   threeMatchOverlapBounds.set(max,threeMatchCoreOverlapBounds(max));
  }
  const outsideLoss=threeMatchOverlapBounds.get(max);
  let minimumLoss=36*balancedPairCount(5*count,max);
  for(let core=1;core<count;core++){
-  const placements=5*core;
-  // Split the core placements between its five least-used numbers and all
-  // the other numbers. The split bounds both the core's duplicate draws
-  // and the number of core coincidences of every grid outside the core.
-  for(let least=0;least<=Math.floor(5*placements/max);least++){
-   const coreLoss=36*(balancedPairCount(least,5)+balancedPairCount(placements-least,max-5));
-   minimumLoss=Math.min(minimumLoss,coreLoss+(count-core)*outsideLoss[least]);
+  const placements=5*core,remaining=count-core;
+  // A maximal core uses at least five distinct numbers. Divide its numbers
+  // by degree zero, degree one, and degree at least two.
+  for(let unused=Math.max(0,max-placements);unused<=max-5;unused++){
+   const used=max-unused,leastSize=Math.max(0,5-unused);
+   const basicOutside=outsideLoss[Math.max(2,5-unused)];
+   if(36*balancedPairCount(placements,used)+remaining*basicOutside>=minimumLoss)continue;
+   const cases=new Map();
+   for(let ones=Math.max(0,2*used-placements);ones<=used;ones++){
+    const higher=used-ones,highPlacements=placements-ones;
+    if(higher===0&&highPlacements!==0)continue;
+    const leastHigh=Math.max(0,leastSize-ones),leastOnes=leastSize-leastHigh;
+    const lower=2*leastHigh,upper=higher?Math.floor(highPlacements*leastHigh/higher):0;
+    for(let split=lower;split<=upper;split++){
+     const rest=highPlacements-split,restSize=higher-leastHigh;
+     if(rest<2*restSize||(restSize===0&&rest!==0))continue;
+     const coreLoss=36*((leastHigh?balancedPairCount(split,leastHigh):0)+
+      (restSize?balancedPairCount(rest,restSize):0));
+     const least=leastOnes+split;
+     if(coreLoss+remaining*outsideLoss[least]>=minimumLoss)continue;
+     let added=remaining*outsideLoss[Math.max(4,least)];
+     if(unused>=2&&least<=3){
+      const allowTwo=unused>=3&&ones>=2&&least<=2;
+      const scenario=Number(allowTwo)+2*ones;
+      if(!cases.has(scenario)){
+       cases.set(scenario,threeMatchOutsideLoss(max,core,unused,ones,remaining,outsideLoss,allowTwo));
+      }
+      added=cases.get(scenario);
+     }
+     minimumLoss=Math.min(minimumLoss,coreLoss+added);
+    }
+   }
   }
  }
+ threeMatchMinimumLosses.set(key,minimumLoss);
  return Math.min(total,count*single-minimumLoss);
 }
 
