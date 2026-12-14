@@ -4652,15 +4652,16 @@ function jointLotoProjectPanel(six,nine){
  return panel;
 }
 
-function lotoProfitProjectPanel(ticket){
- const count=ticket.grids.length;
+function lotoProfitProjectPanel(count){
  const evidence=count===6?['8,22 %','11,69 %']:['8,97 %','13,72 %'];
  const panel=document.createElement('details');
  panel.className='ticket-sheet-section';
  const heading=document.createElement('summary');
  heading.textContent='Variante pour dépasser la mise';
  const note=document.createElement('p');
- note.textContent='Sur les mêmes 390 tirages de validation FDJ, les lots simulés ont dépassé la mise dans '+
+ note.textContent=count===4?
+  'À 16 €, les lots simulés ont dépassé la mise dans 4,12 % des cas avec la répartition de tes quatre grilles jouées et dans 6,59 % avec cinq numéros communs et quatre numéros Chance distincts. Test sur 390 tirages de validation FDJ, hors gains Code LOTO et Numéro7.':
+  'Sur les mêmes 390 tirages de validation FDJ, les lots simulés ont dépassé la mise dans '+
   evidence[0]+' des cas avec quatre numéros communs et '+evidence[1]+
   ' avec cinq. Les numéros Chance sont distincts. Gains hors Code LOTO et Numéro7.';
  const caveat=document.createElement('p');
@@ -4668,7 +4669,7 @@ function lotoProfitProjectPanel(ticket){
  const label=document.createElement('label');
  label.textContent='Répartition des numéros principaux';
  const mode=document.createElement('select');
- for(const [value,text] of [['5','Cinq numéros communs'],['4','Quatre numéros communs']]){
+ for(const [value,text] of (count===4?[['5','Cinq numéros communs']]:[['5','Cinq numéros communs'],['4','Quatre numéros communs']])){
   const option=document.createElement('option');
   option.value=value;
   option.textContent=text;
@@ -4815,7 +4816,7 @@ function wireTickets(){
      card.append(total,grids);
      const count=ticket.grids.length;
      if((count===6||count===9)&&baseStake===220*count&&second===80*count&&seven===200){
-      card.append(lotoProfitProjectPanel(ticket));
+      card.append(lotoProfitProjectPanel(count));
      }
      planned.append(card);
     }
@@ -4963,6 +4964,15 @@ function wireTickets(){
      details.append(card);
     }
     section.append(details);
+    const actual=group.tickets.flatMap(ticket=>ticket.grids);
+    const budgets=group.tickets.map(ticket=>ticket.stake).sort((a,b)=>a-b);
+    if(group.game==='loto'&&budgets.join(',')==='500,1100'&&actual.length===4&&
+       group.tickets.every(ticket=>ticket.stake===300*ticket.grids.length+200&&
+        ticket.optionStakes?.second===80*ticket.grids.length&&ticket.optionStakes?.seven===200)&&
+       new Set(actual.flatMap(grid=>grid.numbers)).size===19&&
+       new Set(actual.map(grid=>grid.extras[0])).size===4){
+     section.append(lotoProfitProjectPanel(4));
+    }
     list.append(section);
    }
    if(!tickets.length)list.textContent='Aucun ticket sur cette période pour le jeu choisi.';
