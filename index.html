@@ -431,6 +431,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   <label for="ticketDate">Date du tirage</label><input id="ticketDate" type="date" required>
   <label for="ticketStake">Mise totale, options comprises (€)</label><input type="text" id="ticketStake" inputmode="decimal" required>
   <label for="ticketTotalGain">Gain total confirmé (€)</label><input type="text" id="ticketTotalGain" inputmode="decimal">
+  <label for="ticketEstimatedGain">Gain total estimé par la FDJ (€)</label><input type="text" id="ticketEstimatedGain" inputmode="decimal">
   <label for="ticketReference">Référence FDJ (facultative)</label><input type="text" id="ticketReference" maxlength="80" autocomplete="off">
   <details id="ticketDetails">
    <summary>Ajouter les grilles et le détail des gains</summary>
@@ -4086,6 +4087,7 @@ function restoreTicketBackup(incoming,existing){
      typeof ticket.name!=='string'||!ticket.name.trim()||ticket.name.length>120||
      !['loto','euromillions'].includes(ticket.game)||!drawDate(ticket.date,ticket.game)||
      !validTicketAmount(ticket.stake)||!ticket.stake||!ticket.gains||
+     (ticket.estimatedGain!==undefined&&!validTicketAmount(ticket.estimatedGain))||
      !Array.isArray(ticket.grids)||ticket.grids.length>100||
      (ticket.reference!==undefined&&(typeof ticket.reference!=='string'||ticket.reference.length>80))){
    throw Error('Ticket invalide dans la sauvegarde.');
@@ -4400,9 +4402,9 @@ function wireGroupAudit(){
 
 async function lotoTicketBackupFromLink(content){
  const [metadata,...lines]=content.split('~');
- const [date,time,stake,second,seven,...rest]=metadata.split(',');
+ const [date,time,stake,second,seven,estimate,...rest]=metadata.split(',');
  const draft=time==='projet'||time==='projet-reparti';
- if(rest.length||!drawDate(date,'loto')||!draft&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||
+ if(rest.length||estimate!==undefined&&(draft||!/^\d+$/.test(estimate)||!validTicketAmount(Number(estimate)))||!drawDate(date,'loto')||!draft&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||
     ![stake,second,seven].every(value=>/^\d+$/.test(value??''))||!lines.length||lines.length>100){
   throw Error('Lien de ticket LOTO invalide.');
  }
@@ -4414,7 +4416,7 @@ async function lotoTicketBackupFromLink(content){
  if(Number(second)>0){gains.second=null;optionStakes.second=Number(second);}
  if(Number(seven)>0){gains.seven=null;optionStakes.seven=Number(seven);}
  return {format:'ia-loto-journaux-v3',manual:grids.map(grid=>({...grid,target:date})),automatic:[],
-  tickets:[{id,name:draft?'Projet LOTO optimisé · '+grids.length+' grilles':'LOTO '+date+' à '+time,game:'loto',date,stake:Number(stake),gains,optionStakes,grids}]};
+  tickets:[{id,name:draft?'Projet LOTO optimisé · '+grids.length+' grilles':'LOTO '+date+' à '+time,game:'loto',date,stake:Number(stake),gains,optionStakes,grids,...(estimate!==undefined?{estimatedGain:Number(estimate)}:{})}]};
 }
 
 function ticketSecondNumbers(text){
@@ -4730,7 +4732,7 @@ function wireTickets(){
   const {main,code,second,seven,star,total}=ticket.gains;
   const amount=number=>number==null?'':(number/100).toFixed(2);
   const fields={ticketName:ticket.name,ticketGame:ticket.game,ticketDate:ticket.date,
-   ticketStake:amount(ticket.stake),ticketTotalGain:amount(total),ticketReference:ticket.reference??'',ticketMainGain:amount(main),ticketCodeGain:amount(code),
+   ticketStake:amount(ticket.stake),ticketTotalGain:amount(total),ticketEstimatedGain:amount(ticket.estimatedGain),ticketReference:ticket.reference??'',ticketMainGain:amount(main),ticketCodeGain:amount(code),
    ticketSecondGain:amount(second),ticketSevenGain:amount(seven),ticketStarGain:amount(star),
    ticketSecondStake:amount(ticket.optionStakes?.second),ticketSevenStake:amount(ticket.optionStakes?.seven),
    ticketStarStake:amount(ticket.optionStakes?.star),
@@ -4836,6 +4838,17 @@ function wireTickets(){
      (group.pending?' · Solde en attente ('+group.pending+' ticket(s))':
       ' · Solde '+euroAmount((group.confirmed-group.stake)/100));
     section.append(title,total);
+    const estimates=group.tickets.map(ticket=>{
+     const {net,confirmed}=ticketFinancial(ticket);
+     return net===null?ticket.estimatedGain:confirmed;
+    });
+    if(group.pending&&estimates.every(value=>value!=null)){
+     const amount=estimates.reduce((sum,value)=>sum+value,0);
+     const estimate=document.createElement('p');
+     estimate.className='note';
+     estimate.textContent='Gains estimés FDJ : '+euroAmount(amount/100)+' · Solde estimé : '+euroAmount((amount-group.stake)/100);
+     section.append(estimate);
+    }
     const assessments=new Map(group.tickets.map(ticket=>[ticket.id,euroTicketAssessment(ticket,
      resultMaps[ticket.game]?.get(ticket.date),ticketPayoutReports.get(ticket.date))]));
     const derived=group.tickets.map(ticket=>{
@@ -4871,7 +4884,11 @@ function wireTickets(){
      for(const [label,value] of [
       ['Mise totale',euroAmount(ticket.stake/100)],
       [net===null?'Gains confirmés à ce jour':'Gains confirmés',confirmed===0&&net===null?'En attente':euroAmount(confirmed/100)],
-      ['Solde',net===null?'En attente':euroAmount(net/100)]
+      ['Solde',net===null?'En attente':euroAmount(net/100)],
+      ...(net===null&&ticket.estimatedGain!=null?[
+       ['Gain total estimé FDJ',euroAmount(ticket.estimatedGain/100)],
+       ['Solde estimé',euroAmount((ticket.estimatedGain-ticket.stake)/100)]
+      ]:[])
      ]){
       const cell=document.createElement('div'),term=document.createElement('dt'),data=document.createElement('dd');
       term.textContent=label;
@@ -5056,6 +5073,7 @@ function wireTickets(){
    if(!stake)throw Error('La mise totale doit être supérieure à zéro.');
    const gains={main:ticketCents(value('ticketMainGain')),code:ticketCents(value('ticketCodeGain'))};
    const total=ticketCents(value('ticketTotalGain'));
+   const estimatedGain=ticketCents(value('ticketEstimatedGain'));
    if(total!==null)gains.total=total;
    const secondPlayed=loto&&$('ticketSecondPlayed').checked;
    if(secondPlayed)gains.second=ticketCents(value('ticketSecondGain'));
@@ -5074,7 +5092,8 @@ function wireTickets(){
     throw Error('Cette référence FDJ est déjà enregistrée. Modifie le ticket existant.');
    }
    if(!editing&&tickets.length>=200)throw Error('Limite de 200 tickets enregistrés.');
-   const ticket={id:editing??crypto.randomUUID(),name,game,date,stake,gains,grids,mainDraw,secondDraw,...(reference?{reference}:{})};
+   const ticket={id:editing??crypto.randomUUID(),name,game,date,stake,gains,grids,mainDraw,secondDraw,...(reference?{reference}:{}),
+    ...(estimatedGain!==null?{estimatedGain}:{})};
    if(Object.keys(optionStakes).length)ticket.optionStakes=optionStakes;
    validateTicketOptionStakes(ticket);
    const next=editing?tickets.map(row=>row.id===editing?ticket:row):[ticket,...tickets];
