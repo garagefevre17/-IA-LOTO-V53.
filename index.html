@@ -4973,6 +4973,39 @@ function wireTickets(){
      computed.textContent='Bilan calculé · Gains '+euroAmount(payable/100)+' · Solde '+euroAmount((payable-group.stake)/100)+'.';
      section.append(computed);
     }
+    if(group.game==='loto'&&group.tickets.some(ticket=>Object.hasOwn(ticket.gains,'second'))){
+     const drawGains=group.tickets.map(ticket=>{
+      const stakes=ticket.optionStakes??{};
+      const options=['second','seven'].filter(key=>Object.hasOwn(ticket.gains,key));
+      const baseStake=options.every(key=>Object.hasOwn(stakes,key))?
+       ticket.stake-ticketOptionStakeTotal(stakes):null;
+      const main=ticket.gains.main??lotoMainTicketEstimate(ticket,resultMaps.loto?.get(ticket.date),baseStake);
+      const second=Object.hasOwn(ticket.gains,'second')?
+       ticket.gains.second??lotoSecondTicketEstimate(ticket,resultMaps['loto-second-tirage']?.get(ticket.date),baseStake):0;
+      return {main,second};
+     });
+     const sum=kind=>drawGains.every(gain=>gain[kind]!=null)?
+      drawGains.reduce((total,gain)=>total+gain[kind],0):null;
+     const main=sum('main'),second=sum('second');
+     const combined=main===null||second===null?null:main+second;
+     const amount=value=>value===null?'En attente':euroAmount(value/100);
+     const summary=document.createElement('dl');
+     summary.className='ticket-sheet-summary';
+     for(const [label,value] of [
+      ['Tirage principal',main],['Second tirage',second],['Total des deux tirages',combined],
+      ['Solde sur '+euroAmount(group.stake/100)+' misés',combined===null?null:combined-group.stake]
+     ]){
+      const cell=document.createElement('div'),term=document.createElement('dt'),data=document.createElement('dd');
+      term.textContent=label;
+      data.textContent=amount(value);
+      cell.append(term,data);
+      summary.append(cell);
+     }
+     const scope=document.createElement('p');
+     scope.className='note';
+     scope.textContent='Gains hors Code LOTO et Numéro7 · Mise avec toutes les options.';
+     section.append(summary,scope);
+    }
     const details=document.createElement('details');
     details.dataset.ticketGroup=group.date+'|'+group.game;
     details.open=groupStates.get(details.dataset.ticketGroup)??list.childElementCount===0;
