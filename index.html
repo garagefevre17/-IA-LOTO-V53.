@@ -4226,26 +4226,34 @@ function complementMainGrids(max,fixed,grids){
 }
 
 function enumerateMainDraws(max,grids){
- // This independently visits every draw instead of generating only the
- // outcomes covered by the lot. Separate 32-bit words encode 1–32 and 33–50.
- const low=Array.from({length:max},(_,i)=>i<32?1<<i:0);
- const high=Array.from({length:max},(_,i)=>i>=32?1<<(i-32):0);
- const gridLow=grids.map(grid=>grid.reduce((mask,n)=>mask|low[n-1],0));
- const gridHigh=grids.map(grid=>grid.reduce((mask,n)=>mask|high[n-1],0));
+ // Each number indexes the grids that contain it. Two words cover 50 grids.
+ const low=new Uint32Array(max),high=new Uint32Array(max);
+ for(const [index,grid] of grids.entries()){
+  const masks=index<32?low:high;
+  for(const number of grid)masks[number-1]|=1<<(index%32);
+ }
  const counts=Array(6).fill(0);
+ // At each prefix, keep masks of grids matching at least 1, 2, 3 or 4
+ // numbers. Adding x promotes each threshold with the previous one & x.
  for(let a=0;a<max-4;a++){
   for(let b=a+1;b<max-3;b++){
+   const oneAB=low[a]|low[b],twoAB=low[a]&low[b];
+   const highOneAB=high[a]|high[b],highTwoAB=high[a]&high[b];
    for(let c=b+1;c<max-2;c++){
-    const low3=low[a]|low[b]|low[c],high3=high[a]|high[b]|high[c];
+    const oneABC=oneAB|low[c],twoABC=twoAB|(oneAB&low[c]),threeABC=twoAB&low[c];
+    const highOneABC=highOneAB|high[c],highTwoABC=highTwoAB|(highOneAB&high[c]),highThreeABC=highTwoAB&high[c];
     for(let d=c+1;d<max-1;d++){
-     const low4=low3|low[d],high4=high3|high[d];
+     const one=oneABC|low[d],two=twoABC|(oneABC&low[d]),three=threeABC|(twoABC&low[d]),four=threeABC&low[d];
+     const highOne=highOneABC|high[d],highTwo=highTwoABC|(highOneABC&high[d]);
+     const highThree=highThreeABC|(highTwoABC&high[d]),highFour=highThreeABC&high[d];
      for(let e=d+1;e<max;e++){
-      const drawLow=low4|low[e],drawHigh=high4|high[e];
-      let best=0;
-      for(let i=0;i<grids.length&&best<5;i++){
-       best=Math.max(best,popcount32(drawLow&gridLow[i])+popcount32(drawHigh&gridHigh[i]));
-      }
-      counts[best]++;
+      const last=low[e],highLast=high[e];
+      if((four&last)|(highFour&highLast))counts[5]++;
+      else if(four|highFour|(three&last)|(highThree&highLast))counts[4]++;
+      else if(three|highThree|(two&last)|(highTwo&highLast))counts[3]++;
+      else if(two|highTwo|(one&last)|(highOne&highLast))counts[2]++;
+      else if(one|highOne|last|highLast)counts[1]++;
+      else counts[0]++;
      }
     }
    }
@@ -4276,7 +4284,7 @@ function attachExhaustiveAudit(container,label,game,grids,audit){
   button.disabled=true;
   status.textContent='Comptage de tous les tirages en arrière-plan…';
   try{
-   const source=popcount32.toString()+'\n'+enumerateMainDraws.toString()+
+   const source=enumerateMainDraws.toString()+
     '\nself.onmessage=({data})=>self.postMessage(enumerateMainDraws(data.max,data.grids));';
    url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
    worker=new Worker(url);
