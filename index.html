@@ -5215,6 +5215,59 @@ function wireTickets(){
   }catch(error){status.textContent=error.message;}
   status.scrollIntoView({block:'center'});
  }
+ async function updateTicketGainsLink(){
+  const fragment=location.hash;
+  const prefix='#my-grids?gains=';
+  if(!fragment.startsWith(prefix)||await window.LotoVault?.ready||location.hash!==fragment)return;
+  history.replaceState(null,'','#my-grids');
+  selectTab('my-grids');
+  form.closest('details.card').open=true;
+  try{
+   const encoded=fragment.slice(prefix.length);
+   if(encoded.length>16000)throw Error('Le lien contient trop de données.');
+   const entries=decodeURIComponent(encoded).split('!');
+   if(entries.length>20)throw Error('Le lien contient trop de tickets.');
+   const updates=await Promise.all(entries.map(async entry=>{
+    const [amounts,content,...extra]=entry.split('|');
+    const parts=amounts.split(',');
+    if(extra.length||!content||parts.length!==4||
+       parts.some(value=>!/^\d+$/.test(value)||!validTicketAmount(Number(value)))){
+     throw Error('Lien de mise à jour des gains invalide.');
+    }
+    const {tickets:[ticket]}=await lotoTicketBackupFromLink(content);
+    if(isTicketProject(ticket)||!Object.hasOwn(ticket.gains,'second')||!Object.hasOwn(ticket.gains,'seven')){
+     throw Error('Le lien doit viser un ticket LOTO avec Second tirage et Numéro7.');
+    }
+    const [main,second,code,seven]=parts.map(Number);
+    return {ticket,gains:{main,second,code,seven}};
+   }));
+   const apply=()=>{
+    const tickets=readTickets();
+    const changes=new Map();
+    for(const {ticket,gains} of updates){
+     const key=grid=>grid.numbers.join(',')+'+'+grid.extras.join(',');
+     const signature=JSON.stringify(ticket.grids.map(key).sort());
+     const matches=tickets.filter(row=>!isTicketProject(row)&&row.game===ticket.game&&
+      row.date===ticket.date&&row.stake===ticket.stake&&
+      row.optionStakes?.second===ticket.optionStakes.second&&row.optionStakes?.seven===ticket.optionStakes.seven&&
+      JSON.stringify(row.grids.map(key).sort())===signature);
+     if(matches.length!==1||changes.has(matches[0].id)){
+      throw Error('Ticket introuvable ou ambigu : '+ticket.name+'. Aucun gain modifié.');
+     }
+     changes.set(matches[0].id,gains);
+    }
+    window.LotoVault.setItems([[ticketKey,JSON.stringify(tickets.map(ticket=>
+     changes.has(ticket.id)?{...ticket,gains:changes.get(ticket.id)}:ticket))]]);
+    render();
+    status.textContent=changes.size+' ticket(s) mis à jour sur cet appareil.';
+   };
+   if(navigator.locks?.request)await navigator.locks.request(autoJournalKey,apply);
+   else apply();
+  }catch(error){status.textContent=error.message;}
+  status.scrollIntoView({block:'center'});
+ }
+ window.addEventListener('hashchange',updateTicketGainsLink);
+ document.addEventListener('DOMContentLoaded',updateTicketGainsLink);
  window.addEventListener('hashchange',importTicketLink);
  document.addEventListener('DOMContentLoaded',importTicketLink);
  form.addEventListener('submit',event=>{
