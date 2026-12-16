@@ -5219,7 +5219,6 @@ function wireTickets(){
   const fragment=location.hash;
   const prefix='#my-grids?gains=';
   if(!fragment.startsWith(prefix)||await window.LotoVault?.ready||location.hash!==fragment)return;
-  history.replaceState(null,'','#my-grids');
   selectTab('my-grids');
   form.closest('details.card').open=true;
   try{
@@ -5249,15 +5248,22 @@ function wireTickets(){
      const signature=JSON.stringify(ticket.grids.map(key).sort());
      const matches=tickets.filter(row=>!isTicketProject(row)&&row.game===ticket.game&&
       row.date===ticket.date&&row.stake===ticket.stake&&
-      row.optionStakes?.second===ticket.optionStakes.second&&row.optionStakes?.seven===ticket.optionStakes.seven&&
       JSON.stringify(row.grids.map(key).sort())===signature);
      if(matches.length!==1||changes.has(matches[0].id)){
-      throw Error('Ticket introuvable ou ambigu : '+ticket.name+'. Aucun gain modifié.');
+      const reason=matches.length?'Plusieurs correspondances':'Aucun ticket avec les mêmes grilles et la même mise';
+      throw Error(reason+' pour '+ticket.name+'. Aucun gain modifié.');
      }
-     changes.set(matches[0].id,gains);
+     const original=matches[0];
+     for(const key of ['second','seven']){
+      if(original.optionStakes?.[key]!=null&&original.optionStakes[key]!==ticket.optionStakes[key]){
+       throw Error('Mise de l’option différente pour '+ticket.name+'. Aucun gain modifié.');
+      }
+     }
+     changes.set(original.id,{...original,gains,optionStakes:ticket.optionStakes});
     }
     window.LotoVault.setItems([[ticketKey,JSON.stringify(tickets.map(ticket=>
-     changes.has(ticket.id)?{...ticket,gains:changes.get(ticket.id)}:ticket))]]);
+     changes.get(ticket.id)??ticket))]]);
+    history.replaceState(null,'','#my-grids');
     render();
     status.textContent=changes.size+' ticket(s) mis à jour sur cet appareil.';
    };
