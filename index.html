@@ -633,18 +633,23 @@ const jackpotDenominator={
  loto:combinationsCount(49,5)*10,
  euromillions:combinationsCount(50,5)*combinationsCount(12,2)
 };
-function jackpotSummary(game,grids){
+function jackpotOdds(game,grids){
  const key=values=>values.slice().sort((a,b)=>a-b).join(',');
  const distinct=new Set(grids.map(({numbers,extras})=>key(numbers)+'|'+key(extras))).size;
  const total=jackpotDenominator[game];
  const percent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumSignificantDigits:4});
  const target=game==='loto'?'5 numéros + Chance':'5 numéros + 2 étoiles';
  const title='Jackpot ('+target+') sur un tirage';
- if(!distinct)return title+' · Aucune combinaison complète.';
+ if(!distinct)return {title,distinct,total,value:'Aucune combinaison complète'};
  const oneIn='1 chance sur '+Math.round(total/distinct).toLocaleString('fr-FR');
+ const value=(total%distinct?'Environ ':'')+oneIn+' ('+percent.format(distinct/total)+')';
+ return {title,distinct,total,value};
+}
+function jackpotSummary(game,grids){
+ const {title,distinct,total,value}=jackpotOdds(game,grids);
+ if(!distinct)return title+' · '+value+'.';
  const formula=game==='loto'?'C(49, 5) × 10':'C(50, 5) × C(12, 2)';
- return title+' · '+(total%distinct?'Environ ':'')+oneIn+' ('+percent.format(distinct/total)+'). '+
-  'Calcul : '+distinct+' combinaison'+(distinct===1?' complète distincte':'s complètes distinctes')+
+ return title+' · '+value+'. Calcul : '+distinct+' combinaison'+(distinct===1?' complète distincte':'s complètes distinctes')+
   ' ÷ '+total.toLocaleString('fr-FR')+' issues possibles ('+formula+').';
 }
 let activeGame='loto';
@@ -1766,7 +1771,6 @@ function randomGrid(game){
   item.append(metric);
   list.append(item);
  }
- const odds=document.createElement('p');
  const coverage=document.createElement('p');
  const extraTotal=loto?10:66;
  const outcome=loto?'Toucher le numéro Chance':'Trouver les deux étoiles sur une grille';
@@ -1779,8 +1783,7 @@ function randomGrid(game){
  const grids=toGrids(lot);
  const rankBreakdown=mainRankBreakdown(max,lot.mainGrids);
  const uniformThree=bestThree?uniformMainChance(game,max,grids.length,3):null;
- odds.textContent=jackpotSummary(game,grids);
- odds.className='note';
+ const jackpot=jackpotOdds(game,grids);
  const riskPanel=document.createElement('section');
  riskPanel.className='lot-risk';
  riskPanel.setAttribute('aria-label','Coût et risque du lot');
@@ -1795,6 +1798,7 @@ function randomGrid(game){
   return data;
  }
  metric('Mise au tarif de base',euroAmount(basicGridPrice[game]*grids.length));
+ metric(jackpot.title,jackpot.value);
  metric('Au moins une grille à un rang gagnant',percent.format(main.paid));
  if(bestThree){
   metric('Au moins 3 bons numéros sur une grille',percent.format(bestThree.covered/bestThree.total));
@@ -1870,7 +1874,7 @@ function randomGrid(game){
   }
   riskPanel.append(proof,comparison);
  }
- riskPanel.append(odds,button,riskLink,status);
+ riskPanel.append(button,riskLink,status);
  if(historical){
   const source=document.createElement('p');
   source.className='note';
@@ -4612,6 +4616,11 @@ function jointLotoProjectPanel(six,nine){
  panel.addEventListener('toggle',()=>{
   if(!panel.open||panel.childElementCount>1)return;
   const result=compareJointLotoProjects(six,nine);
+  const joint=jackpotOdds('loto',[...six.grids,...nine.grids]);
+  const jackpotNote=document.createElement('p');
+  jackpotNote.className='note';
+  jackpotNote.textContent='Deux projets joués au même tirage · '+joint.title+' · '+joint.value+'.';
+  panel.append(jackpotNote);
   const note=document.createElement('p');
   if(!result){
    note.textContent='La comparaison complémentaire est disponible pour deux lots sans répétition interne des numéros principaux.';
@@ -4797,7 +4806,11 @@ function wireTickets(){
      const secondGain=second?lotoSecondTicketEstimate(ticket,secondReport,baseStake):0;
      const drawStatus=(draw,gain)=>!draw?'Résultat FDJ en attente':
       gain==null?'Résultat FDJ · Rapport de gains en attente':'Résultat FDJ';
-     card.append(heading,options,ticketDrawSection(ticket,'Tirage principal',
+     const jackpot=jackpotOdds(ticket.game,ticket.grids);
+     const odds=document.createElement('p');
+     odds.className='note';
+     odds.textContent=jackpot.title+' · '+jackpot.value+'.';
+     card.append(heading,options,odds,ticketDrawSection(ticket,'Tirage principal',
       main?{numbers:main.nums,extras:main.extras}:null,
       drawStatus(main,mainGain),baseStake,null,mainGain,true));
      if(second){
@@ -4906,6 +4919,13 @@ function wireTickets(){
       summary.append(cell);
      }
      card.append(heading,metadata,summary);
+     if(ticket.grids.length){
+      const odds=document.createElement('p');
+      odds.className='note';
+      const jackpot=jackpotOdds(ticket.game,ticket.grids);
+      odds.textContent=jackpot.title+' · '+jackpot.value+'.';
+      card.append(odds);
+     }
      const options=Object.keys(gains).filter(key=>['second','seven','star'].includes(key));
      const stakes=ticket.optionStakes??{};
      const baseStake=options.every(key=>Object.hasOwn(stakes,key))?
