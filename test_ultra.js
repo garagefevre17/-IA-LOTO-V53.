@@ -239,7 +239,7 @@ const nineGrids=Array.from({length:9},(_,i)=>({numbers:[1,2,3,4,5],extras:[i+1,1
 assert.match(jackpotSummary('euromillions',nineGrids),/Environ 1 chance/);
 console.log('ULTRA : formule du jackpot et décompte des combinaisons distinctes vérifiés.');
 
-const gainSource=source.slice(source.indexOf('function euroTicketAssessment'),source.indexOf('function wireTickets'));
+const gainSource=source.slice(source.indexOf('function euroGridPayout'),source.indexOf('function wireTickets'));
 const assessment=vm.runInNewContext(gainSource+'\neuroTicketAssessment',{
  intersections:(a,b)=>a.filter(number=>b.includes(number)).length
 });
