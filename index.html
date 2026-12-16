@@ -3004,7 +3004,7 @@ function wireManualGrids(){
 
  async function importGridLink(){
   const fragment=location.hash;
-  const prefix=['#my-grids?grilles=','#my-grids?ticket=','#my-grids?projets='].find(value=>fragment.startsWith(value));
+  const prefix=['#my-grids?grilles=','#my-grids?ticket=','#my-grids?projets=','#my-grids?lots='].find(value=>fragment.startsWith(value));
   if(!prefix)return;
   if(await window.LotoVault?.ready)return;
   if(location.hash!==fragment)return;
@@ -3030,6 +3030,17 @@ function wireManualGrids(){
     return JSON.stringify({format:'ia-loto-journaux-v3',automatic:[],
      manual:backups.flatMap(backup=>backup.manual),
      tickets:backups.flatMap(backup=>backup.tickets).filter(ticket=>!existing.has(ticket.id))});
+   }
+   if(prefix==='#my-grids?lots='){
+    const rows=content.split('!').flatMap(lot=>{
+     const [header,...lines]=lot.split('~');
+     const [code,target,...extra]=header.split(',');
+     const game=code==='L'?'loto':code==='E'?'euromillions':null;
+     if(!game||extra.length||!drawDate(target,game))throw Error('Le jeu ou la date du lot est invalide.');
+     return parseGroupAuditLot(game,lines.map(line=>line.replaceAll(',',' ')).join('\n'))
+      .map(grid=>({...grid,target}));
+    });
+    return JSON.stringify(rows);
    }
    const rows=JSON.parse(content);
    if(!Array.isArray(rows))throw Error('Le lien doit contenir une liste de grilles.');
