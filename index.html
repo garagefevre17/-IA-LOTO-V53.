@@ -336,6 +336,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
    <label for="groupAuditB">Lot B à comparer (facultatif)</label>
    <textarea id="groupAuditB" rows="4"></textarea>
    <button id="groupAuditPropose" type="button" class="btn alt">Optimiser le lot B pour 3 et 4 bons numéros</button>
+   <button id="groupAuditJackpot" type="button" class="btn alt">Optimiser le lot B pour le jackpot</button>
    <button id="groupAuditComplement" type="button" class="btn alt">Compléter le lot A avec le lot B</button>
    <button type="submit" class="btn">Auditer les lots</button>
   </form>
@@ -4211,6 +4212,21 @@ function optimizeGroupMainCoverage(max,grids,take){
  return grids.map((grid,index)=>({...grid,numbers:plan[index]}));
 }
 
+function optimizeJackpotGrids(max,grids,take){
+ const key=grid=>grid.numbers.join(',')+'|'+grid.extras.join(',');
+ const used=new Set(grids.map(key));
+ if(used.size===grids.length)return grids;
+ const existingNumbers=new Set(grids.map(grid=>grid.numbers.join(',')));
+ const candidates=mainCoveragePlan(max,grids.length,take).filter(numbers=>!existingNumbers.has(numbers.join(',')));
+ const kept=new Set();
+ return grids.map(grid=>{
+  const original=key(grid);
+  if(kept.has(original))return {...grid,numbers:candidates.shift()};
+  kept.add(original);
+  return grid;
+ });
+}
+
 function complementMainGrids(max,fixed,grids){
  const limit=Math.floor(max/5);
  const used=new Set(fixed.flatMap(grid=>grid.numbers));
@@ -4381,6 +4397,19 @@ function wireGroupAudit(){
   const replacement=optimizeGroupMainCoverage(max,grids,cryptographicSample());
   b.value=toText(replacement);
   render();
+ }));
+ $('groupAuditJackpot').addEventListener('click',()=>report(()=>{
+  const grids=parseGroupAuditLot(game.value,a.value);
+  const max=game.value==='loto'?49:50;
+  const replacement=optimizeJackpotGrids(max,grids,cryptographicSample());
+  b.value=toText(replacement);
+  render();
+  const note=document.createElement('p');
+  const removed=replacement.filter((grid,index)=>grid!==grids[index]).length;
+  note.textContent=removed?
+   removed+' grille(s) en double remplacée(s), avec les mêmes numéros Chance ou étoiles. Maximum jackpot atteint pour '+grids.length+' grilles.':
+   'Le lot A atteint déjà le maximum jackpot pour '+grids.length+' grilles.';
+  output.prepend(note);
  }));
  $('groupAuditComplement').addEventListener('click',()=>report(()=>{
   const fixed=parseGroupAuditLot(game.value,a.value);
