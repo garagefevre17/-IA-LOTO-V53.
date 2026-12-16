@@ -3037,11 +3037,17 @@ function wireManualGrids(){
     if(inputs.length>20)throw Error('Le lien peut contenir jusqu’à 20 lots.');
     const lots=await Promise.all(inputs.map(async lot=>{
      const [header,...lines]=lot.split('~');
-     const [code,target,...extra]=header.split(',');
+     const [code,target,baseCount,...extra]=header.split(',');
      const game=code==='L'?'loto':code==='E'?'euromillions':null;
      if(!game||extra.length||!drawDate(target,game))throw Error('Le jeu ou la date du lot est invalide.');
      const grids=parseGroupAuditLot(game,lines.map(line=>line.replaceAll(',',' ')).join('\n'));
-     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([game,target,grids])));
+     const originalCount=baseCount===undefined?grids.length:Number(baseCount);
+     if(baseCount!==undefined&&(!/^\d+$/.test(baseCount)||originalCount<1||originalCount>=grids.length||
+        new Set(grids.map(grid=>grid.numbers.join(',')+'|'+grid.extras.join(','))).size!==grids.length)){
+      throw Error('Extension de lot invalide.');
+     }
+     const identity=[game,target,grids.slice(0,originalCount)];
+     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(identity)));
      const id='projet-base-'+Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
      const label=game==='loto'?'LOTO':'EuroMillions';
      const name='Projet '+label+' · '+grids.length+' grilles au tarif de base';
@@ -4139,6 +4145,19 @@ function restoreTicketBackup(incoming,existing){
   const same=next.get(ticket.id)??(reference?[...next.values()].find(row=>
    normalizeTicketReference(row.reference)===reference):null);
   if(same){
+   if(same.id===ticket.id&&same.id.startsWith('projet-base-')&&same.date===ticket.date&&same.game===ticket.game&&
+      !same.optionStakes&&!ticket.optionStakes&&!same.reference&&!ticket.reference&&
+      Object.keys(same.gains).length===2&&Object.keys(ticket.gains).length===2&&
+      same.gains.main===null&&same.gains.code===null&&ticket.gains.main===null&&ticket.gains.code===null){
+    const price=Math.round(basicGridPrice[ticket.game]*100);
+    const shorter=same.grids.length<=ticket.grids.length?same:ticket;
+    const longer=shorter===same?ticket:same;
+    if(same.stake===price*same.grids.length&&ticket.stake===price*ticket.grids.length&&
+       JSON.stringify(shorter.grids)===JSON.stringify(longer.grids.slice(0,shorter.grids.length))){
+     if(longer.grids.length>same.grids.length)next.set(ticket.id,longer);
+     continue;
+    }
+   }
    if(JSON.stringify(same)!==JSON.stringify(ticket))throw Error('Un ticket en conflit existe déjà. Vérifie la sauvegarde avant de la restaurer.');
   }else next.set(ticket.id,ticket);
  }
