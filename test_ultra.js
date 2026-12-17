@@ -91,6 +91,7 @@ assert.throws(()=>ticketImport.restoreTicketBackup(corrected,distinct),/conflit/
 console.log('ULTRA : collisions à la même minute, correction des gains et sauvegarde des tickets vérifiées.');
 
 const gridMetrics=vm.runInNewContext(
+ source.slice(source.indexOf('function popcount32'),source.indexOf('function maskGrids'))+
  source.slice(source.indexOf('function gridMetrics'),source.indexOf('function renderBalls'))+'\ngridMetrics'
 );
 assert.equal(gridMetrics([1,9,25,33,41],49).antiShare,32); // LOTO diagonal

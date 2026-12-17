@@ -664,11 +664,19 @@ function euroAmount(value){
  return new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(value);
 }
 function cryptographicSample(){
- const buffer=new Uint32Array(1);
+ const buffer=new Uint32Array(128);
+ let offset=buffer.length;
  function randomIndex(bound){
   const accepted=2**32-(2**32%bound);
-  do{crypto.getRandomValues(buffer);}while(buffer[0]>=accepted);
-  return buffer[0]%bound;
+  let sample;
+  do{
+   if(offset===buffer.length){
+    crypto.getRandomValues(buffer);
+    offset=0;
+   }
+   sample=buffer[offset++];
+  }while(sample>=accepted);
+  return sample%bound;
  }
  function take(pool,count){
   const result=[];
@@ -1008,25 +1016,31 @@ function jointHitProfiles(selections,maximum,drawSize){
   for(let i=0;i<selections.length;i++)if(selections[i].includes(number))pattern|=1<<i;
   membership[pattern]++;
  }
- const groups=[...membership.entries()].filter(([,size])=>size>0);
+ const groups=[...membership.entries()].filter(([,size])=>size>0).map(([pattern,size])=>({
+  size,
+  members:selections.map((_,index)=>index).filter(index=>pattern&(1<<index)),
+  weights:Array.from({length:Math.min(size,drawSize)+1},(_,take)=>combinationsCount(size,take))
+ }));
+ const capacity=new Uint8Array(groups.length+1);
+ for(let i=groups.length-1;i>=0;i--)capacity[i]=capacity[i+1]+groups[i].size;
  const profiles=new Map(),hits=selections.map(()=>0);
  function visit(group,remaining,ways){
-  if(group===groups.length){
-   if(!remaining){
-    const key=hits.join(',');
-    const entry=profiles.get(key);
-    if(entry)entry.ways+=ways;
-    else profiles.set(key,{hits:hits.slice(),ways});
-   }
+  if(remaining===0){
+   const key=hits.join(',');
+   const entry=profiles.get(key);
+   if(entry)entry.ways+=ways;
+   else profiles.set(key,{hits:hits.slice(),ways});
    return;
   }
-  const [pattern,size]=groups[group];
-  for(let take=0;take<=Math.min(size,remaining);take++){
-   visit(group+1,remaining-take,ways*combinationsCount(size,take));
-   for(let i=0;i<hits.length;i++)if(pattern&(1<<i))hits[i]++;
+  const {size,members,weights}=groups[group];
+  const first=Math.max(0,remaining-capacity[group+1]);
+  const last=Math.min(size,remaining);
+  for(const index of members)hits[index]+=first;
+  for(let take=first;take<=last;take++){
+   visit(group+1,remaining-take,ways*weights[take]);
+   for(const index of members)hits[index]++;
   }
-  const added=Math.min(size,remaining)+1;
-  for(let i=0;i<hits.length;i++)if(pattern&(1<<i))hits[i]-=added;
+  for(const index of members)hits[index]-=last+1;
  }
  visit(0,drawSize,1);
  return [...profiles.values()];
@@ -1195,34 +1209,47 @@ function gridMetrics(grid,max,previous=[]){
  },0);
  const loto=max===49;
  const columns=loto?7:5;
- const row=n=>Math.floor((n-1)/columns),col=n=>(n-1)%columns;
- const aligned=[row,col,n=>row(n)+col(n),n=>row(n)-col(n)]
-  .some(axis=>grid.every(n=>axis(n)===axis(grid[0])));
- const sum=grid.reduce((total,n)=>total+n,0);
  const middle=(columns-1)/2;
  const lastRow=Math.floor((max-1)/columns);
- const edge=n=>row(n)===0||row(n)===lastRow||col(n)===0||col(n)===columns-1;
- const cells=new Set(grid);
- const cross=grid.some(n=>col(n)>0&&col(n)<columns-1&&
-  [n-1,n+1,n-columns,n+columns].every(neighbor=>cells.has(neighbor)));
- const dates=grid.filter(n=>n<=31).length;
- const months=grid.filter(n=>n<=12).length;
- const lucky7=grid.filter(n=>n%10===7).length;
- const lucky3=grid.filter(n=>n%10===3).length;
- const multiples=grid.filter(n=>n%5===0).length;
- const overlap=grid.filter(n=>previous.includes(n)).length;
+ const firstRow=Math.floor((grid[0]-1)/columns),firstCol=(grid[0]-1)%columns;
+ let sameRow=true,sameCol=true,sameDiagonal=true,sameReverseDiagonal=true;
+ let rowMask=0,colMask=0;
+ let sum=0,dates=0,months=0,lucky7=0,lucky3=0,multiples=0,overlap=0,behavior=0,edges=0,evens=0;
+ for(const n of grid){
+  const row=Math.floor((n-1)/columns),col=(n-1)%columns,digit=n%10;
+  sameRow&&=row===firstRow;
+  sameCol&&=col===firstCol;
+  sameDiagonal&&=row+col===firstRow+firstCol;
+  sameReverseDiagonal&&=row-col===firstRow-firstCol;
+  rowMask|=1<<row;
+  colMask|=1<<col;
+  const repeated=previous.includes(n);
+  sum+=n;
+  dates+=Number(n<=31);
+  months+=Number(n<=12);
+  lucky7+=Number(digit===7);
+  lucky3+=Number(digit===3);
+  multiples+=Number(n%5===0);
+  overlap+=Number(repeated);
+  edges+=Number(row===0||row===lastRow||col===0||col===columns-1);
+  evens+=Number(n%2===0);
+  behavior+=(n<=12?8:n<=31?4:0)+(digit===0?5:digit===5?3:0)+
+   (digit===3||digit===7?3:0)+(col===middle?2:0)+(repeated?3:0);
+ }
+ const aligned=sameRow||sameCol||sameDiagonal||sameReverseDiagonal;
+ const cross=grid.some(n=>{
+  const col=(n-1)%columns;
+  return col>0&&col<columns-1&&grid.includes(n-1)&&grid.includes(n+1)&&
+   grid.includes(n-columns)&&grid.includes(n+columns);
+ });
  const adjacent=counts.get(1)??0;
- const behavior=grid.reduce((penalty,n)=>penalty+(n<=12?8:n<=31?4:0)+
-  (n%10===0?5:n%5===0?3:0)+([3,7].includes(n%10)?3:0)+
-  (col(n)===middle?2:0)+(previous.includes(n)?3:0),0);
  const clustering=(dates===5?18:dates===4?8:0)+12*Number(months>=3)+
   Math.max(0,lucky7-1)*10+Math.max(0,lucky3-1)*6+15*Number(multiples>=3)+
   (overlap>=3?16:overlap===2?4:0);
- const compressed=new Set(grid.map(row)).size<=2||new Set(grid.map(col)).size<=2;
+ const compressed=popcount32(rowMask)<=2||popcount32(colMask)<=2;
  const antiShare=Math.max(0,100-behavior-clustering-40*Number(counts.size===1)-
   (adjacent>=2?15*adjacent:10*adjacent)-(aligned?30:compressed?20:0)-
-  10*Number(sum<(loto?115:120))-15*Number(cross)-8*Number(grid.filter(edge).length>=4));
- const evens=grid.filter(n=>n%2===0).length;
+  10*Number(sum<(loto?115:120))-15*Number(cross)-8*Number(edges>=4));
  const sumDistance=Math.abs(sum-5*(max+1)/2);
  return {entropy,antiShare,balance:Math.abs(evens-2.5)+sumDistance/max};
 }
@@ -1655,6 +1682,7 @@ function randomGrid(game){
  }
  const archive=quickArchives.get(game);
  const historical=strategy==='cold'||strategy==='hot';
+ const scoreWithMetrics=strategy==='antishare'||strategy==='balanced';
  if(historical&&!archive){
   output.textContent='L’archive FDJ est encore indisponible. Actualise les résultats ou importe un CSV dans Audit FDJ.';
   return;
@@ -1706,7 +1734,7 @@ function randomGrid(game){
    for(const number of numbers)usage[number]++;
    covered.add(key);
   }
-  const metrics=mainGrids.map(grid=>gridMetrics(grid,max,previous));
+  const metrics=scoreWithMetrics?mainGrids.map(grid=>gridMetrics(grid,max,previous)):[];
   const entropy=metrics.reduce((sum,grid)=>sum+grid.entropy,0);
   const antiShare=metrics.reduce((sum,grid)=>sum+grid.antiShare,0);
   const balance=metrics.reduce((sum,grid)=>sum+grid.balance,0);
@@ -1756,6 +1784,7 @@ function randomGrid(game){
   }
  }
  const {covered}=lot;
+ if(!scoreWithMetrics)lot.metrics=lot.mainGrids.map(grid=>gridMetrics(grid,max,previous));
  const main=mainMatchOdds(max,lot.mainGrids,lot.extraKeys,loto);
  const label=loto?'LOTO':'EuroMillions';
  const format=new Intl.NumberFormat('fr-FR');
