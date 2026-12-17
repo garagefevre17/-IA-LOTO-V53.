@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-16T18:56:23Z",
+  "checked_at_utc": "2026-12-17T00:57:50Z",
   "games": {
     "euromillions": {
       "expected": "2026-12-15",
@@ -7,13 +7,13 @@
       "status": "current"
     },
     "loto": {
-      "expected": "2026-12-14",
-      "latest_verified": "2026-12-14",
+      "expected": "2026-12-16",
+      "latest_verified": "2026-12-16",
       "status": "current"
     },
     "loto-second-tirage": {
-      "expected": "2026-12-14",
-      "latest_verified": "2026-12-14",
+      "expected": "2026-12-16",
+      "latest_verified": "2026-12-16",
       "status": "current"
     }
   },
@@ -24,10 +24,10 @@
       "source": "https://www.fdj.fr/jeux-de-tirage/euromillions-my-million"
     },
     "loto": {
-      "amount": 3000000,
-      "date": "2026-12-16",
+      "amount": 4000000,
+      "date": "2026-12-19",
       "source": "https://www.fdj.fr/jeux-de-tirage/loto"
     }
   },
-  "jackpots_checked_at_utc": "2026-12-16T18:56:42Z"
+  "jackpots_checked_at_utc": "2026-12-17T00:58:15Z"
 }
