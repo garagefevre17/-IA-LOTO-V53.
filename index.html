@@ -5241,14 +5241,17 @@ function wireTickets(){
     return {ticket,gains:{main,second,code,seven}};
    }));
    const apply=()=>{
+    if(location.hash!==fragment)return;
     const tickets=readTickets();
+    if(!tickets.length)throw Error('Aucun ticket enregistré dans ce navigateur. Ouvre le lien dans le navigateur où tes tickets sont sauvegardés.');
     const changes=new Map();
+    const gridKey=grid=>[...grid.numbers].sort((a,b)=>a-b).join(',')+'+'+grid.extras.join(',');
+    const gridSignature=grids=>JSON.stringify(grids.map(gridKey).sort());
     for(const {ticket,gains} of updates){
-     const key=grid=>grid.numbers.join(',')+'+'+grid.extras.join(',');
-     const signature=JSON.stringify(ticket.grids.map(key).sort());
+     const signature=gridSignature(ticket.grids);
      const matches=tickets.filter(row=>!isTicketProject(row)&&row.game===ticket.game&&
       row.date===ticket.date&&row.stake===ticket.stake&&
-      JSON.stringify(row.grids.map(key).sort())===signature);
+      gridSignature(row.grids)===signature);
      if(matches.length!==1||changes.has(matches[0].id)){
       const reason=matches.length?'Plusieurs correspondances':'Aucun ticket avec les mêmes grilles et la même mise';
       throw Error(reason+' pour '+ticket.name+'. Aucun gain modifié.');
@@ -5264,8 +5267,16 @@ function wireTickets(){
     window.LotoVault.setItems([[ticketKey,JSON.stringify(tickets.map(ticket=>
      changes.get(ticket.id)??ticket))]]);
     history.replaceState(null,'','#my-grids');
+    $('ticketPeriod').value='all';
+    $('ticketFilterGame').value='loto';
     render();
-    status.textContent=changes.size+' ticket(s) mis à jour sur cet appareil.';
+    const target=updates[0].ticket.date+'|loto';
+    const group=[...list.querySelectorAll('details[data-ticket-group]')]
+     .find(details=>details.dataset.ticketGroup===target);
+    if(group)group.open=true;
+    const {stake,confirmed,settledNet}=ticketTotals([...changes.values()]);
+    status.textContent=changes.size+' ticket(s) mis à jour sur cet appareil. Mise '+euroAmount(stake/100)+
+     ' · Gains confirmés '+euroAmount(confirmed/100)+' · Solde '+euroAmount(settledNet/100)+'.';
    };
    if(navigator.locks?.request)await navigator.locks.request(autoJournalKey,apply);
    else apply();
