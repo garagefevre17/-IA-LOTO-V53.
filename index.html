@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#04070f">
 <link rel="apple-touch-icon" href="./icons/ia-loto-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="preload" href="./lot-simulation.js" as="script">
 <title>OptiGrille · Analyse et maîtrise du risque</title>
 <style>
 :root{color-scheme:dark;--bg:#04070f;--panel:#0d1322;--control:#172033;--line:#2c3b55;--ink:#f8fafc;--muted:#abbad0;--blue:#9ac5ff;--brand:linear-gradient(90deg,#67d3ff,#6ee7b7,#c4b5fd)}
@@ -3164,10 +3165,10 @@ function parseDrawArchive(text){
  return {game,maximum,extraMaximum,extraCount:loto?1:2,weekdays,rows};
 }
 
-function analyzeDrawArchive(archive,windowSize){
+function analyzeDrawArchive(archive,windowSize,{countMissing=true}={}){
  const sample=archive.rows.slice(windowSize?-windowSize:0).reverse();
  let missing=0;
- for(let i=1;i<sample.length;i++){
+ for(let i=1;countMissing&&i<sample.length;i++){
   const day=new Date(sample[i].date+'T12:00:00Z');
   day.setUTCDate(day.getUTCDate()+1);
   while(day.toISOString().slice(0,10)<sample[i-1].date){
@@ -3278,7 +3279,7 @@ function syncOfficialQuickArchives(){
   const archive=officialQuickArchive(game);
   if(!archive)continue;
   const windowSize=previous?.windowSize??0;
-  setQuickArchive(game,analyzeDrawArchive(archive,windowSize),'Archive FDJ du site',windowSize);
+  setQuickArchive(game,analyzeDrawArchive(archive,windowSize,{countMissing:false}),'Archive FDJ du site',windowSize);
  }
  updateQuickStrategy();
 }
@@ -3807,6 +3808,7 @@ async function showArchiveAudit(event,online=false){
   feedback.textContent='Vérification des archives LOTO et EuroMillions…';
   try{
    if(await window.LotoVault?.ready)return;
+   window.dispatchEvent(new Event('loto-archives-refreshing'));
    // Start revalidation immediately; apply its snapshots after the cached preview.
    const pending=Promise.allSettled(Object.entries(games).map(([game,config])=>fetchResults(game,config)));
    if(navigator.serviceWorker?.controller&&Object.keys(games).every(game=>!resultMaps[game])){
@@ -5348,7 +5350,8 @@ function wireTickets(){
    refreshSecond();
   }catch(error){status.textContent=error.message;}
  });
- window.addEventListener('loto-results-updated',refreshSecond);
+ window.addEventListener('loto-archives-refreshing',refreshSecond);
+ window.addEventListener('loto-results-updated',scheduleRender);
  window.addEventListener('loto-payout-reports-updated',scheduleRender);
  window.addEventListener('loto-tickets-restored',refreshSecond);
  toggles();
