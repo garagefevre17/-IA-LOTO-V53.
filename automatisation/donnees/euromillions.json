@@ -14937,9 +14937,37 @@
         43,
         50
       ]
+    },
+    {
+      "date": "2026-12-18",
+      "extras": [
+        2,
+        6
+      ],
+      "nums": [
+        34,
+        36,
+        42,
+        44,
+        48
+      ],
+      "payouts": {
+        "1:2": 660,
+        "2:0": 470,
+        "2:1": 600,
+        "2:2": 1410,
+        "3:0": 1160,
+        "3:1": 1340,
+        "3:2": 6240,
+        "4:0": 4470,
+        "4:1": 15230,
+        "4:2": 141090,
+        "5:0": 1868630,
+        "5:1": 31981210
+      }
     }
   ],
-  "retrieved_at": "2026-12-18T14:59:47Z",
+  "retrieved_at": "2026-12-18T21:42:27.192707+00:00",
   "source": [
     {
       "parsed_rows": 711,
@@ -14985,6 +15013,12 @@
       "parsed_rows": 717,
       "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afe6",
       "zip_sha256": "440b09b5558fa51c4a8b1a313b6e86b68b5f0b43b4c8250e31e68ec4f6d97acf"
+    },
+    {
+      "draw_date": "2026-12-18",
+      "html_sha256": "4c517e58ca7f0cb895f30b8aaaecc8478bc399d68d0ca99f361ac46ba4190480",
+      "parsed_rows": 1,
+      "url": "https://www.fdj.fr/jeux-de-tirage/euromillions-my-million/resultats"
     }
   ]
 }
