@@ -1,10 +1,10 @@
 {
-  "checked_at_utc": "2026-12-18T14:59:34Z",
+  "checked_at_utc": "2026-12-18T22:52:15Z",
   "games": {
     "euromillions": {
-      "expected": "2026-12-15",
-      "latest_verified": "2026-12-15",
-      "status": "current"
+      "expected": "2026-12-18",
+      "reason": "Contradiction avec l’historique conservé : 2026-12-18",
+      "status": "unavailable"
     },
     "loto": {
       "expected": "2026-12-16",
@@ -19,8 +19,8 @@
   },
   "jackpots": {
     "euromillions": {
-      "amount": 28000000,
-      "date": "2026-12-18",
+      "amount": 38000000,
+      "date": "2026-12-22",
       "source": "https://www.fdj.fr/jeux-de-tirage/euromillions-my-million"
     },
     "loto": {
@@ -29,5 +29,5 @@
       "source": "https://www.fdj.fr/jeux-de-tirage/loto"
     }
   },
-  "jackpots_checked_at_utc": "2026-12-18T14:59:55Z"
+  "jackpots_checked_at_utc": "2026-12-18T22:52:39Z"
 }
