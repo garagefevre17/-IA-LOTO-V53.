@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-18T22:52:15Z",
+  "checked_at_utc": "2026-12-19T14:08:11Z",
   "games": {
     "euromillions": {
       "expected": "2026-12-18",
@@ -29,5 +29,5 @@
       "source": "https://www.fdj.fr/jeux-de-tirage/loto"
     }
   },
-  "jackpots_checked_at_utc": "2026-12-18T22:52:39Z"
+  "jackpots_checked_at_utc": "2026-12-19T14:08:33Z"
 }
