@@ -17839,9 +17839,25 @@
         "4": 71770,
         "5": 17252600
       }
+    },
+    {
+      "date": "2026-12-21",
+      "nums": [
+        11,
+        16,
+        18,
+        41,
+        49
+      ],
+      "payouts": {
+        "2": 300,
+        "3": 3440,
+        "4": 72350,
+        "5": 10645500
+      }
     }
   ],
-  "retrieved_at": "2026-12-21T17:54:28Z",
+  "retrieved_at": "2026-12-22T01:35:25Z",
   "source": [
     {
       "parsed_rows": 1105,
@@ -17921,6 +17937,11 @@
       "parsed_rows": 1115,
       "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afp6",
       "zip_sha256": "c6b21ddcc5973e1330d167d698111478c0b42d249dad5e00f58e7091da249446"
+    },
+    {
+      "parsed_rows": 1116,
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afp6",
+      "zip_sha256": "a23f123fab58a97a2a86ade93fdce21c85f3e0088236ba0775ea5f17a8f38a64"
     }
   ]
 }
