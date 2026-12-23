@@ -49550,7 +49550,7 @@
       }
     }
   ],
-  "retrieved_at": "2026-12-23T20:26:23Z",
+  "retrieved_at": "2026-12-23T23:45:40Z",
   "source": [
     {
       "parsed_rows": 1104,
@@ -49661,6 +49661,11 @@
       "html_sha256": "b0d4140c1e2cf9068eaeb4441a9ae92b46ddea617a1596a23b42d49b47b475bb",
       "parsed_rows": 1,
       "url": "https://www.fdj.fr/jeux-de-tirage/loto/resultats"
+    },
+    {
+      "parsed_rows": 1117,
+      "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afp6",
+      "zip_sha256": "5baa2fc07cf7a8d3686e2f68dd44e2bb1c3f045514c02e43ba60e41e851bb338"
     }
   ]
 }
