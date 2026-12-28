@@ -17887,9 +17887,25 @@
         "4": 49650,
         "5": 15418100
       }
+    },
+    {
+      "date": "2026-12-28",
+      "nums": [
+        2,
+        5,
+        14,
+        18,
+        30
+      ],
+      "payouts": {
+        "2": 300,
+        "3": 1850,
+        "4": 25310,
+        "5": 5168200
+      }
     }
   ],
-  "retrieved_at": "2026-12-28T18:59:46Z",
+  "retrieved_at": "2026-12-28T20:22:24Z",
   "source": [
     {
       "parsed_rows": 1105,
@@ -17996,6 +18012,12 @@
       "parsed_rows": 1118,
       "url": "https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66afp6",
       "zip_sha256": "9ada2b1243f16b146523eecc367c190da6a2a2f8f0feb85c630f19da6355772a"
+    },
+    {
+      "draw_date": "2026-12-28",
+      "html_sha256": "cfae42ff680767d94c5b4ca7b14a51bc94a970ac142b5b03bf74ce837add0f2d",
+      "parsed_rows": 1,
+      "url": "https://www.fdj.fr/jeux-de-tirage/loto/resultats"
     }
   ]
 }
