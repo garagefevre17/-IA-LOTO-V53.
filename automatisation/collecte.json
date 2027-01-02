@@ -1,8 +1,8 @@
 {
-  "checked_at_utc": "2027-01-01T16:40:39Z",
+  "checked_at_utc": "2027-01-02T00:48:00Z",
   "games": {
     "euromillions": {
-      "expected": "2026-12-29",
+      "expected": "2027-01-01",
       "reason": "Contradiction avec l’historique conservé : 2026-12-18",
       "status": "unavailable"
     },
@@ -19,8 +19,8 @@
   },
   "jackpots": {
     "euromillions": {
-      "amount": 25000000,
-      "date": "2027-01-01",
+      "amount": 37000000,
+      "date": "2027-01-05",
       "source": "https://www.fdj.fr/jeux-de-tirage/euromillions-my-million"
     },
     "loto": {
@@ -29,5 +29,5 @@
       "source": "https://www.fdj.fr/jeux-de-tirage/loto"
     }
   },
-  "jackpots_checked_at_utc": "2027-01-01T16:40:56Z"
+  "jackpots_checked_at_utc": "2027-01-02T00:48:21Z"
 }
